@@ -1,7 +1,5 @@
-import { useRoomMoments } from '@huddle/ui/native';
-import { runningGameScreen, type RunningGameScreen } from '@huddle/game-registry';
+import { gameModuleById, runningGameScreen, type RunningGameScreen } from '@huddle/game-registry';
 import { gamePlayersFrom, type LanJoin } from '@huddle/domain';
-import { useMemo } from 'react';
 
 import { TvGameFlowStage, TvPlatformStatusScreen, type TvGameSetupProjection } from '../features/game-flow/native';
 import { GameStage, TvRuntimeStatus } from '../features/game-session/native';
@@ -35,19 +33,14 @@ export function TvSessionController({
     runningPending: running === undefined,
     hasRunningGame: room.hasRunningGame,
   });
-  const arrivals = tvRoomClient.useView('arrivals', surface === 'room');
+  const arrivals = tvRoomClient.useView('arrivals', surface === 'room' || surface === 'setup');
   const lan = tvRoomClient.useLanJoin();
 
-  const playerIds = useMemo(() => roster?.map((player) => String(player.playerId)), [roster]);
-  const moments = useRoomMoments({ playerIds, runtime: runtime.kind,
-    lobbyResolved: running !== undefined && runtime.kind === 'lobby' && browsingAt === null && setup === null,
-    browsing: hasBrowsing,
-  });
+  const expanded = tvRoomClient.useView('joinExpanded');
   const gameId = runtime.kind === 'game' || runtime.kind === 'finished' ? runtime.module.metadata.id : undefined;
   return (
     <TvSessionPresentation
-      returned={moments.returned}
-      welcomeIds={moments.welcomeIds}
+      expanded={expanded}
       surface={surface}
       runtime={runtime.kind}
       runtimeScreen={runtime}
@@ -73,13 +66,11 @@ function TvSessionPresentation({
   browsingAt,
   setup,
   reduceMotion,
-  returned,
-  welcomeIds,
+  expanded,
   lan,
 }: {
   readonly lan?: LanJoin;
-  readonly returned?: boolean;
-  readonly welcomeIds?: readonly string[];
+  readonly expanded?: boolean;
   readonly surface: TvSurface;
   readonly runtime: RunningGameScreen['kind'];
   readonly runtimeScreen?: RunningGameScreen;
@@ -127,8 +118,17 @@ function TvSessionPresentation({
     );
   }
 
-  if (surface === 'room') {
-    return <RoomStage roomCode={roomCode} roster={roster} arrivals={arrivals} returned={returned} welcomeIds={welcomeIds} lan={lan} />;
+  if (surface === 'room' || (setup && setup.stage !== 'countdown' && gameModuleById(setup.gameId))) {
+    return (
+      <RoomStage
+        roomCode={roomCode}
+        roster={roster}
+        arrivals={arrivals}
+        expanded={expanded}
+        lan={lan}
+        setup={setup}
+      />
+    );
   }
 
   if (surface === 'carousel' || surface === 'setup') {

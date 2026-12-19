@@ -10,7 +10,7 @@ import {
   type RateLimitRejection,
 } from './room-contracts';
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 4;
 
 const MAX_FRAME_LENGTH = 256 * 1024;
 
@@ -34,6 +34,7 @@ const COMMAND_ARGS = {
   browseGame: z.object({ index: z.number().int() }),
   selectGame: z.object({ gameId: id, mode: mode.optional() }),
   configureGame: z.object({ gameId: id.optional(), settings, mode: mode.optional() }),
+  setJoinExpanded: z.object({ expanded: z.boolean() }),
   finalizeGameSetup: noArgs,
   setGameReady: z.object({ ready: z.boolean() }),
   reopenGameSetup: noArgs,
@@ -103,7 +104,7 @@ const VIEW_VALUES = {
       z.object({ kind: z.literal('unavailable'), gameId: id }),
     ])
     .nullable(),
-  connection: z.object({ away: z.boolean() }).nullable(),
+  connection: z.object({ away: z.boolean(), joinExpanded: z.boolean() }).nullable(),
   arrivals: z.array(z.object({ previewId: id, nickname: z.string(), avatar })),
   // Pushed to a join form that asked, until it joins or closes.
   availability,

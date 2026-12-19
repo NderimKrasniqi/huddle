@@ -1,12 +1,10 @@
 import type { AvatarId } from '@huddle/contracts';
 import {
-  playroomAvatarCircles,
-  playroomAwayCircle,
   playroomColors,
   playroomEasing,
   playroomMotion,
 } from '@huddle/design-tokens';
-import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
 
 import { PLAYROOM_ARTWORK, PLAYROOM_AVATARS } from './playroom-artwork';
@@ -18,18 +16,11 @@ const BADGE_POP = new Keyframe({
   .duration(playroomMotion.transition)
   .reduceMotion(ReduceMotion.System);
 
-const PORTRAIT_SCALE = 1.3;
-const PORTRAIT_LEFT = -0.15;
-const PORTRAIT_TOP = -0.2;
-
-const PORTRAIT_FIT: Partial<Record<AvatarId, number>> = { puppy: 0.96, 'green-alien': 0.9 };
-
 export type PlayroomAvatarProps = {
   readonly avatarId: AvatarId;
   readonly size: number;
   readonly host?: boolean;
   readonly ready?: boolean;
-  readonly handUp?: boolean;
   readonly away?: boolean;
   readonly accessibilityLabel?: string;
   readonly style?: StyleProp<ViewStyle>;
@@ -41,13 +32,12 @@ export function PlayroomAvatar({
   size,
   host = false,
   ready = false,
-  handUp = false,
   away = false,
   accessibilityLabel,
   style,
   testID,
 }: PlayroomAvatarProps) {
-  const badge = size * 0.36;
+  const badge = size * 0.3;
   const border = Math.max(2, size * 0.035);
   const source = PLAYROOM_AVATARS[avatarId];
   return (
@@ -57,43 +47,20 @@ export function PlayroomAvatar({
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <View
-        style={[
-          styles.circle,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: away ? playroomAwayCircle : playroomAvatarCircles[avatarId],
-          },
-        ]}
-      >
-        <Portrait source={source} size={size} top={PORTRAIT_TOP * size} away={away} fit={PORTRAIT_FIT[avatarId]} />
-      </View>
-      {away ? null : (
-        <View
-          style={[
-            styles.breakout,
-            { left: PORTRAIT_LEFT * size, top: PORTRAIT_TOP * size, width: PORTRAIT_SCALE * size, height: (0.5 - PORTRAIT_TOP) * size },
-          ]}
-          pointerEvents="none"
-        >
-          <Portrait source={source} size={size} top={0} left={0} away={false} fit={PORTRAIT_FIT[avatarId]} />
-        </View>
-      )}
+      <Image source={source} style={[{ width: size, height: size }, away && styles.away]} resizeMode="contain" accessible={false} />
       {host ? (
-        <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.orange }]}>
+        <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.black }]}>
           <Image source={PLAYROOM_ARTWORK.props.crown} style={{ width: badge * 0.66, height: badge * 0.55 }} resizeMode="contain" accessible={false} />
         </Animated.View>
       ) : null}
       {ready ? (
-        <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.success }]}>
+        <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.accent }]}>
           <View
             style={{
               width: badge * 0.26,
               height: badge * 0.46,
               marginTop: -badge * 0.08,
-              borderColor: playroomColors.surface,
+              borderColor: playroomColors.black,
               borderRightWidth: badge * 0.11,
               borderBottomWidth: badge * 0.11,
               transform: [{ rotate: '45deg' }],
@@ -101,41 +68,7 @@ export function PlayroomAvatar({
           />
         </Animated.View>
       ) : null}
-      {handUp && !ready ? (
-        <Animated.View
-          entering={BADGE_POP}
-          style={[styles.badge, badgeBox(badge, border), { right: undefined, left: -badge * 0.12, backgroundColor: playroomColors.orange }]}
-        >
-          <Image source={PLAYROOM_ARTWORK.props.hand} style={{ width: badge * 0.62, height: badge * 0.62 }} resizeMode="contain" accessible={false} />
-        </Animated.View>
-      ) : null}
     </View>
-  );
-}
-
-type PortraitProps = {
-  readonly source: ImageSourcePropType;
-  readonly size: number;
-  readonly top: number;
-  readonly left?: number;
-  readonly away: boolean;
-  readonly fit?: number;
-};
-
-function Portrait({ source, size, top, left = PORTRAIT_LEFT * size, away, fit = 1 }: PortraitProps) {
-  const drawn = size * PORTRAIT_SCALE * fit;
-  const shift = size * PORTRAIT_SCALE - drawn;
-  return (
-    <Image
-      source={source}
-      style={[
-        styles.portrait,
-        { width: drawn, height: drawn, left: left + shift / 2, top: top + shift },
-        away ? styles.away : null,
-      ]}
-      resizeMode="contain"
-      accessible={false}
-    />
   );
 }
 
@@ -144,16 +77,6 @@ function badgeBox(size: number, border: number): ViewStyle {
 }
 
 const styles = StyleSheet.create({
-  circle: {
-    overflow: 'hidden',
-  },
-  breakout: {
-    position: 'absolute',
-    overflow: 'hidden',
-  },
-  portrait: {
-    position: 'absolute',
-  },
   away: {
     opacity: 0.42,
   },
@@ -161,6 +84,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: playroomColors.surface,
+    borderColor: playroomColors.black,
   },
 });

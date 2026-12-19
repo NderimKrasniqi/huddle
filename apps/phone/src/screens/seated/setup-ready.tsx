@@ -1,20 +1,14 @@
-import { COUNTDOWN_MS, nameList, settingSummaryText } from '@huddle/domain';
-import { playroomAvatarCircles, playroomColors, playroomMotion, playroomPhone } from '@huddle/design-tokens';
-import {
-  PLAYROOM_ARTWORK,
-  PlayroomAvatar,
-  PlayroomButton,
-  PlayroomHeading,
-  PlayroomText,
-  PlayroomPill,
-} from '@huddle/ui/native';
+import { COUNTDOWN_MS, nameList } from '@huddle/domain';
+import { roundSummary } from '@huddle/game-registry';
+import { playroomColors, playroomMotion, playroomPhone } from '@huddle/design-tokens';
+import { PlayroomAvatar, PlayroomButton, PlayroomHeading, PlayroomGameCover, PlayroomText, useSystemReducedMotion } from '@huddle/ui/native';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { setupReadiness } from '../seated-phone-model';
-import { HostSteps } from './host-steps';
+import { InviteAction } from './invite';
 import { PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
 import type { SetupScreenProps } from './setup-screen';
 import { setupStyles as styles } from './setup-styles';
@@ -28,6 +22,7 @@ export function ReadyScreen({
   youAreHost,
   busy,
   failure,
+  onInvite,
   onReopen,
   onReady,
   onStart,
@@ -48,7 +43,7 @@ export function ReadyScreen({
       : !countInRange
         ? `Need ${module.metadata.playerRange.min}–${module.metadata.playerRange.max} players to start.`
         : allReady
-          ? `Everyone is ready. ${roster.find((seat) => seat.host)?.nickname ?? 'The host'} can start.`
+          ? 'Everyone’s ready. You can start!'
           : `Waiting for ${nameList(roster.filter((seat) => !setup.readyPlayerIds.includes(seat.playerId)).map((seat) => seat.nickname))}.`;
 
   function raise() {
@@ -58,73 +53,48 @@ export function ReadyScreen({
 
   return (
     <PhoneFrame
-      avatarId={you?.avatarId}
       testID="phone-game-setup"
       footer={
-        youAreHost ? (
-          <>
-            <HostSteps current="Ready" />
-            <PlayroomButton
-              label={`Start ${module.metadata.title}`}
-                onPress={onStart}
-              busy={busy === 'start'}
-              disabled={!canStart}
-              accessibilityLabel={`Start ${module.metadata.title}`}
-              testID="start-game"
-            />
-            <PlayroomText color="muted" style={[playroomPhone.type.caption, styles.center]}>Starts with a five-second countdown.</PlayroomText>
-          </>
-        ) : (
-          <PlayroomButton label="Leave room" variant="link" onPress={onLeave} accessibilityLabel="Leave room" testID="setup-leave" />
-        )
+        <>
+          {youAreHost ? <PlayroomButton variant="raised" icon="tune" label="Settings" onPress={onReopen} testID="setup-nav-back" /> : null}
+          {youAreHost && currentReady ? (
+            <PlayroomButton icon="play" label={roster.length > 1 ? 'Start countdown' : 'Start ' + module.metadata.title} onPress={onStart}
+              disabled={!canStart || busy !== null} busy={busy === 'start'} testID="start-game" />
+          ) : (
+            <PlayroomButton label={currentReady ? 'I need a minute' : 'I’m ready'} onPress={raise}
+              variant={currentReady ? 'raised' : 'primary'} busy={busy === 'ready'}
+              accessibilityLabel={currentReady ? 'Mark not ready' : 'Mark ready'} testID="toggle-game-ready" />
+          )}
+          <PlayroomButton label="Leave room" variant="link" onPress={onLeave} testID="setup-leave" />
+        </>
       }
     >
-      <PhoneTopBar back={youAreHost ? { label: 'Setup', onPress: onReopen, testID: 'setup-nav-back' } : undefined} you={you} />
-      {youAreHost ? null : (
-        <View style={styles.readyContext} testID="ready-game-context">
-          <PlayroomHeading type={playroomPhone.type.title}>{module.metadata.title}</PlayroomHeading>
-          <View style={styles.summaryChips} accessible accessibilityLabel={module.settingsSchema.map((setting) => settingSummaryText(setting, setup.settings[setting.key] ?? setting.defaultValue)).join(', ')}>
-            {module.settingsSchema.map((setting) => (
-              <PlayroomPill key={setting.key} textStyle={playroomPhone.type.caption}>
-                {settingSummaryText(setting, setup.settings[setting.key] ?? setting.defaultValue)}
-              </PlayroomPill>
-            ))}
-          </View>
-        </View>
-      )}
+      <PhoneTopBar you={you && { avatarId: you.avatarId, nickname: you.nickname + (youAreHost ? ' · Host' : '') }} />
+      <InviteAction onPress={onInvite} />
+      {awayCount > 0 ? (
+        <PlayroomText style={[playroomPhone.type.label, styles.center]} accessibilityLiveRegion="polite">{status}</PlayroomText>
+      ) : null}
       <View style={styles.thumbSpacer} />
-      <Pressable
-        onPress={raise}
-        disabled={busy === 'ready'}
-        accessibilityRole="button"
-        accessibilityLabel={currentReady ? 'Mark not ready' : 'Mark ready'}
-        accessibilityState={{ selected: currentReady, disabled: busy === 'ready' }}
-        testID="toggle-game-ready"
-        style={({ pressed }) => [styles.raise, pressed ? styles.raisePressed : null]}
-      >
-        <View style={[styles.disc, currentReady ? styles.discUp : null]}>
-          <Image
-            source={PLAYROOM_ARTWORK.props.hand}
-            style={[styles.hand, currentReady ? { tintColor: playroomColors.success } : null]}
-            resizeMode="contain"
-            accessible={false}
-          />
-        </View>
-        <PlayroomText style={playroomPhone.type.heading}>{currentReady ? 'Hands up!' : 'Raise your hand'}</PlayroomText>
-      </Pressable>
-      <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
-        {youAreHost ? status : `${readyCount} of ${roster.length} hands up`}
-      </PlayroomText>
-      {youAreHost && roster.length > 0 ? (
-        <View style={styles.waiting} accessible accessibilityLabel={`Players: ${roster.map((seat) => `${seat.nickname}, ${seat.away ? 'reconnecting' : setup.readyPlayerIds.includes(seat.playerId) ? 'ready' : 'waiting'}`).join('; ')}`}>
-          {roster.map((seat) => <View key={seat.playerId} style={[styles.readyPerson, !seat.away && setup.readyPlayerIds.includes(seat.playerId) ? styles.readyPersonUp : null]}>
-            <PlayroomAvatar avatarId={seat.avatar} size={36} away={seat.away} />
-            <PlayroomText color={seat.away ? 'muted' : setup.readyPlayerIds.includes(seat.playerId) ? 'success' : 'ink'} numberOfLines={1} style={[playroomPhone.type.caption, styles.readyName]}>{seat.nickname}</PlayroomText>
-          </View>)}
+      {awayCount > 0 ? null : youAreHost ? <PlayroomGameCover gameId={module.metadata.id} height={110} /> : you ? (
+        <View style={styles.guest}>
+          <PlayroomAvatar avatarId={you.avatarId} size={170} ready={currentReady} />
+          <PlayroomText style={playroomPhone.type.title}>{you.nickname}</PlayroomText>
         </View>
       ) : null}
+      <View style={styles.readyContext} testID="ready-game-context">
+        <PlayroomHeading type={playroomPhone.type.hero}>{module.metadata.title}</PlayroomHeading>
+        <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>{roundSummary(module, setup.settings)}</PlayroomText>
+      </View>
+      <View style={styles.thumbSpacer} />
+      <PlayroomText color="accent" style={[playroomPhone.type.title, styles.center]}>
+        {readyCount + ' of ' + roster.length + ' ready'}
+      </PlayroomText>
+      {awayCount === 0 ? (
+        <PlayroomText style={[playroomPhone.type.label, styles.center]} accessibilityLiveRegion="polite">
+          {youAreHost ? status : currentReady ? 'You’re ready. Watch the TV.' : 'Tap ready when you’re set.'}
+        </PlayroomText>
+      ) : null}
       {failure ? <PhoneNotice testID="setup-error">{failure}</PhoneNotice> : null}
-      <View style={styles.thumbSpacerBelow} />
     </PhoneFrame>
   );
 }
@@ -141,15 +111,19 @@ export function CountdownScreen({
 }: SetupScreenProps & { readonly countdownEndsAt: number }) {
   const seconds = useSecondsLeft(countdownEndsAt);
   const flash = useSharedValue(0);
+  const reduceMotion = useSystemReducedMotion();
   useEffect(() => {
     if (seconds <= 0) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       return;
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    flash.set(1);
+  }, [seconds]);
+  useEffect(() => {
+    if (reduceMotion !== false || seconds <= 0) return;
+    flash.set(0.35);
     flash.set(withTiming(0, { duration: playroomMotion.highlight }));
-  }, [flash, seconds]);
+  }, [flash, seconds, reduceMotion]);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.get() }));
 
   return (
@@ -170,7 +144,7 @@ export function CountdownScreen({
         you ? (
           <Animated.View
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { backgroundColor: playroomAvatarCircles[you.avatarId] }, flashStyle]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: playroomColors.blue }, flashStyle]}
           />
         ) : undefined
       }
@@ -179,7 +153,7 @@ export function CountdownScreen({
       <View style={styles.flex} />
       <PlayroomHeading type={playroomPhone.type.heading}>{`${module.metadata.title} starts in`}</PlayroomHeading>
       <View style={styles.ring} accessible accessibilityLabel={seconds > 0 ? `${seconds}` : 'Go'} accessibilityLiveRegion="polite">
-        <PlayroomText style={seconds > 0 ? styles.number : styles.go}>{seconds > 0 ? String(seconds) : 'Go!'}</PlayroomText>
+        <PlayroomText color="accent" style={seconds > 0 ? styles.number : styles.go}>{seconds > 0 ? String(seconds) : 'Go!'}</PlayroomText>
       </View>
       <PlayroomText style={[playroomPhone.type.title, styles.center]}>Eyes on the TV!</PlayroomText>
       {failure ? <PhoneNotice testID="setup-error">{failure}</PhoneNotice> : null}

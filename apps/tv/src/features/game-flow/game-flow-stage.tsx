@@ -6,21 +6,13 @@ import {
   PlayroomStatusImage,
   PlayroomText,
   PlayroomTvStage,
-  playroomGameArt,
 } from '@huddle/ui/native';
 import { StyleSheet, View } from 'react-native';
-import { useEffect, useMemo, useState } from 'react';
 
 import type { RosterSeat } from '../../models';
 import { TvGameCarouselScreen } from './game-carousel-screen';
-import {
-  TV_GAME_ART_REVEAL_DURATION_MS,
-  TvSelectedGameArtScreen,
-} from './game-art-reveal-screen';
-import {
-  type TvGamePlayer,
-} from './game-flow-model';
-import { TvGameSetupScreen } from './game-setup-screen';
+import type { TvGamePlayer } from './game-flow-model';
+import { TvCountdownScreen } from './game-countdown-screen';
 import { useTvReducedMotion } from '../../ui';
 
 export type TvGameSetupProjection = {
@@ -50,14 +42,13 @@ export function TvGameFlowStage({
   const reduceMotion = useTvReducedMotion(reduceMotionOverride);
   const hostName = roster.find((seat) => seat.host)?.nickname;
   const selectedIndex = carouselWindow(browsingAt ?? 0)?.index ?? 0;
-  const players = useMemo(() => roster.map((seat) => tvPlayer(seat, [])), [roster]);
 
   if (setup === null || setup === undefined) {
     return (
       <TvGameCarouselScreen
         hostName={hostName}
         selectedIndex={selectedIndex}
-        players={players}
+        players={roster.map((seat) => tvPlayer(seat, []))}
         reduceMotion={reduceMotion}
       />
     );
@@ -77,86 +68,10 @@ export function TvGameFlowStage({
   }
 
   return (
-    <TvGameSetupHandoff
-      key={setup.gameId}
-      setup={setup}
-      selectedGame={selectedGame}
-      hostName={hostName}
-      roster={roster}
-      reduceMotion={reduceMotion}
-    />
-  );
-}
-
-function TvGameSetupHandoff({
-  setup,
-  selectedGame,
-  hostName,
-  roster,
-  reduceMotion,
-}: {
-  readonly setup: TvGameSetupProjection;
-  readonly selectedGame: NonNullable<ReturnType<typeof gameModuleById>>;
-  readonly hostName?: string;
-  readonly roster: readonly RosterSeat[];
-  readonly reduceMotion: boolean;
-}) {
-  const artAvailable = playroomGameArt(setup.gameId) !== undefined;
-  const [revealCompleteState, setRevealComplete] = useState(
-    () => reduceMotion || !artAvailable,
-  );
-  const revealComplete = revealCompleteState || reduceMotion || !artAvailable;
-
-  useEffect(() => {
-    if (!reduceMotion) return;
-    let active = true;
-    void Promise.resolve().then(() => {
-      if (active) setRevealComplete(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [reduceMotion]);
-
-  useEffect(() => {
-    if (revealComplete) return;
-
-    const timer = setTimeout(
-      () => {
-        setRevealComplete(true);
-      },
-      TV_GAME_ART_REVEAL_DURATION_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [revealComplete]);
-
-  if (!revealComplete) {
-    return (
-      <TvSelectedGameArtScreen
-        gameId={setup.gameId}
-        gameTitle={selectedGame.metadata.title}
-        hostName={hostName}
-        reduceMotion={reduceMotion}
-      />
-    );
-  }
-
-  const readyPlayerIds = setup.readyPlayerIds.map(String);
-  const players = roster.map((seat) => tvPlayer(seat, readyPlayerIds));
-
-  return (
-    <TvGameSetupScreen
-      gameId={setup.gameId}
+    <TvCountdownScreen
       gameTitle={selectedGame.metadata.title}
-      hostName={hostName}
-      mode={setup.mode}
-      settings={setup.settings}
-      settingsSchema={selectedGame.settingsSchema}
-      playerRange={selectedGame.metadata.playerRange}
-      players={players}
-      readyPlayerIds={readyPlayerIds}
-      stage={setup.stage}
-      countdownEndsAt={setup.countdownEndsAt}
+      players={roster.map((seat) => tvPlayer(seat, setup.readyPlayerIds))}
+      countdownEndsAt={setup.countdownEndsAt ?? 0}
       reduceMotion={reduceMotion}
     />
   );

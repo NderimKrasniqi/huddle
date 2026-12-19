@@ -111,6 +111,7 @@ function victoryHeadline(standings: readonly FinalStanding[]): string {
     return 'Game over';
   }
 
+  if (standings.length === 1 || first.score === 0) return 'Final scores';
   return winners.length === 1 ? `${first.nickname} wins!` : 'It’s a tie!';
 }
 

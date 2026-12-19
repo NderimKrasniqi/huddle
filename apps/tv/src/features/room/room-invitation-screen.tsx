@@ -1,204 +1,137 @@
 import { ROOM_PLAYER_CAP } from '@huddle/domain';
-import {
-  playroomColors,
-  playroomMotion,
-  playroomRadii,
-  playroomShadows,
-  playroomTv,
-} from '@huddle/design-tokens';
-import {
-  PlayroomAvatar,
-  PlayroomMoment,
-  PlayroomPill,
-  PlayroomText,
-  PlayroomTvStage,
-} from '@huddle/ui/native';
+import { playroomColors, playroomFonts } from '@huddle/design-tokens';
+import { gameModuleById, roundSummary, singleGame } from '@huddle/game-registry';
+import { PLAYROOM_ARTWORK, PlayroomText, type PlayroomTextProps, PlayroomTvStage, PlayroomWordmark, playroomGameArt } from '@huddle/ui/native';
 import QRCode from 'react-native-qrcode-svg';
-import { Fragment, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useTvReducedMotion } from '../../ui';
-import { ArrivingSeat, EmptySlot, JoinedPlayer, type RoomInvitationArrival, type RoomInvitationPlayer } from './room-seats';
-
-const PLAYER_CAPACITY = ROOM_PLAYER_CAP;
-
-function arcLift(position: number): number {
-  return Math.round(Math.sin((Math.PI * (position + 0.5)) / PLAYER_CAPACITY) * 64);
-}
+import { Image, StyleSheet, View } from 'react-native';
+import type { TvGameSetupProjection } from '../game-flow/native';
+import { Seat, type RoomInvitationPlayer } from './room-seats';
 
 export type { RoomInvitationPlayer };
 
+function TicketText(props: PlayroomTextProps) {
+  return <PlayroomText {...props} maxFontSizeMultiplier={1} />;
+}
+
 export type RoomInvitationScreenProps = {
-  readonly welcomeIds?: readonly string[];
-  readonly arriving?: readonly RoomInvitationArrival[];
+  readonly setup?: TvGameSetupProjection | null;
+  readonly expanded?: boolean;
+  readonly arriving?: readonly RoomInvitationPlayer[];
   readonly roomCode: string;
   readonly joinUrl: string;
   readonly players?: readonly RoomInvitationPlayer[];
-  readonly reduceMotion?: boolean;
 };
 
-export function RoomInvitationScreen({
-  roomCode,
-  joinUrl,
-  players = [],
-  arriving = [],
-  welcomeIds = [],
-  reduceMotion: reduceMotionOverride,
-}: RoomInvitationScreenProps) {
-  const reduceMotion = useTvReducedMotion(reduceMotionOverride);
-  const normalizedCode = roomCode.trim().toUpperCase().slice(0, 4);
-  const spokenCode = normalizedCode.split('').join(' ');
-  const visiblePlayers = players.slice(0, PLAYER_CAPACITY);
-  const joined = visiblePlayers.length;
-  const hostName = visiblePlayers.find((player) => player.host)?.name.trim();
-  const [firstShow, setFirstShow] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setFirstShow(false), PLAYER_CAPACITY * playroomMotion.stagger + playroomMotion.entrance);
-    return () => clearTimeout(timer);
-  }, []);
-
+function Ticket({ roomCode, joinUrl, large }: {
+  readonly roomCode: string;
+  readonly joinUrl: string;
+  readonly large: boolean;
+}) {
   return (
-    <View style={styles.viewport} pointerEvents="none" focusable={false} accessible={false} testID="room-invitation-viewport">
-      <PlayroomTvStage testID="room-invitation-stage">
-        <PlayroomMoment art="lounge" width={1100} height={550} glow style={styles.backdrop} />
-        <View style={styles.stack} pointerEvents="none" focusable={false}>
-          <PlayroomText accessibilityRole="header" style={[playroomTv.type.heading, styles.center]} testID="room-invitation-heading">
-            {joined === 0 ? 'Grab your phone and join in' : joined >= PLAYER_CAPACITY ? 'Everyone’s here!' : 'Make yourself at home.'}
-          </PlayroomText>
-          <View style={styles.joinRow} pointerEvents="none" focusable={false}>
-            <View
-              style={styles.codeBlock}
-              accessible
-              accessibilityRole="text"
-              accessibilityLabel={`Room code ${spokenCode}`}
-              focusable={false}
-              testID="room-code"
-            >
-              <View style={styles.tiles} accessibilityElementsHidden>
-                {Array.from(normalizedCode).map((letter, position) => (
-                  <View key={position} style={styles.tile}>
-                    <PlayroomText style={styles.tileLetter}>{letter}</PlayroomText>
-                  </View>
-                ))}
-              </View>
-              <PlayroomText color="muted" style={playroomTv.type.label}>Type this code on your phone</PlayroomText>
-            </View>
-            <View
-              style={styles.qrBlock}
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={`QR code to join room ${spokenCode}`}
-              focusable={false}
-            >
-              <View style={styles.qrCard}>
-                <QRCode value={joinUrl} size={200} color={playroomColors.ink} backgroundColor={playroomColors.surface} testID="room-join-qr" />
-              </View>
-              <PlayroomText color="muted" style={playroomTv.type.label} accessibilityElementsHidden>
-                Scan to join
-              </PlayroomText>
-            </View>
-          </View>
-          <View style={styles.statusRow}>
-            <PlayroomPill style={styles.status} textStyle={playroomTv.type.label} testID="room-roster-count">
-              {joined >= PLAYER_CAPACITY ? `Room full · ${PLAYER_CAPACITY} / ${PLAYER_CAPACITY}` : `${joined} / ${PLAYER_CAPACITY} joined`}
-            </PlayroomPill>
-            <PlayroomText style={[playroomTv.type.label, styles.footerLine]} testID="room-invitation-footer">
-              {joined === 0
-                ? 'The first phone to join becomes the host'
-                : joined < 2
-                  ? `${hostName || 'The host'} is the host · waiting for one more player`
-                  : `${hostName || 'The host'} is choosing what’s next`}
-            </PlayroomText>
-          </View>
-        </View>
-        <View style={styles.greeting}>
-            {welcomeIds.length > 0 ? <View style={styles.welcome} accessible accessibilityLiveRegion="polite"
-              accessibilityLabel={`${visiblePlayers.filter((player) => welcomeIds.includes(player.id)).map((player) => player.name).join(', ')} joined the room`} testID="tv-join-welcome">
-              {visiblePlayers.filter((player) => welcomeIds.includes(player.id)).slice(0, 3).map((player) =>
-                player.avatarId ? <PlayroomAvatar key={player.id} avatarId={player.avatarId} size={56} /> : null)}
-              <PlayroomText style={playroomTv.type.label}>{welcomeIds.length === 1 ? `${visiblePlayers.find((player) => player.id === welcomeIds[0])?.name ?? 'Your friend'} is in!` : `${welcomeIds.length} new faces. Welcome in!`}</PlayroomText>
-            </View> : null}
-        </View>
-        <View style={styles.seats} pointerEvents="none" focusable={false}>
-          <View style={styles.grid} pointerEvents="none" focusable={false} testID="player-grid">
-            {Array.from({ length: PLAYER_CAPACITY }, (_unused, position) => {
-              const player = visiblePlayers[position];
-              const arrival = player ? undefined : arriving[position - joined];
-              const seat = arrival ? (
-                <ArrivingSeat arrival={arrival} reduceMotion={reduceMotion} />
-              ) : player ? (
-                <JoinedPlayer player={player} arrivalDelay={firstShow ? position * playroomMotion.stagger : 0} justArrived={!firstShow && welcomeIds.includes(player.id)} reduceMotion={reduceMotion} />
-              ) : (
-                <EmptySlot position={position} />
-              );
-              return (
-                <View key={`seat-${position}`} style={{ marginBottom: arcLift(position) }}>
-                  <Fragment key={arrival ? `arriving-${arrival.id}` : player ? player.id : 'empty'}>{seat}</Fragment>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      </PlayroomTvStage>
+    <View style={[styles.ticket, large && styles.large]} testID="room-join-ticket">
+      <View style={styles.copy}>
+        <TicketText color="black" style={[styles.title, { fontSize: large ? 110 : 50 }]}>Scan to join</TicketText>
+        <TicketText color="black" style={{ fontSize: large ? 50 : 34 }}>
+          {large ? 'or enter this code in Huddle' : 'or enter code'}
+        </TicketText>
+        <TicketText color="black" style={[styles.title, { fontSize: large ? 212 : 100, letterSpacing: large ? 8 : 3 }]}
+          numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={roomCode.split('').join(' ')} testID="room-code">
+          {roomCode}
+        </TicketText>
+      </View>
+      <View style={styles.perforation} />
+      <View style={[styles.square, large && styles.bigSquare]} testID="room-qr">
+        <QRCode value={joinUrl} size={large ? 500 : 210} backgroundColor={playroomColors.white} color={playroomColors.black} />
+      </View>
     </View>
   );
 }
 
+export function RoomInvitationScreen({
+  setup, roomCode, joinUrl, players = [], arriving = [], expanded,
+}: RoomInvitationScreenProps) {
+  const joined = players.length;
+  const left = ROOM_PLAYER_CAP - joined;
+  const large = left > 0 && (expanded || (joined === 0 && !arriving.length));
+  const game = setup ? gameModuleById(setup.gameId) : singleGame;
+  const away = players.some((player) => player.away);
+  const ready = players.filter((player) => player.ready && !player.away).length;
+  const count = large ? left + (left === 1 ? ' spot left' : ' spots left')
+    : setup?.stage === 'ready' ? ready + ' of ' + joined + ' ready' : joined + ' of ' + ROOM_PLAYER_CAP + ' players';
+  const ticket = <Ticket roomCode={roomCode} joinUrl={joinUrl} large={large} />;
+  return (
+    <PlayroomTvStage wordmark={false} testID="room-invitation-stage">
+      <View style={[styles.header, large && styles.largeHeader]}>
+        <PlayroomWordmark height={120} />
+        <View style={styles.row}>
+          <Image source={PLAYROOM_ARTWORK.props.players} style={styles.icon} resizeMode="contain" />
+          <PlayroomText maxFontSizeMultiplier={1.06} style={styles.count}>{count}</PlayroomText>
+        </View>
+        {large ? null : left > 0 ? ticket : (
+          <View style={styles.row}>
+            <View>
+              <PlayroomText color="accent" maxFontSizeMultiplier={1.06} style={styles.count}>Room full</PlayroomText>
+              {away ? <PlayroomText style={styles.reconnect}>Open Huddle to reconnect</PlayroomText> : null}
+            </View>
+            <Image source={PLAYROOM_ARTWORK.props.check} style={styles.icon} resizeMode="contain" />
+          </View>
+        )}
+      </View>
+      {large ? (
+        <View style={styles.invitation}>
+          {ticket}
+          <PlayroomText style={styles.cue}>
+            {joined ? 'The host can show the players again from their phone' : 'The first player to join hosts from their phone'}
+          </PlayroomText>
+        </View>
+      ) : (
+        <>
+          <View style={styles.grid}>
+            {Array.from({ length: ROOM_PLAYER_CAP }, (_, i) => {
+              const player = players[i] ?? arriving[i - joined];
+              return <Seat key={player?.id ?? i} player={player} arriving={i >= joined} />;
+            })}
+          </View>
+          <View style={styles.strip}>
+            {game ? (
+              <>
+                <View style={styles.row}>
+                  <Image source={playroomGameArt(game.metadata.id)} style={styles.cover} resizeMode="contain" />
+                  <PlayroomText color="accent" maxFontSizeMultiplier={1.1} style={styles.game}>{game.metadata.title}</PlayroomText>
+                </View>
+                <PlayroomText style={styles.summary} numberOfLines={1} adjustsFontSizeToFit>
+                  {roundSummary(game, setup?.settings)}
+                </PlayroomText>
+              </>
+            ) : <PlayroomText style={styles.summary}>Choose a game on the host’s phone</PlayroomText>}
+          </View>
+        </>
+      )}
+    </PlayroomTvStage>
+  );
+}
+
 const styles = StyleSheet.create({
-  viewport: {
-    flex: 1,
-    backgroundColor: playroomColors.canvas,
-  },
-  backdrop: { position: 'absolute', left: 410, bottom: 20, opacity: 0.28, alignItems: 'center' },
-  stack: { position: 'absolute', left: playroomTv.safeX, right: playroomTv.safeX, top: 168, alignItems: 'center', gap: 34 },
-  center: { textAlign: 'center' },
-  statusRow: { alignSelf: 'stretch', alignItems: 'center', gap: 14 },
-  footerLine: { alignSelf: 'stretch', textAlign: 'center' },
-  tileLetter: { ...playroomTv.type.codeTile },
-  greeting: { position: 'absolute', left: 0, right: 0, bottom: 300, height: 80, alignItems: 'center', justifyContent: 'center' },
-  seats: { position: 'absolute', left: playroomTv.safeX, right: playroomTv.safeX, bottom: playroomTv.safeY, alignItems: 'center' },
-  welcome: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 24,
-    borderRadius: 28, backgroundColor: playroomColors.successSurface },
-  joinRow: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-  },
-  codeBlock: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  tiles: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  tile: {
-    width: 156,
-    height: 184,
-    borderRadius: playroomRadii.card,
-    backgroundColor: playroomColors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...playroomShadows.card,
-  },
-  qrBlock: {
-    position: 'absolute',
-    right: 60,
-    top: -10,
-    alignItems: 'center',
-    gap: 6,
-  },
-  qrCard: {
-    padding: 12,
-    borderRadius: 20,
-    backgroundColor: playroomColors.surface,
-  },
-  status: {
-    paddingHorizontal: 28,
-    paddingVertical: 10,
-  },
-  grid: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    columnGap: 16,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 86, height: 356, paddingTop: 16 },
+  largeHeader: { height: 224, paddingHorizontal: 156 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  icon: { width: 62, height: 58 },
+  reconnect: { fontSize: 30 },
+  count: { fontFamily: playroomFonts.strong, fontSize: 48 },
+  invitation: { alignItems: 'center', gap: 52 },
+  cue: { fontSize: 43 },
+  ticket: { width: 684, height: 284, borderRadius: 36, borderWidth: 6, borderBottomWidth: 12,
+    backgroundColor: playroomColors.white, borderColor: playroomColors.black, flexDirection: 'row', alignItems: 'center' },
+  large: { width: 1608, height: 670, borderRadius: 58, borderWidth: 9, borderBottomWidth: 20 },
+  copy: { flex: 1, alignItems: 'center', paddingHorizontal: 16 },
+  title: { fontFamily: playroomFonts.heading, letterSpacing: -1 },
+  perforation: { borderWidth: 2, borderStyle: 'dashed', borderColor: playroomColors.black, opacity: 0.26, height: '82%' },
+  square: { width: 274, alignItems: 'center' },
+  bigSquare: { width: 644 },
+  grid: { marginHorizontal: 62, flexDirection: 'row', flexWrap: 'wrap' },
+  strip: { position: 'absolute', bottom: 0, width: '100%', height: 148, backgroundColor: playroomColors.black,
+    paddingHorizontal: 90, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 48 },
+  cover: { width: 98, height: 98 },
+  game: { fontFamily: playroomFonts.heading, fontSize: 64 },
+  summary: { fontSize: 43, flexShrink: 1 },
 });

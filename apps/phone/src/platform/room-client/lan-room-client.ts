@@ -156,6 +156,11 @@ export function lanRoomClient(): RoomClient {
   }
 
   return {
+    joinAddress: (code) => {
+      const endpoint = knownByCode.get(code);
+      if (!endpoint?.tvInstanceId) return undefined;
+      return { hosts: endpoint.hosts, port: endpoint.port, tvInstanceId: endpoint.tvInstanceId, relay: endpoint.relay };
+    },
     rememberTv: (code, lan) => {
       const normalized = normalizeRoomCode(code);
       knownByCode.set(normalized, {

@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 4,
     borderStyle: 'dashed',
-    borderColor: playroomColors.orange,
+    borderColor: playroomColors.accent,
   },
   ringCompact: {
     padding: 6,

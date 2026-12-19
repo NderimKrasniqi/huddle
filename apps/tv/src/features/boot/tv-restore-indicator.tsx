@@ -17,9 +17,9 @@ export type TvRestoreIndicatorProps = {
 };
 
 const COLORS = [
-  playroomColors.orange,
+  playroomColors.accent,
   playroomColors.ink,
-  playroomColors.lavender,
+  playroomColors.raised,
   playroomColors.border,
 ] as const;
 

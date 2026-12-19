@@ -1,5 +1,5 @@
 import type { GameSettingIcon } from '@huddle/contracts';
-import { playroomColors, playroomEasing, playroomFonts, playroomMotion } from '@huddle/design-tokens';
+import { playroomColors, playroomFonts } from '@huddle/design-tokens';
 import type { ReactNode } from 'react';
 import {
   Image,
@@ -11,12 +11,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import Animated, { Easing, Keyframe, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
-
 import {
   PLAYROOM_ARTWORK,
   PLAYROOM_SETTING_ICONS,
-  type PlayroomProp,
   type PlayroomStatusArt,
 } from './playroom-artwork';
 import { PlayroomText } from './playroom-text';
@@ -24,13 +21,13 @@ import { PlayroomText } from './playroom-text';
 export type PlayroomPillProps = {
   readonly children: ReactNode;
   readonly icon?: ReactNode;
-  readonly tone?: 'lavender' | 'surface' | 'disabled' | 'success';
+  readonly tone?: 'raised' | 'surface' | 'disabled' | 'success';
   readonly textStyle?: StyleProp<TextStyle>;
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
 };
 
-export function PlayroomPill({ children, icon, tone = 'lavender', textStyle, style, testID }: PlayroomPillProps) {
+export function PlayroomPill({ children, icon, tone = 'raised', textStyle, style, testID }: PlayroomPillProps) {
   const { backgroundColor, color } = PILL_TONES[tone];
   return (
     <View style={[styles.pill, { backgroundColor }, style]} testID={testID}>
@@ -43,7 +40,7 @@ export function PlayroomPill({ children, icon, tone = 'lavender', textStyle, sty
 }
 
 const PILL_TONES = {
-  lavender: { backgroundColor: playroomColors.lavender, color: 'ink' as const },
+  raised: { backgroundColor: playroomColors.raised, color: 'ink' as const },
   surface: { backgroundColor: playroomColors.surface, color: 'ink' as const },
   disabled: { backgroundColor: playroomColors.disabled, color: 'muted' as const },
   success: { backgroundColor: playroomColors.successSurface, color: 'success' as const },
@@ -84,41 +81,6 @@ export function PlayroomStatusImage({ art, width, height, style }: PlayroomStatu
   );
 }
 
-export type PlayroomFloatProps = {
-  readonly prop: PlayroomProp;
-  readonly width: number;
-  readonly height: number;
-  readonly style?: StyleProp<ViewStyle>;
-  readonly reduceMotion?: boolean;
-  readonly delay?: number;
-};
-
-export function PlayroomFloat({ prop, width, height, style, reduceMotion = false, delay = 0 }: PlayroomFloatProps) {
-  const systemReduceMotion = useReducedMotion();
-  const still = reduceMotion || systemReduceMotion;
-  return (
-    <Animated.View
-      entering={still ? undefined : propEntrance(delay)}
-      pointerEvents="none"
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.float, style]}
-    >
-      <Image source={PLAYROOM_ARTWORK.props[prop]} style={{ width, height }} resizeMode="contain" accessible={false} />
-    </Animated.View>
-  );
-}
-
-function propEntrance(delay: number) {
-  return new Keyframe({
-    0: { opacity: 0, transform: [{ translateY: playroomMotion.entranceTravel }] },
-    100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...playroomEasing.out) },
-  })
-    .duration(playroomMotion.entrance)
-    .delay(delay)
-    .reduceMotion(ReduceMotion.System);
-}
-
 const styles = StyleSheet.create({
   pill: {
     alignSelf: 'center',
@@ -133,8 +95,5 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: playroomFonts.label,
     textAlign: 'center',
-  },
-  float: {
-    position: 'absolute',
   },
 });

@@ -1,6 +1,7 @@
 import { AVATAR_IDS, NICKNAME_MAX_LENGTH, ROOM_CODE_LENGTH } from '@huddle/domain';
-import { playroomAvatarCircles, playroomColors, playroomPhone, playroomRadii } from '@huddle/design-tokens';
+import { playroomColors, playroomPhone, playroomRadii } from '@huddle/design-tokens';
 import {
+  PLAYROOM_ARTWORK,
   PlayroomAvatar,
   PlayroomButton,
   PlayroomHeading,
@@ -9,7 +10,7 @@ import {
   PlayroomWordmark,
   PlayroomPressable,
 } from '@huddle/ui/native';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { nicknameEntry } from '../features/join/join-entry';
@@ -146,7 +147,7 @@ export default function JoinIdentityScreen() {
         testID="identity-screen"
         footer={
           <PlayroomButton
-            label={isJoining ? 'Joining room…' : 'I’m in!'}
+            label={isJoining ? 'Joining room…' : 'Join room'}
             onPress={() => void submit()}
             busy={isJoining}
             disabled={!canJoin}
@@ -156,18 +157,21 @@ export default function JoinIdentityScreen() {
         }
       >
         <PhoneTopBar back={{ label: `Room ${code}`, onPress: () => router.replace('/'), testID: 'identity-back' }} />
-        <PlayroomHeading type={playroomPhone.type.heading}>Make an entrance</PlayroomHeading>
+        <PlayroomHeading type={playroomPhone.type.heading}>{profile ? 'Welcome back!' : 'Who’s playing?'}</PlayroomHeading>
         <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
-          {profile ? 'Welcome back! This is how everyone will see you.' : 'This is how everyone will see you.'}
+          Everyone can see your name and avatar on TV.
         </PlayroomText>
-        <View style={[styles.pass, { backgroundColor: playroomAvatarCircles[avatarId] }]}>
-          <PlayroomAvatar avatarId={avatarId} size={88} />
+        <View style={styles.pass}>
+          <Image source={PLAYROOM_ARTWORK.brand.phone} style={styles.print} resizeMode="cover" accessible={false} />
+          <PlayroomAvatar avatarId={avatarId} size={138} />
+        </View>
         <View style={styles.field}>
           <PlayroomText color="muted" style={playroomPhone.type.caption}>
             Your name
           </PlayroomText>
           <View style={styles.input}>
             <TextInput
+              maxFontSizeMultiplier={1.6}
               value={nickname}
               onChangeText={(value) => {
                 setNickname(nicknameEntry(value));
@@ -185,53 +189,52 @@ export default function JoinIdentityScreen() {
               accessibilityLabel="Display name"
               testID="identity-display-name"
             />
-            <PlayroomText color="muted" style={playroomPhone.type.caption} accessibilityElementsHidden>
+            <PlayroomText color="muted" maxFontSizeMultiplier={1.5} style={playroomPhone.type.caption} accessibilityElementsHidden>
               {`${nickname.length}/${NICKNAME_MAX_LENGTH}`}
             </PlayroomText>
           </View>
         </View>
-        </View>
         {nickname.trim() === '' ? <Line testID="identity-name-hint">Add your name to save your seat.</Line> : null}
         <View style={styles.picker}>
-        <PlayroomText color="muted" style={[playroomPhone.type.label, styles.gridLabel]}>Pick your look</PlayroomText>
-        <View style={styles.grid} testID="identity-avatar-grid">
-          {AVATAR_IDS.map((candidate) => {
-            const taken = availability?.takenAvatarIds.includes(candidate) === true;
-            const selected = candidate === avatarId;
-            return (
-              <PlayroomPressable
-                key={candidate}
-                onPress={() => {
-                  setAvatarId(candidate);
-                  setAvatarPicked(true);
-                  setError(undefined);
-                }}
-                disabled={taken}
-                accessibilityRole="button"
-                accessibilityLabel={`${avatarLabels[candidate]}${taken ? ', taken' : ''}`}
-                accessibilityState={{ selected, disabled: taken }}
-                testID={`identity-avatar-${candidate}`}
-                style={styles.cell}
-              >
-                <View>
-                  <View style={[styles.ring, selected ? styles.ringOn : null, taken ? styles.taken : null]}>
-                    <PlayroomAvatar avatarId={candidate} size={54} />
+          <PlayroomText color="muted" style={playroomPhone.type.label}>Choose your avatar</PlayroomText>
+          <View style={styles.grid} testID="identity-avatar-grid">
+            {AVATAR_IDS.map((candidate) => {
+              const taken = availability?.takenAvatarIds.includes(candidate) === true;
+              const selected = candidate === avatarId;
+              return (
+                <PlayroomPressable
+                  key={candidate}
+                  onPress={() => {
+                    setAvatarId(candidate);
+                    setAvatarPicked(true);
+                    setError(undefined);
+                  }}
+                  disabled={taken}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${avatarLabels[candidate]}${taken ? ', taken' : ''}`}
+                  accessibilityState={{ selected, disabled: taken }}
+                  testID={`identity-avatar-${candidate}`}
+                  style={styles.cell}
+                >
+                  <View>
+                    <View style={[styles.ring, selected ? styles.ringOn : null, taken ? styles.taken : null]}>
+                      <PlayroomAvatar avatarId={candidate} size={46} />
+                    </View>
+                    {selected ? (
+                      <View style={styles.check}>
+                        <View style={styles.tick} />
+                      </View>
+                    ) : null}
+                    {taken ? (
+                      <View style={[styles.check, styles.takenBadge]}>
+                        <View style={styles.takenBar} />
+                      </View>
+                    ) : null}
                   </View>
-                  {selected ? (
-                    <View style={styles.check}>
-                      <View style={styles.tick} />
-                    </View>
-                  ) : null}
-                  {taken ? (
-                    <View style={[styles.check, styles.takenBadge]}>
-                      <View style={styles.takenBar} />
-                    </View>
-                  ) : null}
-                </View>
-              </PlayroomPressable>
-            );
-          })}
-        </View>
+                </PlayroomPressable>
+              );
+            })}
+          </View>
         </View>
         {pending ? <Line testID="identity-availability-pending">Checking room availability…</Line> : null}
         {availability?.full ? <PhoneNotice testID="identity-room-full">That room is full. Ask someone to leave before joining.</PhoneNotice> : null}
@@ -265,28 +268,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: 36,
+    rowGap: 18,
     marginTop: 4,
   },
   picker: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  gridLabel: {
-    marginTop: 16,
+    gap: 14,
   },
   cell: {
-    width: '19%',
+    width: '20%',
+    minHeight: playroomPhone.minTarget,
     alignItems: 'center',
   },
   ring: {
     padding: 3,
-    borderRadius: 40,
+    borderRadius: 16,
     borderWidth: 3,
     borderColor: 'transparent',
   },
   ringOn: {
-    borderColor: playroomColors.ink,
+    borderColor: playroomColors.accent,
   },
   taken: {
     opacity: 0.3,
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     borderWidth: 2,
     borderColor: playroomColors.canvas,
-    backgroundColor: playroomColors.ink,
+    backgroundColor: playroomColors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -322,9 +322,9 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: playroomColors.surface,
   },
-  pass: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: playroomRadii.card },
+  pass: { alignItems: 'center', paddingVertical: 10, borderRadius: playroomRadii.button, overflow: 'hidden', backgroundColor: playroomColors.blue },
+  print: { position: 'absolute', width: '100%', height: 180 },
   field: {
-    flex: 1,
     gap: 6,
   },
   input: {

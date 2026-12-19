@@ -1,7 +1,6 @@
 import { playroomEasing, playroomMotion, playroomTv } from '@huddle/design-tokens';
 import {
-  PLAYROOM_ARTWORK,
-  PlayroomFloat,
+  PLAYROOM_AVATARS,
   PlayroomText,
   PlayroomTvStage,
   PlayroomWordmark,
@@ -60,19 +59,11 @@ export function TvCreatingRoomScreen({
       testID="tv-boot-animated"
     >
       <PlayroomTvStage wordmark={false} testID="tv-boot-stage">
-        {showArt ? (
-          <>
-            <PlayroomFloat prop="starPurple" width={96} height={96} style={{ left: 300, top: 200 }} reduceMotion={reduceMotion} />
-            <PlayroomFloat prop="starYellow" width={120} height={120} style={{ left: 190, top: 330 }} reduceMotion={reduceMotion} delay={300} />
-            <PlayroomFloat prop="ballOrange" width={90} height={90} style={{ right: 250, top: 190 }} reduceMotion={reduceMotion} delay={200} />
-            <PlayroomFloat prop="ballPurple" width={60} height={60} style={{ right: 180, top: 460 }} reduceMotion={reduceMotion} delay={600} />
-          </>
-        ) : null}
         <View style={styles.content} pointerEvents="none" focusable={false}>
           {showArt ? (
             <>
               <Animated.View entering={reduceMotion ? undefined : SPLASH_ENTER}>
-                <Image source={PLAYROOM_ARTWORK.brand.splash} style={styles.splash} resizeMode="contain" accessible={false} />
+                <Image source={PLAYROOM_AVATARS.fox} style={styles.splash} resizeMode="contain" accessible={false} />
               </Animated.View>
               <PlayroomWordmark height={WORDMARK_HEIGHT} style={styles.wordmark} />
             </>

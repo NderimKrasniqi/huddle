@@ -1,3 +1,4 @@
+import { ROOM_PLAYER_CAP } from '@huddle/domain';
 import {
   ANONYMOUS_COMMANDS,
   type CommandArgs,
@@ -201,6 +202,10 @@ export class RoomHost {
   private flush(): void {
     if (this.disposed) return;
     const room = this.core.room;
+    if (room.joinExpandedBy !== undefined && (
+      room.hostPlayerId !== room.joinExpandedBy || room.game || room.setup?.stage === 'countdown' ||
+      room.seats.length >= ROOM_PLAYER_CAP || room.tvAway || this.core.seatById(room.joinExpandedBy)?.away
+    )) room.joinExpandedBy = undefined;
     const now = this.ports.now();
     for (const connection of this.connections.values()) {
       if (connection.playerId === undefined) {

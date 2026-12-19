@@ -5,8 +5,8 @@
     "scheme": "huddle",
     "version": "0.1.0",
     "orientation": "landscape",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F9F1E6",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#2049ED",
     "newArchEnabled": true,
     "android": {
       "package": "tv.huddle.hub",
@@ -14,7 +14,7 @@
       "adaptiveIcon": {
         "foregroundImage": "../../packages/ui/assets/app-icons/huddle-android-adaptive-foreground.png",
         "monochromeImage": "../../packages/ui/assets/app-icons/huddle-android-monochrome.png",
-        "backgroundColor": "#F9F1E6"
+        "backgroundColor": "#2049ED"
       }
     },
     "ios": {
@@ -38,7 +38,7 @@
           "image": "../../packages/ui/assets/app-icons/huddle-splash.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#F9F1E6"
+          "backgroundColor": "#2049ED"
         }
       ],
       [

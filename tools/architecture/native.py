@@ -157,8 +157,8 @@ def validate_native_config(root: Path = ROOT) -> None:
             root,
             f"{app_name} Android monochrome foreground",
         )
-        if adaptive.get("backgroundColor") != PLAYROOM_PALETTE["canvas"]:
-            fail(f"{app_name} Android adaptive background must use the Playroom canvas")
+        if adaptive.get("backgroundColor") != NATIVE_BACKGROUND:
+            fail(f"{app_name} Android adaptive background must use the Huddle launch color")
 
         ios = expo.get("ios")
         if not isinstance(ios, dict) or not isinstance(ios.get("icon"), dict):
@@ -169,8 +169,8 @@ def validate_native_config(root: Path = ROOT) -> None:
 
         splash_options = splash_plugin_options(expo)
         require_config_asset(config_path, splash_options.get("image"), shared["splash.image"], root, f"{app_name} splash image")
-        if splash_options.get("backgroundColor") != PLAYROOM_PALETTE["canvas"]:
-            fail(f"{app_name} splash background must use the Playroom canvas")
+        if splash_options.get("backgroundColor") != NATIVE_BACKGROUND:
+            fail(f"{app_name} splash background must use the Huddle launch color")
 
         if app_name != "tv":
             continue
@@ -204,28 +204,28 @@ def validate_native_config(root: Path = ROOT) -> None:
             )
 
 
-def validate_android_cream_background(path: Path, root: Path, label: str) -> None:
+def validate_android_launch_background(path: Path, root: Path, label: str) -> None:
 
     if not path.is_file():
         fail(f"{label} colors missing: {relative(path, root)}")
     source = path.read_text(encoding="utf-8")
-    expected = PLAYROOM_PALETTE["canvas"]
+    expected = NATIVE_BACKGROUND
     for name in ("splashscreen_background", "activityBackground"):
         match = re.search(rf'<color\s+name="{name}">(?P<value>#[0-9A-Fa-f]{{6}})</color>', source)
         if match is None or match.group("value").upper() != expected:
             fail(f"{label} {name} must be {expected}")
 
 
-def validate_ios_cream_background(path: Path, root: Path, label: str) -> None:
+def validate_ios_launch_background(path: Path, root: Path, label: str) -> None:
     if not path.is_file():
         fail(f"{label} colorset missing: {relative(path, root)}")
     try:
         colorset = json.loads(path.read_text(encoding="utf-8"))
         components = colorset["colors"][0]["color"]["components"]
-        expected = {"red": 249 / 255, "green": 241 / 255, "blue": 230 / 255, "alpha": 1.0}
+        expected = {"red": 32 / 255, "green": 73 / 255, "blue": 237 / 255, "alpha": 1.0}
         for channel, value in expected.items():
             if abs(float(components[channel]) - value) > 0.00001:
-                fail(f"{label} {channel} must match the Playroom canvas")
+                fail(f"{label} {channel} must match the Huddle launch color")
     except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
         fail(f"{label} colorset is malformed: {error}")
 
@@ -254,7 +254,7 @@ def validate_native_generated_resources(root: Path = ROOT) -> None:
             splash = splash_root / "image@3x.png"
             if not splash.is_file() or png_dimensions_and_alpha(splash, f"{app_name} iOS", root)[0] != (480, 480) or not png_has_huddle_mark(splash, f"{app_name} iOS", root):
                 fail(f"{app_name} iOS splash logo is stale or missing: {relative(splash, root)}")
-            validate_ios_cream_background(
+            validate_ios_launch_background(
                 image_root / "SplashScreenBackground.colorset" / "Contents.json",
                 root,
                 f"{app_name} iOS splash",
@@ -278,7 +278,7 @@ def validate_native_generated_resources(root: Path = ROOT) -> None:
 
         if android_root.is_dir():
             resource_root = android_root / "app" / "src" / "main" / "res"
-            validate_android_cream_background(resource_root / "values" / "colors.xml", root, f"{app_name} Android")
+            validate_android_launch_background(resource_root / "values" / "colors.xml", root, f"{app_name} Android")
             xxxhdpi_splash = resource_root / "drawable-xxxhdpi" / "splashscreen_logo.png"
             if not xxxhdpi_splash.is_file() or not png_has_huddle_mark(xxxhdpi_splash, f"{app_name} Android", root):
                 fail(f"{app_name} Android splash logo is stale or missing: {relative(xxxhdpi_splash, root)}")

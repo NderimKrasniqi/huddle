@@ -7,6 +7,7 @@ export type BusyAction =
   | 'leave'
   | 'transfer'
   | 'remove'
+  | 'invite'
   | 'browse'
   | 'select'
   | 'configure'

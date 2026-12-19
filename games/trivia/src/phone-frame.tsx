@@ -1,22 +1,8 @@
 import type { PhoneSafeAreaInsets } from '@huddle/domain';
 import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
-
-import { cosmic, CosmicText, COSMIC_MOTION, cosmicEaseOut, Logo, Pill, timerLabel, Twinkle } from './cosmic';
-
-export function Header({ progress, seconds }: { readonly progress: string; readonly seconds: number }) {
-  return (
-    <View style={styles.header}>
-      <Logo width={120} on="light" />
-      <View style={styles.headerRow}>
-        <CosmicText weight="black" size={16} accessibilityLabel={`Question ${progress.replace(' / ', ' of ')}`}>{progress}</CosmicText>
-        <Pill style={styles.timer} testID="trivia-phone-clock">
-          <CosmicText weight="black" size={22} accessibilityLabel={`${seconds} seconds remaining`}>{timerLabel(seconds)}</CosmicText>
-        </Pill>
-      </View>
-    </View>
-  );
-}
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TRIVIA_ART } from './art';
+import { ink, Wordmark } from './table';
 
 export function PressScale({
   children,
@@ -42,8 +28,8 @@ export function PressScale({
     if (reduceMotion !== false) return;
     Animated.timing(scale, {
       toValue: value,
-      duration: value === 1 ? COSMIC_MOTION.release : COSMIC_MOTION.press,
-      easing: cosmicEaseOut,
+      duration: value === 1 ? 150 : 90,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
   };
@@ -64,68 +50,33 @@ export function PressScale({
   );
 }
 
-export function Surface({
-  insets,
-  chromeTop,
-  children,
-  testID,
-  scrollTestID,
-  align = 'center',
-}: {
+export function Surface({ insets, chromeTop, children, testID }: {
   readonly insets: PhoneSafeAreaInsets;
   readonly chromeTop: number;
   readonly children: ReactNode;
   readonly testID: string;
-  readonly scrollTestID?: string;
-  readonly align?: 'center' | 'stretch';
 }) {
   return (
     <View style={styles.screen} testID={testID}>
-      <StatusBar barStyle="dark-content" backgroundColor={cosmic.cream} />
-      <Twinkle size={22} style={{ left: 28, top: insets.top + 90 }} />
-      <Twinkle size={18} style={{ right: 32, top: insets.top + 60 }} />
-      <Twinkle size={16} style={{ right: 40, top: '55%' }} />
-      <Twinkle size={18} style={{ left: 30, bottom: insets.bottom + 120 }} />
+      <Image source={TRIVIA_ART.controller} resizeMode="stretch" style={styles.backdrop} accessible={false} />
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          {
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
-            paddingTop: insets.top + chromeTop + 16,
-            paddingBottom: insets.bottom + 24,
-          },
-        ]}
+        contentContainerStyle={[styles.scroll, {
+          paddingLeft: insets.left + 28, paddingRight: insets.right + 28,
+          paddingTop: insets.top + chromeTop + 12, paddingBottom: insets.bottom + 26,
+        }]}
         showsVerticalScrollIndicator={false}
-        testID={scrollTestID}
+        testID="trivia-phone-scroll"
       >
-        {align === 'stretch' ? (
-          <View style={[styles.page, styles.pageStretch]}>{children}</View>
-        ) : (
-          <View style={styles.page}>
-            <View style={styles.spaceAbove} />
-            {children}
-            <View style={styles.spaceBelow} />
-          </View>
-        )}
+        <Wordmark />
+        {children}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: cosmic.cream },
-  scroll: { flexGrow: 1 },
-  page: { flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center', alignItems: 'center', paddingHorizontal: 24, gap: 8 },
-  spaceAbove: { flexGrow: 1 },
-  spaceBelow: { flexGrow: 1.8 },
-  pageStretch: { alignItems: 'stretch', justifyContent: 'flex-start' },
-  header: { alignItems: 'center' },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 2 },
-  timer: { paddingHorizontal: 16, paddingVertical: 4, minWidth: 74 },
-  pressable: { alignSelf: 'stretch' },
-});
-
-export const phoneStyles = StyleSheet.create({
-  heading: { marginVertical: 8 },
+  screen: { flex: 1, backgroundColor: ink.deep },
+  backdrop: { position: 'absolute', width: '100%', height: '100%' },
+  scroll: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: 560, gap: 16 },
+  pressable: { width: '100%' },
 });

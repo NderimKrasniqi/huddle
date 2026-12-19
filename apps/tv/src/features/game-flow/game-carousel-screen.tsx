@@ -42,7 +42,7 @@ export function TvGameCarouselScreen({
   return (
     <View style={styles.viewport} pointerEvents="none" focusable={false} accessible={false} testID="tv-game-carousel">
       <PlayroomTvStage testID="tv-game-flow-background">
-        <TvPlayroomFrame reduceMotion={reduceMotion} />
+        <TvPlayroomFrame />
         <View style={styles.column} pointerEvents="none" focusable={false}>
           <PlayroomHeading type={playroomTv.type.heading}>What are we playing?</PlayroomHeading>
           <PlayroomText
@@ -95,7 +95,7 @@ function GameCard({
           {card.subtitle}
         </PlayroomText>
       ) : null}
-      <PlayroomPill tone={selected ? 'surface' : 'lavender'} textStyle={playroomTv.type.caption} style={styles.pill}>
+      <PlayroomPill tone={selected ? 'surface' : 'raised'} textStyle={playroomTv.type.caption} style={styles.pill}>
         Available
       </PlayroomPill>
     </Animated.View>
@@ -144,21 +144,8 @@ const styles = StyleSheet.create({
   },
   selected: {
     width: 820,
-    backgroundColor: playroomColors.lavender,
+    backgroundColor: playroomColors.raised,
     borderColor: playroomColors.ink,
-  },
-  art: {
-    width: '100%',
-    height: 270,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  artSelected: {
-    height: 330,
-  },
-  artImage: {
-    width: '100%',
-    height: '100%',
   },
   title: {
     ...playroomTv.type.title,

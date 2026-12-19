@@ -1,4 +1,4 @@
-import { playroomAvatarCircles, playroomColors, playroomShadows } from '@huddle/design-tokens';
+import { playroomColors, playroomShadows } from '@huddle/design-tokens';
 import type { AvatarId } from '@huddle/contracts';
 import type { ComponentType, ComponentProps } from 'react';
 import {
@@ -50,14 +50,14 @@ export function AvatarPortrait({
       accessible={onPress === undefined}
       accessibilityRole={onPress === undefined ? 'image' : undefined}
       accessibilityLabel={onPress === undefined ? label : undefined}
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: playroomAvatarCircles[avatarId] }]}
+      style={[styles.circle, { width: size, height: size }]}
     >
       <HuddleImage
         source={source}
         resizeMode="contain"
         focusable={false}
         accessible={false}
-        style={[styles.image, portraitBox(size, avatarId), imageStyle]}
+        style={[styles.image, { width: size, height: size }, imageStyle]}
       />
     </View>
   );
@@ -88,19 +88,11 @@ export function AvatarPortrait({
   );
 }
 
-const PORTRAIT_FIT: Partial<Record<string, number>> = { puppy: 0.96, 'green-alien': 0.9 };
-
-function portraitBox(size: number, avatarId: string): ImageStyle {
-  const drawn = size * 1.3 * (PORTRAIT_FIT[avatarId] ?? 1);
-  const shift = size * 1.3 - drawn;
-  return { width: drawn, height: drawn, left: -size * 0.15 + shift / 2, top: -size * 0.2 + shift };
-}
-
 const styles = {
   frame: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: playroomColors.surface,
+    backgroundColor: 'transparent',
     borderColor: 'transparent',
     borderWidth: 2,
   } satisfies ViewStyle,
@@ -112,7 +104,7 @@ const styles = {
     backgroundColor: 'transparent',
   } satisfies ImageStyle,
   selected: {
-    borderColor: playroomColors.orange,
+    borderColor: playroomColors.accent,
     ...playroomShadows.card,
   } satisfies ViewStyle,
   disabled: {

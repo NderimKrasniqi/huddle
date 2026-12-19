@@ -1,8 +1,8 @@
 import { type AvatarId } from '@huddle/domain';
-import { playroomColors, playroomPhone, playroomRadii, playroomShadows } from '@huddle/design-tokens';
-import { PlayroomButton, PlayroomMoment, PlayroomHeading, PlayroomPill, PlayroomText, PlayroomWordmark } from '@huddle/ui/native';
+import { playroomColors, playroomPhone, playroomRadii } from '@huddle/design-tokens';
+import { PLAYROOM_ARTWORK, PlayroomButton, PlayroomAvatar, PlayroomHeading, PlayroomPill, PlayroomText, PlayroomWordmark } from '@huddle/ui/native';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PhoneFrame } from '../../ui/native';
@@ -51,41 +51,54 @@ export function RoomCodeScreen({
   return (
     <View style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={insets.top}>
-        <PhoneFrame footer={
-          <>
-            <PlayroomButton label="Join room" onPress={() => onContinue(code)} disabled={!canContinue}
-              accessibilityLabel="Continue to pick your vibe" testID="continue-to-vibe" />
-            <PlayroomButton label={full ? 'Try another code' : 'Scan the QR code'} variant="secondary"
-              onPress={full ? () => updateCode('') : onScanQr}
-              accessibilityLabel={full ? 'Try another room code' : 'Scan TV room QR code'} testID="scan-tv-code" />
-          </>
+        <PhoneFrame contentStyle={styles.content} footer={
+          code.length > 0 ? (
+            <PlayroomButton label={full ? 'Try another code' : 'Continue'}
+              onPress={full ? () => updateCode('') : () => onContinue(code)}
+              disabled={!full && !canContinue} busy={pending} testID="continue-to-vibe" />
+          ) : undefined
         }>
-          <PlayroomWordmark height={34} testID="huddle-heartbeat-mark" />
-          <PlayroomMoment art="lounge" width={300} height={230} glow style={styles.illustration} />
-          <PlayroomHeading type={playroomPhone.type.hero}>{'Good times.\nStart here.'}</PlayroomHeading>
-          <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
-            Type the four-letter code on the TV.
-          </PlayroomText>
-
-          <Pressable
-            onPress={() => inputRef.current?.focus()}
-            accessibilityRole="button"
-            accessibilityLabel={code ? `Room code ${code.split('').join(' ')}` : 'Enter four-letter room code'}
-            accessibilityHint="Opens the keyboard to enter the room code"
-            testID="room-code-tiles-button"
-            style={styles.boxes}
-          >
-            {[0, 1, 2, 3].map((position) => (
-              <View
-                key={position}
-                style={[styles.box, position === active ? styles.boxActive : null, position === hint ? styles.boxHint : null, missing || full ? styles.boxError : null]}
-                testID={position === 0 ? 'heartbeat-room-code' : undefined}
-              >
-                <PlayroomText style={styles.letter}>{code[position] ?? ''}</PlayroomText>
-                {(position === active || position === hint) && code[position] === undefined ? <View style={[styles.caret, position === hint ? styles.caretHint : null]} /> : null}
+          {!focused ? (
+            <View style={styles.hero}>
+              <Image source={PLAYROOM_ARTWORK.brand.phone} style={styles.print} resizeMode="cover" accessible={false} />
+              <PlayroomWordmark height={68} testID="huddle-heartbeat-mark" />
+              <View style={styles.characters}>
+                <PlayroomAvatar avatarId="green-alien" size={98} style={{ transform: [{ rotate: '-14deg' }] }} />
+                <PlayroomAvatar avatarId="fox" size={128} />
+                <PlayroomAvatar avatarId="pink-bunny" size={98} style={{ transform: [{ rotate: '12deg' }] }} />
               </View>
-            ))}
-          </Pressable>
+            </View>
+          ) : null}
+          <View style={styles.join}>
+            <PlayroomHeading type={playroomPhone.type.heading}>Join your TV</PlayroomHeading>
+            <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
+              Connect to the same Wi-Fi as the TV.
+            </PlayroomText>
+          </View>
+          <PlayroomButton icon="scan" label="Scan QR code" variant={focused || code ? 'secondary' : 'primary'} onPress={onScanQr}
+            accessibilityLabel="Scan TV room QR code" testID="scan-tv-code" />
+          <View style={styles.manual}>
+            <PlayroomText color="muted" style={[playroomPhone.type.label, styles.center]}>Or type the four letters on your TV</PlayroomText>
+            <Pressable
+              onPress={() => inputRef.current?.focus()}
+              accessibilityRole="button"
+              accessibilityLabel={code ? `Room code ${code.split('').join(' ')}` : 'Enter four-letter room code'}
+              accessibilityHint="Opens the keyboard to enter the room code"
+              testID="room-code-tiles-button"
+              style={styles.boxes}
+            >
+              {[0, 1, 2, 3].map((position) => (
+                <View
+                  key={position}
+                  style={[styles.box, position === active ? styles.boxActive : null, position === hint ? styles.boxHint : null, missing || full ? styles.boxError : null]}
+                  testID={position === 0 ? 'heartbeat-room-code' : undefined}
+                >
+                  <PlayroomText style={styles.letter}>{code[position] ?? ''}</PlayroomText>
+                  {(position === active || position === hint) && code[position] === undefined ? <View style={[styles.caret, position === hint ? styles.caretHint : null]} /> : null}
+                </View>
+              ))}
+            </Pressable>
+          </View>
           <TextInput
             ref={inputRef}
             value={code}
@@ -107,14 +120,14 @@ export function RoomCodeScreen({
 
           {pending ? (
             <PlayroomPill textStyle={playroomPhone.type.caption} style={styles.status}>
-              Checking room…
+              Checking the TV…
             </PlayroomPill>
           ) : null}
           {missing ? <Notice testID="room-not-found-feedback">No room has that code. Check the TV and try again.</Notice> : null}
           {full ? <Notice testID="room-full-feedback">That room is full. Ask someone to leave before joining.</Notice> : null}
           {canContinue ? (
             <PlayroomPill tone="success" textStyle={playroomPhone.type.caption} style={styles.status}>
-              Room found · ready to join
+              Room found
             </PlayroomPill>
           ) : null}
           {error ? <Notice testID="room-code-error">{error}</Notice> : null}
@@ -136,50 +149,40 @@ function Notice({ children, testID }: { readonly children: string; readonly test
 }
 
 const styles = StyleSheet.create({
-  illustration: { alignItems: 'center' },
-  screen: {
-    flex: 1,
-    backgroundColor: playroomColors.canvas,
-  },
-  flex: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: 430,
-    alignSelf: 'center',
-    paddingHorizontal: playroomPhone.gutter + 4,
-    gap: 16,
-  },
+  hero: { minHeight: 258, flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 20, marginHorizontal: -20,
+    marginTop: -100, paddingTop: 116, paddingBottom: 24, overflow: 'hidden', backgroundColor: playroomColors.blue },
+  print: { position: 'absolute', width: '100%', height: '100%', top: 0 },
+  characters: { flexDirection: 'row', alignItems: 'flex-end', gap: -10 },
+  screen: { flex: 1, backgroundColor: playroomColors.canvas },
+  flex: { flex: 1 },
+  content: { justifyContent: 'center', gap: 22, paddingBottom: 8 },
+  join: { gap: 6 },
+  manual: { gap: 14 },
   center: {
     textAlign: 'center',
   },
   boxes: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 4,
   },
   box: {
     flex: 1,
-    minHeight: 80,
-    aspectRatio: 1,
-    borderRadius: playroomRadii.button,
-    backgroundColor: playroomColors.surface,
+    minHeight: 78,
+    borderRadius: playroomRadii.input,
+    backgroundColor: playroomColors.raised,
     alignItems: 'center',
     justifyContent: 'center',
-    ...playroomShadows.card,
   },
   boxActive: {
     borderWidth: 3,
-    borderColor: playroomColors.ink,
+    borderColor: playroomColors.accent,
+    backgroundColor: playroomColors.surface,
   },
   boxHint: {
-    borderWidth: 2,
-    borderColor: playroomColors.border,
+    backgroundColor: playroomColors.surface,
   },
   caretHint: {
-    opacity: 0.45,
+    opacity: 0.8,
   },
   boxError: {
     borderWidth: 2,
@@ -194,7 +197,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 5,
     borderRadius: 3,
-    backgroundColor: playroomColors.orange,
+    backgroundColor: playroomColors.accent,
   },
   hiddenInput: {
     position: 'absolute',
@@ -209,19 +212,5 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: playroomRadii.input,
     backgroundColor: playroomColors.dangerSurface,
-  },
-  or: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  rule: {
-    flex: 1,
-    height: 1,
-    backgroundColor: playroomColors.border,
-  },
-  props: {
-    flexGrow: 1,
-    minHeight: 120,
   },
 });

@@ -17,6 +17,7 @@ export type SetupView = {
 };
 
 export type RoomViews = {
+  readonly connection: ViewValue<'connection'>;
   readonly session: PlayerSession | null;
   readonly roster: readonly RosterSeat[];
   readonly setup: SetupView | null;
@@ -35,6 +36,7 @@ export type SeatCommandName = Exclude<
 
 export type RoomClient = {
   readonly useView: <Name extends RoomViewName>(name: Name, sessionToken: string | undefined) => RoomViews[Name] | undefined;
+  readonly joinAddress: (code: string) => LanJoin | undefined;
   readonly useJoinAvailability: (code: string | undefined) => JoinAvailability | undefined;
   readonly command: <Name extends SeatCommandName>(name: Name, sessionToken: string, args: CommandArgs<Name>) => Promise<void>;
   readonly joinRoom: (args: CommandArgs<'joinRoom'>) => Promise<JoinedSeat>;

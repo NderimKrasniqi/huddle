@@ -1,5 +1,5 @@
 import type { AvatarId, GameModule } from '@huddle/domain';
-import { playroomColors, playroomPhone, playroomRadii } from '@huddle/design-tokens';
+import { playroomColors, playroomPhone } from '@huddle/design-tokens';
 import { GAME_REGISTRY, carouselWindow } from '@huddle/game-registry';
 import { PlayroomAvatar, PlayroomButton, PlayroomHeading, PlayroomPressable, PlayroomText, PlayroomGameCover } from '@huddle/ui/native';
 import { useEffect, useRef } from 'react';
@@ -8,7 +8,6 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { pickerControlState } from '../seated-phone-model';
 import type { BusyAction } from '../use-room-action';
 import type { RosterSeat } from '../../features/room';
-import { HostSteps } from './host-steps';
 import { PhoneCard, PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
 import { RoomFaces } from './room-faces';
 
@@ -51,10 +50,10 @@ export function PickerScreen({
     <PhoneFrame
       avatarId={you?.avatarId}
       testID="phone-game-picker"
-      footer={youAreHost ? <><HostSteps current="Game" /><PlayroomButton label={`Set up ${focused.metadata.title}`}
+      footer={youAreHost ? <PlayroomButton label={`Set up ${focused.metadata.title}`}
         onPress={() => onChoose(focused)} busy={busy === 'select'} disabled={!controls.selectEnabled}
         accessibilityLabel={`Set up ${focused.metadata.title}`}
-        testID="picker-select" /></> : <PlayroomButton label="Leave room" variant="link" onPress={onLeave} accessibilityLabel="Leave room" testID="picker-leave" />}
+        testID="picker-select" /> : <PlayroomButton label="Leave room" variant="link" onPress={onLeave} accessibilityLabel="Leave room" testID="picker-leave" />}
     >
       <PhoneTopBar
         back={youAreHost ? { label: 'Room', onPress: onBackToRoom, testID: 'picker-back-top' } : undefined}
@@ -181,66 +180,10 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   featured: {
-    backgroundColor: playroomColors.lavender,
+    backgroundColor: playroomColors.raised,
     alignItems: 'center',
     gap: 4,
     paddingTop: 12,
     paddingBottom: 18,
-  },
-  featuredArt: {
-    width: '80%',
-    aspectRatio: 1.6,
-  },
-  featuredAction: {
-    alignSelf: 'stretch',
-    marginTop: 10,
-  },
-  list: {
-    gap: 2,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: playroomPhone.minTarget + 16,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  rowPressed: {
-    backgroundColor: playroomColors.lavender,
-  },
-  rowIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: playroomColors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  rowArt: {
-    width: 64,
-    height: 40,
-  },
-  rowTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  rowName: {
-    ...playroomPhone.type.label,
-    fontFamily: playroomPhone.type.title.fontFamily,
-    flexShrink: 1,
-  },
-  rowPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: playroomRadii.pill,
-  },
-  chevron: {
-    fontSize: 26,
-    lineHeight: 28,
   },
 });

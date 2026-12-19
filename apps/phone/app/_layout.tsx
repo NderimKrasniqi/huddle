@@ -1,8 +1,12 @@
-import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
-import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
-import { useFonts } from '@expo-google-fonts/nunito/useFonts';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
+import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
+import { DMSans_900Black } from '@expo-google-fonts/dm-sans/900Black';
+import { useFonts } from '@expo-google-fonts/dm-sans/useFonts';
+import { LibreBaskerville_400Regular } from '@expo-google-fonts/libre-baskerville/400Regular';
+import { LibreBaskerville_700Bold_Italic } from '@expo-google-fonts/libre-baskerville/700Bold_Italic';
+import { StatusBar } from 'react-native';
+import { playroomColors } from '@huddle/design-tokens';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -17,10 +21,12 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function PhoneLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Nunito_400Regular,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    DMSans_500Medium,
+    DMSans_700Bold,
+    DMSans_800ExtraBold,
+    DMSans_900Black,
+    LibreBaskerville_400Regular,
+    LibreBaskerville_700Bold_Italic,
   });
   const [frameReady, setFrameReady] = useState(false);
   const reduceMotion = useSystemReducedMotion();
@@ -66,7 +72,8 @@ export default function PhoneLayout() {
     <RoomClientProvider>
       <SafeAreaProvider>
         <PhoneSessionProvider>
-          <Stack screenOptions={{ headerShown: false, animation: navigationAnimations.root }}>
+          <StatusBar barStyle="light-content" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: playroomColors.canvas }, animation: navigationAnimations.root }}>
             <Stack.Screen name="scan" options={{ presentation: 'modal', animation: navigationAnimations.scan }} />
           </Stack>
         </PhoneSessionProvider>

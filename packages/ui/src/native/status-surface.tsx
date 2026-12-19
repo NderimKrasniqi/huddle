@@ -30,7 +30,7 @@ export function StatusSurface({ title, message, variant = 'loading', platform = 
         focusable={false}
       >
         {variant === 'loading' ? (
-          <ActivityIndicator size="large" color={playroomColors.orange} />
+          <ActivityIndicator size="large" color={playroomColors.accent} />
         ) : (
           <View style={styles.mark}>
             <PlayroomText color="surface" style={[type.heading, face]}>!</PlayroomText>

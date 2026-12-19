@@ -102,9 +102,11 @@ export function useJoinIdentity() {
   });
   const canChangeRooms = sessionToken !== undefined && availability !== undefined && availability !== null && availability.full !== true && !isChangingRooms;
 
-  const avatarLabels = useMemo(() => {
-    return Object.fromEntries(AVATAR_IDS.map((id, index) => [id, `Avatar ${index + 1}`])) as Record<AvatarId, string>;
-  }, []);
+  const avatarLabels: Record<AvatarId, string> = {
+    fox: 'Lime star', 'green-alien': 'Pink flower', 'pink-bunny': 'Aqua ghost',
+    'blue-robot': 'Yellow diamond', 'purple-owl': 'White square', 'yellow-robot': 'Pink crown',
+    'red-robot': 'Lime heart', 'teal-bear': 'Aqua cloud', 'mint-cat': 'Yellow pixel', puppy: 'White butterfly',
+  };
 
   async function changeRooms() {
     if (routeState.kind !== 'handoff' || sessionToken === undefined || session === null || session === undefined || !canChangeRooms) return;

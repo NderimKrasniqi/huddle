@@ -1,6 +1,5 @@
 import {
   settingOptionLabel,
-  settingSummaryText,
   type AvatarId,
   type GameModule,
   type GameSettings,
@@ -9,12 +8,10 @@ import {
 import { playroomPhone } from '@huddle/design-tokens';
 import {
   PlayroomGameCover,
-  PlayroomAvatar,
   PlayroomButton,
   PlayroomHeading,
   PlayroomSettingIcon,
   PlayroomText,
-  PlayroomPill,
 } from '@huddle/ui/native';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
@@ -24,8 +21,8 @@ import type { RosterSeat } from '../../features/room';
 import { settingsControls } from '../../features/game-picker/settings-choice';
 import { setupModeLabel } from '../seated-phone-model';
 import type { BusyAction } from '../use-room-action';
-import { HostSteps } from './host-steps';
-import { PhoneCard, PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
+import { InviteAction } from './invite';
+import { PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
 import { OptionSheet, Segment, SettingControlView } from './setup-controls';
 import { CountdownScreen, ReadyScreen } from './setup-ready';
 import { setupStyles as styles } from './setup-styles';
@@ -46,6 +43,7 @@ export type SetupScreenProps = {
   readonly youAreHost: boolean;
   readonly busy: BusyAction;
   readonly failure?: string;
+  readonly onInvite?: () => void;
   readonly onConfigure: (mode: GameSettingsMode, settings: GameSettings) => void;
   readonly onFinalize: () => void;
   readonly onReopen: () => void;
@@ -69,7 +67,7 @@ export function SetupScreen(props: SetupScreenProps) {
 
 const MODES = ['quick', 'standard', 'custom'] as const;
 
-function HostSetup({ module, setup, you, busy, failure, onConfigure, onFinalize, onCancel }: SetupScreenProps) {
+function HostSetup({ module, setup, you, onInvite, busy, failure, onConfigure, onFinalize, onCancel }: SetupScreenProps) {
   const presentation = module.settingsPresentation;
   const settings = setup.settings;
   const controls = settingsControls(module.settingsSchema, setup.gameId, { gameId: setup.gameId, settings }, presentation);
@@ -116,14 +114,13 @@ function HostSetup({ module, setup, you, busy, failure, onConfigure, onFinalize,
       testID="phone-game-setup"
       footer={
         <>
-        <HostSteps current="Setup" />
-        <PlayroomButton label="Ready check" onPress={onFinalize} busy={busy === 'finalize'} accessibilityLabel="Lock game setup" testID="lock-game-setup" />
+          <PlayroomButton label="Check who’s ready" onPress={onFinalize} busy={busy === 'finalize'} testID="lock-game-setup" />
         </>
       }
     >
       <PhoneTopBar back={{ label: 'Room', onPress: onCancel, testID: 'setup-nav-back' }} you={you} />
       <PlayroomHeading type={playroomPhone.type.heading}>{`Set up ${module.metadata.title}`}</PlayroomHeading>
-      <PlayroomGameCover gameId={module.metadata.id} height={150} />
+      <InviteAction onPress={onInvite} />
       <View style={styles.segmented} accessibilityRole="tablist">
         {MODES.map((mode) => (
           <Segment
@@ -136,17 +133,7 @@ function HostSetup({ module, setup, you, busy, failure, onConfigure, onFinalize,
         ))}
       </View>
       {setup.mode !== 'custom' ? (
-        <PhoneCard style={styles.presetCard}>
-          <PlayroomText style={playroomPhone.type.title}>{presentation?.presets?.find((preset) => preset.mode === setup.mode)?.label ?? setupModeLabel(setup.mode)}</PlayroomText>
-          <View style={styles.summaryChips} accessible accessibilityLabel={module.settingsSchema.map((setting) => settingSummaryText(setting, settings[setting.key] ?? setting.defaultValue)).join(', ')}>
-            {module.settingsSchema.map((setting) => (
-              <PlayroomPill key={setting.key} textStyle={playroomPhone.type.caption}>
-                {settingSummaryText(setting, settings[setting.key] ?? setting.defaultValue)}
-              </PlayroomPill>
-            ))}
-          </View>
-          <PlayroomButton label="Customize" variant="link" onPress={() => chooseMode('custom')} accessibilityLabel="Customize settings" testID="setup-customize" />
-        </PhoneCard>
+        <Summary module={module} settings={settings} />
       ) : <View style={styles.settings}>
         {controls.map((control) => {
           const setting = module.settingsSchema.find((candidate) => candidate.key === control.key);
@@ -184,18 +171,11 @@ function GuestSetup({ module, setup, roster, you, onLeave }: SetupScreenProps) {
       footer={<PlayroomButton label="Leave room" variant="link" onPress={onLeave} accessibilityLabel="Leave room" testID="setup-leave" />}
     >
       <PhoneTopBar you={you} />
-      <PlayroomHeading type={playroomPhone.type.heading}>Setting up</PlayroomHeading>
-      <PlayroomGameCover gameId={module.metadata.id} height={150} />
-      <PlayroomText style={[playroomPhone.type.hero, styles.center]}>{module.metadata.title}</PlayroomText>
-      {host ? (
-        <PhoneCard style={styles.infoCard}>
-          <PlayroomAvatar avatarId={host.avatar} size={52} host />
-          <View style={styles.flex}>
-            <PlayroomText style={playroomPhone.type.title}>{`${host.nickname} is choosing the settings`}</PlayroomText>
-            <PlayroomText color="muted" style={playroomPhone.type.body}>They show up on the TV as they change</PlayroomText>
-          </View>
-        </PhoneCard>
-      ) : null}
+      <PlayroomGameCover gameId={module.metadata.id} height={174} />
+      <PlayroomHeading type={playroomPhone.type.heading}>{`Setting up ${module.metadata.title}`}</PlayroomHeading>
+      <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
+        {`${host?.nickname ?? 'The host'} is choosing the settings. You can tap ready next.`}
+      </PlayroomText>
       <Summary module={module} settings={setup.settings} />
     </PhoneFrame>
   );

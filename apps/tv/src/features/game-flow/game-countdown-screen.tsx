@@ -4,10 +4,7 @@ import { PlayroomAvatar, PlayroomHeading, PlayroomText, PlayroomTvStage } from '
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
-import { gameTitleFor } from './game-flow-model';
-
-import type { TvGameSetupScreenProps } from './game-setup-screen';
-import { TvPlayroomFrame } from './playroom-frame';
+import type { TvGamePlayer } from './game-flow-model';
 
 const TICK = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.9 }] },
@@ -19,13 +16,17 @@ const TICK = new Keyframe({
 const RING = 600;
 
 export function TvCountdownScreen({
-  gameId,
   gameTitle,
   players = [],
   countdownEndsAt,
   reduceMotion = false,
-}: TvGameSetupScreenProps & { readonly countdownEndsAt: number }) {
-  const title = gameTitle?.trim() || gameTitleFor(gameId);
+}: {
+  readonly gameTitle: string;
+  readonly players?: readonly TvGamePlayer[];
+  readonly countdownEndsAt: number;
+  readonly reduceMotion?: boolean;
+}) {
+  const title = gameTitle;
   const seconds = useSecondsLeft(countdownEndsAt);
 
   return (
@@ -38,12 +39,11 @@ export function TvCountdownScreen({
       testID="tv-game-countdown"
     >
       <PlayroomTvStage>
-        <TvPlayroomFrame reduceMotion={reduceMotion} />
         <View style={styles.column} pointerEvents="none" focusable={false}>
           <PlayroomHeading type={playroomTv.type.heading}>{`${title} starts in`}</PlayroomHeading>
           <View style={styles.ring}>
             <Animated.View key={seconds} entering={reduceMotion ? undefined : TICK}>
-              <PlayroomText style={seconds > 0 ? playroomTv.type.countdown : styles.go} accessibilityElementsHidden>
+              <PlayroomText color="accent" style={seconds > 0 ? playroomTv.type.countdown : styles.go} accessibilityElementsHidden>
                 {seconds > 0 ? String(seconds) : 'Go!'}
               </PlayroomText>
             </Animated.View>
@@ -55,7 +55,7 @@ export function TvCountdownScreen({
               ) : null,
             )}
           </View>
-          <PlayroomText color="muted" style={playroomTv.type.caption}>
+          <PlayroomText style={playroomTv.type.body}>
             Anyone can stop the countdown from their phone.
           </PlayroomText>
         </View>
@@ -88,16 +88,12 @@ const styles = StyleSheet.create({
   ring: {
     width: RING,
     height: RING,
-    borderRadius: RING / 2,
-    borderWidth: 26,
-    borderColor: playroomColors.orange,
-    backgroundColor: playroomColors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   go: {
     ...playroomTv.type.go,
-    color: playroomColors.orange,
+    color: playroomColors.accent,
   },
   roster: {
     flexDirection: 'row',

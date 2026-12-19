@@ -44,6 +44,7 @@ export type RoomState = {
   readonly roomId: string;
   readonly code: string;
   hostPlayerId?: string;
+  joinExpandedBy?: string;
   setup?: Setup;
   game?: StoredGame;
   browsingGameIndex?: number;

@@ -23,8 +23,7 @@ def validate_presentation_renderer_scope(
 def tv_presentation_sources(root: Path = ROOT) -> list[Path]:
 
     sources = source_files(root / "apps" / "tv" / "src") if (root / "apps" / "tv" / "src").is_dir() else []
-    for game in ("trivia", "bomb-squad", "sumo-bumpers"):
-        sources.extend((root / "games" / game / "src").glob("tv-*.tsx"))
+    sources.extend((root / "games").glob("*/src/tv-*.tsx"))
     return sorted(set(sources))
 
 
@@ -161,15 +160,14 @@ def validate_package_boundaries(root: Path = ROOT) -> None:
     allowed: dict[str, set[str]] = {
         "app": {"contracts", "domain", "tokens", "registry", "game", "ui", "host"},
         "registry": {"contracts", "domain", "game"},
-        "game": {"contracts", "domain", "tokens", "ui", "physics"},
-        "physics": set(),
+        "game": {"contracts", "domain", "tokens", "ui"},
         "host": {"contracts", "domain", "registry"},
         "ui": {"contracts", "tokens"},
         "domain": {"contracts"},
         "contracts": set(),
         "tokens": set(),
         "package": set(),
-        "root": {"app", "contracts", "domain", "tokens", "registry", "game", "ui", "physics", "host", "package"},
+        "root": {"app", "contracts", "domain", "tokens", "registry", "game", "ui", "host", "package"},
     }
     for manifest, payload in payloads.items():
         source_kind = package_kind(manifest, root)
@@ -394,7 +392,5 @@ def validate_web_tv_portability(root: Path = ROOT) -> None:
 
     for base in (root / "apps", root / "packages"):
         for source in source_files(base):
-            if "metro-stubs" in source.parts:
-                continue
             if SKIA_IMPORT.search(COMMENTS.sub("", source.read_text(encoding="utf-8"))):
-                fail(f"Skia belongs inside a game package, behind its alias: {relative(source, root)}")
+                fail(f"Shared code must remain portable without Skia: {relative(source, root)}")

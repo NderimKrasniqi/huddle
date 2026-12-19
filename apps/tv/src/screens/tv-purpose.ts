@@ -12,18 +12,12 @@ type TvPurpose =
   | 'Game paused'
   | 'Game unavailable'
   | 'Game finished'
-  | 'Trivia game'
-  | 'Bomb Squad game'
-  | 'Sumo Bumpers game';
+  | 'Trivia game';
 
 function tvGamePurpose(gameId: string): TvPurpose {
   switch (gameId) {
     case 'trivia':
       return 'Trivia game';
-    case 'bomb-squad':
-      return 'Bomb Squad game';
-    case 'sumo-bumpers':
-      return 'Sumo Bumpers game';
     default:
       return 'Game unavailable';
   }

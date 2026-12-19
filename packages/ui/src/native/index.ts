@@ -12,11 +12,10 @@ export {
   PLAYROOM_AVATARS,
   PLAYROOM_SETTING_ICONS,
   playroomGameArt,
-  type PlayroomProp,
   type PlayroomStatusArt,
 } from './playroom-artwork';
 export { PlayroomAvatar, type PlayroomAvatarProps } from './playroom-avatar';
-export { PlayroomMoment, PlayroomGameCover, PlayroomRosterRow, playroomCoverColor } from './playroom-lounge';
+export { PlayroomGameCover } from './playroom-game-cover';
 export { useRoomMoments } from './use-room-moments';
 export {
   PlayroomButton,
@@ -25,11 +24,9 @@ export {
 } from './playroom-button';
 export { PlayroomPressable, type PlayroomPressableProps } from './playroom-pressable';
 export {
-  PlayroomFloat,
   PlayroomPill,
   PlayroomSettingIcon,
   PlayroomStatusImage,
-  type PlayroomFloatProps,
   type PlayroomPillProps,
   type PlayroomSettingIconProps,
   type PlayroomStatusImageProps,

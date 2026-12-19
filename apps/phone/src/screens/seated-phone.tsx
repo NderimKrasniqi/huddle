@@ -1,9 +1,11 @@
-import { nameList } from '@huddle/domain';
+import { singleGame } from '@huddle/game-registry';
+import { nameList, ROOM_PLAYER_CAP } from '@huddle/domain';
 
 import type { PlayerSession } from '../platform/session';
 import { PhoneLoadingScreen } from '../ui/native';
 import { ConfirmationSheet } from './seated/confirmation-sheet';
 import { HostToast, useHostToast } from './seated/host-toast';
+import { InviteScreen } from './seated/invite';
 import { LobbyScreen, ManagePlayerScreen } from './seated/lobby-screen';
 import { PickerScreen } from './seated/picker-screen';
 import { PhoneRuntimeMount, PhoneRuntimeStatus } from './seated/runtime-screens';
@@ -37,6 +39,7 @@ export function SeatedPhone({
     managedPlayer,
     reduceMotion,
   } = room;
+  const game = singleGame;
   const hostToast = useHostToast(roster, session.playerId);
   const me = roster.find((seat) => seat.playerId === session.playerId);
   const you = { nickname: me?.nickname ?? session.nickname, avatarId: me?.avatar ?? session.avatar, roomCode: session.code };
@@ -99,6 +102,11 @@ export function SeatedPhone({
     return <PhoneLoadingScreen phase="restoring" />;
   }
 
+  const invite = standing.youAreHost && roster.length < ROOM_PLAYER_CAP ? () => room.setExpanded(true) : undefined;
+  if (room.expanded && invite && setupDraft?.stage !== 'countdown') {
+    return <InviteScreen code={session.code} address={room.address} count={roster.length} failure={failure} onClose={() => room.setExpanded(false)} />;
+  }
+
   if (hostPicker || guestPicker) {
     if (setupDraft !== null && setupDraft !== undefined && installedOrSelectedModule !== undefined) {
       return (
@@ -112,6 +120,7 @@ export function SeatedPhone({
             youAreHost={standing.youAreHost}
             busy={busy}
             failure={failure}
+            onInvite={invite}
             onConfigure={room.configure}
             onFinalize={room.finalize}
             onReopen={room.reopen}
@@ -173,7 +182,9 @@ export function SeatedPhone({
         busy={busy}
         failure={failure}
         success={success}
-        onOpenPicker={room.openPicker}
+        onInvite={invite}
+        onStandard={game ? () => room.standardRound(game, roster.length === 1) : undefined}
+        onSetup={game ? () => room.chooseGame(game) : room.openPicker}
         onManage={room.managePlayer}
         onLeave={room.confirmLeave}
       />

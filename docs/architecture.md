@@ -26,8 +26,8 @@ reach directly, or a TV that cannot listen, such as a web TV (ADR-03, ADR-04).
 ### Workspace and dependency direction
 
 ```text
-apps/phone ─┬─> @huddle/game-registry ─> games/{trivia,bomb-squad,sumo-bumpers}
-apps/tv ────┤                              └─> @huddle/physics (Sumo Bumpers)
+apps/phone ─┬─> @huddle/game-registry ─> games/trivia
+apps/tv ────┤
             ├─> @huddle/ui ─> @huddle/design-tokens
             ├─> @huddle/domain ─> @huddle/contracts
             └─> @huddle/room-host (TV only) ─> @huddle/game-registry/logic, @huddle/domain
@@ -42,16 +42,13 @@ tools/headless-tv ─> @huddle/room-host (the TV's room host under Node)
 - `@huddle/room-host` is the room's authority (see below). It may import only
   contracts, domain, the registry's `./logic` entry and zod, and no Node-only
   global; `tools/validate-architecture.py` enforces both.
-- `@huddle/game-registry` owns the ordered catalog (Trivia, Bomb Squad, Sumo
-  Bumpers) and the separate rules-only `./logic` entry, which never imports a
+- `@huddle/game-registry` owns the catalog (currently Trivia)
+  and the separate rules-only `./logic` entry, which never imports a
   screen.
 - Each game owns its metadata, settings, content, state, deadlines, events,
   redaction and its Phone and TV screens, with its own palette, art and
-  `Animated` motion (never Reanimated). Trivia keeps its Cosmic Quiz look in
-  `games/trivia/src/cosmic.tsx`; Bomb Squad and Sumo Bumpers draw TV art with
-  Skia, which the phone build aliases to a stub. `@huddle/physics` is the
-  deterministic disc simulation Sumo Bumpers runs in its rules and replays on
-  the TV.
+  `Animated` motion (never Reanimated). Trivia defines its own theme in
+  `games/trivia/src/table.tsx`.
 - `@huddle/design-tokens` and `@huddle/ui/native` own the Playroom platform
   look. `@huddle/ui/game-kit` is the only UI entry a game may import.
 - `apps/phone` owns routes, the session provider, scan and join, presence, the
@@ -82,6 +79,8 @@ runs in the TV app and under Node (`pnpm headless-tv`, the e2e seeds).
 
 ### Room Protocol and transport
 
+Room Protocol 4 includes the shared invitation state. Both apps must use
+the same version and game catalog.
 A connection opens with `hello`/`welcome` (protocol version, TV instance id,
 room code); a different version gets `incompatible` and the phone shows
 "Update Huddle". The connection is anonymous until `joinRoom` or
@@ -141,12 +140,20 @@ surface as the Local Network, "Can't reach the TV" and "Update Huddle" states.
 ## Platform and module lifecycle
 
 ```text
-Phone: restore → room code/scan → identity → lobby → picker → setup → ready → countdown
-TV:    boot/restore → invitation → picker → art reveal → setup → ready → countdown
+Phone: restore → room code/scan → identity → room → setup → ready → countdown
+TV:    boot/restore → invitation → live setup with invitation → ready → countdown
 Both:  start → module-owned runtime → pause/recovery/finish → Back to lobby
 ```
 
-The Host's Start begins the countdown; the host re-checks every start
+The registry exposes its sole module when exactly one game is installed.
+The host phone selects that module directly. The TV updates the game strip while retaining
+the invitation and seat positions. Protocol version 4 adds the host command
+`setJoinExpanded` and the connection view flag `joinExpanded`. Expansion
+is tied to the current host and cleared on restore, host absence, capacity
+or game start. A saved
+round with an uninstalled game returns to the room and keeps its seats.
+
+The Host's Start begins the countdown and the host re-checks every start
 condition when it ends, and anything that breaks readiness returns the room
 to the ready check. Starting the game is the hard handoff: before it Huddle
 owns browsing, setup, Host management, roster, presence and readiness; after
@@ -181,15 +188,13 @@ Samsung (Tizen) and LG (webOS) run TV apps as web apps that cannot accept
 incoming connections, so they need the relay and a web build of the TV app.
 The web build exists as a smoke test (TASK-23): `.web.ts` files in
 `apps/tv/src/platform` swap the LAN server, file snapshot and Keychain for
-relay-only hosting and `localStorage`, and Skia is stubbed on the web until a
-shell loads CanvasKit. Every change keeps these rules; the validator enforces
-the first three:
+relay-only hosting and `localStorage`. The validator checks the first three rules.
 
 - The room host and shared TV code (everything in `apps/tv/src` outside
   `platform`, and each game's TV screen) import no native-only module.
 - Shared TV code reaches storage and networking only through the platform
   layer.
-- Skia appears only inside game packages, behind an alias.
+- Shared app and platform code must work without Skia.
 - The TV stays display-only; no flow depends on a remote.
 - Shells talk to the room host only through messages the relay could carry
   (a review rule).
@@ -198,11 +203,12 @@ the first three:
 
 All copy, controls, codes, QR output and accessibility roles are native;
 raster art is decorative and text-free. The phone scan route is the only
-`CameraView`, and TV Room Invitation is the only QR renderer. TV surfaces
+`CameraView`, and the TV invitation renders its link with SVG. The host phone
+uses a QR matrix with a four-module quiet zone when the ticket is enlarged. TV surfaces
 render no buttons, pressables, inputs or focus targets. Platform motion uses
 Reanimated in both apps and `@huddle/ui`: presses 100 ms, transitions 180 ms,
-entrances 240 ms with at most 12 units of travel; reduced motion drops scale
-and travel. Nunito loads before the splash hides. TV layouts use a 1920×1080
+entrances 240 ms with short travel; reduced motion drops scale
+and travel. DM Sans and Libre Baskerville load before the splash hides. TV layouts use a 1920×1080
 stage with a 5% overscan-safe frame; phone layouts use Safe Area insets and a
 scrollable single column. The visual reference is
 [`design/playroom/README.md`](design/playroom/README.md); runtime artwork is

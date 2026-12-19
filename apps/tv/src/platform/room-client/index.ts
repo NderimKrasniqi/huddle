@@ -25,6 +25,7 @@ export type TvViews = {
   readonly running: RunningGameResponse;
   readonly browsing: number | null;
   readonly setup: TvSetupView | null;
+  readonly joinExpanded: boolean;
   readonly arrivals: readonly SeatArrival[];
 };
 

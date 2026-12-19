@@ -9,40 +9,6 @@ function nativeAsset(load: () => number): ImageSourcePropType {
   }
 }
 
-export const PLAYROOM_ARTWORK = {
-  brand: {
-    wordmark: nativeAsset(() => require('../../assets/playroom/brand/wordmark.png')),
-    splash: nativeAsset(() => require('../../assets/playroom/brand/splash.png')),
-  },
-  moments: {
-    lounge: nativeAsset(() => require('../../assets/playroom/moments/game-night-lounge.png')),
-    tvHandoff: nativeAsset(() => require('../../assets/playroom/moments/eyes-on-the-tv.png')),
-    highFive: nativeAsset(() => require('../../assets/playroom/moments/high-five.png')),
-  },
-  props: {
-    controller: nativeAsset(() => require('../../assets/playroom/props/controller.png')),
-    crown: nativeAsset(() => require('../../assets/playroom/props/crown.png')),
-    hand: nativeAsset(() => require('../../assets/playroom/props/hand.png')),
-    starPurple: nativeAsset(() => require('../../assets/playroom/props/star-purple.png')),
-    starYellow: nativeAsset(() => require('../../assets/playroom/props/star-yellow.png')),
-    ballOrange: nativeAsset(() => require('../../assets/playroom/props/ball-orange.png')),
-    ballPurple: nativeAsset(() => require('../../assets/playroom/props/ball-purple.png')),
-    ballCream: nativeAsset(() => require('../../assets/playroom/props/ball-cream.png')),
-  },
-  status: {
-    loading: nativeAsset(() => require('../../assets/playroom/status/loading.png')),
-    waiting: nativeAsset(() => require('../../assets/playroom/status/waiting.png')),
-    roomFull: nativeAsset(() => require('../../assets/playroom/status/room-full.png')),
-    roomNotFound: nativeAsset(() => require('../../assets/playroom/status/room-not-found.png')),
-    disconnected: nativeAsset(() => require('../../assets/playroom/status/disconnected.png')),
-    paused: nativeAsset(() => require('../../assets/playroom/status/paused.png')),
-    leftRoom: nativeAsset(() => require('../../assets/playroom/status/left-room.png')),
-  },
-} as const;
-
-export type PlayroomProp = keyof typeof PLAYROOM_ARTWORK.props;
-export type PlayroomStatusArt = keyof typeof PLAYROOM_ARTWORK.status;
-
 export const PLAYROOM_AVATARS: Readonly<Record<AvatarId, ImageSourcePropType>> = {
   fox: nativeAsset(() => require('../../assets/playroom/avatars/fox.png')),
   'green-alien': nativeAsset(() => require('../../assets/playroom/avatars/green-alien.png')),
@@ -56,6 +22,33 @@ export const PLAYROOM_AVATARS: Readonly<Record<AvatarId, ImageSourcePropType>> =
   puppy: nativeAsset(() => require('../../assets/playroom/avatars/puppy.png')),
 };
 
+export const PLAYROOM_ARTWORK = {
+  brand: {
+    wordmark: nativeAsset(() => require('../../assets/playroom/brand/wordmark.png')),
+    poster: nativeAsset(() => require('../../assets/playroom/brand/poster.png')),
+    phone: nativeAsset(() => require('../../assets/playroom/brand/phone.png')),
+  },
+  props: {
+    players: nativeAsset(() => require('../../assets/playroom/props/players.png')),
+    tune: nativeAsset(() => require('../../assets/playroom/props/tune.png')),
+    crown: nativeAsset(() => require('../../assets/playroom/props/crown.png')),
+    play: nativeAsset(() => require('../../assets/playroom/props/play.png')),
+    scan: nativeAsset(() => require('../../assets/playroom/props/scan.png')),
+    check: nativeAsset(() => require('../../assets/playroom/props/check.png')),
+  },
+  status: {
+    loading: PLAYROOM_AVATARS.fox,
+    waiting: PLAYROOM_AVATARS['blue-robot'],
+    roomFull: PLAYROOM_AVATARS.puppy,
+    roomNotFound: PLAYROOM_AVATARS['green-alien'],
+    disconnected: PLAYROOM_AVATARS['teal-bear'],
+    paused: PLAYROOM_AVATARS['pink-bunny'],
+    leftRoom: PLAYROOM_AVATARS['purple-owl'],
+  },
+} as const;
+
+export type PlayroomStatusArt = keyof typeof PLAYROOM_ARTWORK.status;
+
 export const PLAYROOM_SETTING_ICONS: Readonly<Record<GameSettingIcon, ImageSourcePropType>> = {
   count: nativeAsset(() => require('../../assets/playroom/settings/count.png')),
   difficulty: nativeAsset(() => require('../../assets/playroom/settings/difficulty.png')),
@@ -68,8 +61,6 @@ export const PLAYROOM_SETTING_ICONS: Readonly<Record<GameSettingIcon, ImageSourc
 
 const GAME_ART: Readonly<Record<string, ImageSourcePropType>> = {
   trivia: nativeAsset(() => require('../../assets/playroom/games/trivia.png')),
-  'bomb-squad': nativeAsset(() => require('../../assets/playroom/games/bomb-squad.png')),
-  'sumo-bumpers': nativeAsset(() => require('../../assets/playroom/games/sumo-bumpers.png')),
 };
 
 export function playroomGameArt(gameId: string): ImageSourcePropType | undefined {

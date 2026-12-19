@@ -41,7 +41,7 @@ export function SettingControlView({
     );
   }
 
-  if (control.options.length <= 4) {
+  if (control.options.length <= 4 && control.options.every((option) => option.label.length <= 10)) {
     return (
       <View style={styles.block}>
         <View style={styles.blockHead}>
@@ -74,7 +74,7 @@ export function SettingControlView({
     >
       <PlayroomSettingIcon icon={setting.icon} size={30} />
       <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{control.label}</PlayroomText>
-      <PlayroomText color="muted" style={playroomPhone.type.body}>{chosen?.label}</PlayroomText>
+      <PlayroomText color="muted" style={styles.summaryValue}>{chosen?.label}</PlayroomText>
       <PlayroomText style={styles.chevron}>›</PlayroomText>
     </PlayroomPressable>
   );
@@ -100,7 +100,7 @@ export function Segment({
       testID={testID}
       style={[styles.segment, selected ? styles.segmentOn : null]}
     >
-      <PlayroomText color={selected ? 'ink' : 'muted'} numberOfLines={1} style={playroomPhone.type.caption}>
+      <PlayroomText color={selected ? 'ink' : 'muted'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={playroomPhone.type.caption}>
         {label}
       </PlayroomText>
     </PlayroomPressable>
@@ -162,7 +162,7 @@ export function OptionSheet({
             testID={`setup-option-${control.key}-${option.value}`}
             style={[styles.option, option.chosen ? styles.optionOn : null]}
           >
-            <PlayroomText style={playroomPhone.type.label}>{option.label}</PlayroomText>
+            <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{option.label}</PlayroomText>
             <View style={[styles.check, option.chosen ? styles.checkOn : null]}>
               {option.chosen ? <View style={styles.tick} /> : null}
             </View>

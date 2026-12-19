@@ -9,6 +9,7 @@ import {
 } from '@huddle/design-tokens';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   View,
@@ -18,12 +19,14 @@ import {
 } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
 
+import { PLAYROOM_ARTWORK } from './playroom-artwork';
 import { PlayroomBurst, PlayroomText } from './playroom-text';
 
-export type PlayroomButtonVariant = 'primary' | 'secondary' | 'lavender' | 'destructive' | 'link';
+export type PlayroomButtonVariant = 'primary' | 'secondary' | 'raised' | 'destructive' | 'link';
 
 export type PlayroomButtonProps = {
   readonly label: string;
+  readonly icon?: 'play' | 'tune' | 'scan';
   readonly onPress?: PressableProps['onPress'];
   readonly variant?: PlayroomButtonVariant;
   readonly disabled?: boolean;
@@ -37,6 +40,7 @@ export type PlayroomButtonProps = {
 
 export function PlayroomButton({
   label,
+  icon,
   onPress,
   variant = 'primary',
   disabled = false,
@@ -71,6 +75,8 @@ export function PlayroomButton({
       style={bursts ? null : style}
     >
       <Animated.View style={[variant === 'link' ? styles.link : styles.button, tone.container, pressStyle]}>
+        {icon && !busy ? <Image source={PLAYROOM_ARTWORK.props[icon]} accessible={false} resizeMode="contain"
+          style={{ width: 22, height: 22, tintColor: playroomColors[tone.text] }} /> : null}
         <PlayroomText color={tone.text} style={[variant === 'link' ? styles.linkText : styles.label, busy ? styles.hidden : null]}>
           {label}
         </PlayroomText>
@@ -89,12 +95,12 @@ export function PlayroomButton({
 }
 
 const TONES = {
-  primary: { container: { backgroundColor: playroomColors.orange, borderBottomWidth: 3, borderBottomColor: playroomButtonEdge }, text: 'ink' as const },
+  primary: { container: { backgroundColor: playroomColors.accent, borderBottomWidth: 3, borderBottomColor: playroomButtonEdge }, text: 'black' as const },
   secondary: {
     container: { backgroundColor: playroomColors.surface, borderWidth: 1, borderColor: playroomColors.border },
     text: 'ink' as const,
   },
-  lavender: { container: { backgroundColor: playroomColors.lavender }, text: 'ink' as const },
+  raised: { container: { backgroundColor: playroomColors.raised }, text: 'ink' as const },
   destructive: {
     container: { backgroundColor: playroomColors.surface, borderWidth: 2, borderColor: playroomColors.danger },
     text: 'danger' as const,
@@ -105,7 +111,10 @@ const TONES = {
 
 const styles = StyleSheet.create({
   button: {
+    flexDirection: 'row',
+    gap: 10,
     minHeight: playroomPhone.buttonHeight,
+    paddingVertical: 10,
     borderRadius: playroomRadii.button,
     paddingHorizontal: 24,
     alignItems: 'center',
@@ -118,7 +127,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { ...playroomPhone.type.label, fontFamily: playroomFonts.strong, textAlign: 'center' },
+  label: { flexShrink: 1, ...playroomPhone.type.label, fontSize: 18, fontFamily: playroomFonts.heading, textAlign: 'center' },
   linkText: { ...playroomPhone.type.label, textAlign: 'center' },
   hidden: { opacity: 0 },
   spinner: { position: 'absolute' },

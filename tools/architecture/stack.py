@@ -33,7 +33,7 @@ def validate_stack(root: Path = ROOT) -> None:
         [
             root / "packages" / "ui" / "package.json",
             root / "packages" / "game-registry" / "package.json",
-            *(root / "games" / name / "package.json" for name in ("trivia", "bomb-squad", "sumo-bumpers")),
+            *(root / "games").glob("*/package.json"),
         ]
     )
     banned_dependencies = {
@@ -57,12 +57,15 @@ def validate_stack(root: Path = ROOT) -> None:
     for app in ("phone", "tv"):
         manifest = root / "apps" / app / "package.json"
         payload = json.loads(manifest.read_text(encoding="utf-8"))
-        if payload.get("dependencies", {}).get("@expo-google-fonts/nunito") != "0.4.2":
-            fail(f"{app} must pin @expo-google-fonts/nunito@0.4.2")
+        if payload.get("dependencies", {}).get("@expo-google-fonts/dm-sans") != "0.4.2":
+            fail(f"{app} must pin @expo-google-fonts/dm-sans@0.4.2")
+        if payload.get("dependencies", {}).get("@expo-google-fonts/libre-baskerville") != "0.4.3":
+            fail(f"{app} must pin @expo-google-fonts/libre-baskerville@0.4.3")
         if payload.get("dependencies", {}).get("react-native-reanimated") != "4.5.1":
             fail(f"{app} must pin react-native-reanimated@4.5.1")
-    for name in ("trivia", "bomb-squad", "sumo-bumpers"):
-        payload = json.loads((root / "games" / name / "package.json").read_text(encoding="utf-8"))
+    for manifest in (root / "games").glob("*/package.json"):
+        name = manifest.parent.name
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
         for field in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
             if "react-native-reanimated" in payload.get(field, {}):
                 fail(f"game modules must not depend on Reanimated: games/{name}/package.json")
@@ -96,7 +99,7 @@ def validate_stack(root: Path = ROOT) -> None:
     for app in APP_NAMES:
         config_path = root / "apps" / app / "app.json"
         config = json.loads(config_path.read_text(encoding="utf-8"))["expo"]
-        if config.get("backgroundColor") != "#F9F1E6":
+        if config.get("backgroundColor") != NATIVE_BACKGROUND:
             fail(f"{app} native background must use the Playroom canvas")
         encoded = json.dumps(config)
         referenced = set(re.findall(r"huddle-[a-z0-9-]+\.png", encoded))

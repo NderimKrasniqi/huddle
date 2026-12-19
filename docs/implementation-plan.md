@@ -2,7 +2,7 @@
 
 The TV app hosts the room (ADR-01 to ADR-04 in
 [`architecture.md`](architecture.md#architecture-decisions)), and Convex is
-gone. The installed games are Trivia, Bomb Squad and Sumo Bumpers. The project
+gone. Trivia is the only installed game. The project
 keeps end-to-end tests only. Earlier plans and their evidence are in the git
 history.
 
@@ -17,8 +17,7 @@ In order of value:
    guest Wi-Fi that blocks devices, phones on mobile data, and web TVs. Run it
    behind a host that terminates TLS with `HUDDLE_RELAY_TRUST_PROXY=1`, and
    build the apps with the production `EXPO_PUBLIC_HUDDLE_RELAY_URL` (`wss://`).
-3. **Web TVs (Samsung Tizen, LG webOS).** Load CanvasKit so Skia art draws on
-   the web, mark the TV away when the page is hidden, and test on real TV
+3. **Web TVs (Samsung Tizen, LG webOS).** Mark the TV away when the page is hidden, and test on real TV
    browsers.
 
 ### Release gates
@@ -47,7 +46,7 @@ dependencies are in `.workflow/tasks.json`.
 | TASK-11, TASK-16 | LAN server module on Android TV and Apple TV |
 | TASK-12 | Room host running inside the TV app |
 | TASK-13, TASK-14 | Phone LAN client and the connection problem states |
-| TASK-15, TASK-17 | All three games played to the finish on Android TV and Apple TV |
+| TASK-15, TASK-17 | Trivia played to the finish on Android TV and Apple TV |
 | TASK-18 | Convex removed |
 | TASK-19 | Architecture docs made current |
 | TASK-20 to TASK-22 | Rust relay, relay transport and fallback, load check and container image |
@@ -56,6 +55,84 @@ dependencies are in `.workflow/tasks.json`.
 ## Validation ledger
 
 Most recent first.
+
+### Design cleanup
+
+- Removed the historical concept boards, duplicate specifications, unused
+  picker and frame styles, and unused shared presentation components.
+  The current visual reference is [Huddle design](design/playroom/README.md).
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:workflow` (including
+  architecture), `pnpm validate:packs`, `pnpm verify:dependency-security`
+  and `git diff --check` passed. The sandbox blocked registry access.
+  With network access, `pnpm audit:prod` found no known vulnerabilities.
+- Fresh exports passed with
+  `pnpm --filter @huddle/phone exec expo export --platform ios --max-workers 2 --output-dir <phone-dir>`
+  and `pnpm --filter @huddle/tv export:web -- --max-workers 2 --output-dir <tv-dir>`.
+  `pnpm verify:bundle-seam -- <phone-dir>` confirmed the question pack stays
+  out of the phone bundle.
+
+### Huddle and Trivia design
+
+- Huddle handles name and avatar selection, the white join ticket, ten seats,
+  settings and readiness. The host can enlarge the ticket from the phone.
+  Deploy Phone and TV together on Room Protocol 4. Trivia owns both screens
+  from intro through results.
+- `pnpm install --no-frozen-lockfile` updated the lockfile for the typefaces
+  and phone QR encoder. `pnpm verify:dependency-security`, `pnpm audit:prod`
+  and `pnpm validate:packs` passed. The audit reported zero known findings.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow` and `git diff --check` passed after fixing a
+  duplicate import and an outdated design reference introduced by the
+  redesign. One concurrent architecture run saw a removed file mid-edit.
+  The subsequent run passed.
+- A fresh `pnpm --filter @huddle/phone exec expo export --platform ios --max-workers 2 --output-dir <dir>`
+  passed `pnpm verify:bundle-seam -- <dir>`. The phone bundle excludes the pack.
+- With `pnpm dev:local --clear`, the iPhone 17 simulator passed
+  `pnpm e2e:trivia` and `pnpm e2e:crowded-room`. The latter used the largest
+  text setting and reduced motion. The 1080p Android TV emulator showed the
+  ten-seat restored room, a fresh room and the live host session. A Maestro
+  host flow covered enlarging and closing the ticket, Standard, Custom,
+  Quick, countdown, answering, reveal and returning to the same room from
+  final scores. Temporary guests filled eight and ten seats on Android TV.
+  The first capture attempt used
+  an unsupported absolute path. Relative screenshot paths worked.
+- The local QR decoder read the same room and TV ID from the compact and
+  enlarged TV tickets and the phone invitation. The simulator used a forwarded
+  port. Camera scanning still needs a physical phone. Rebuild both native
+  apps to check launcher and splash artwork.
+
+### Trivia room and dependency cleanup
+
+- `pnpm install --frozen-lockfile`, `pnpm verify:dependency-security` and
+  `pnpm audit:prod` passed. The production audit went from 81 findings
+  (two critical) to zero without advisory exclusions. Both Expo install
+  checks still recommend TypeScript 6. The existing 5.9.3 compiler stays
+  until a separate major upgrade.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm validate:packs` and `git diff --check`
+  passed. The first runs exposed a new TypeScript narrowing error and a
+  stale QR package version check, both fixed. Lint also found pre-existing
+  untracked Convex scratch scripts. Its exclusions now cover those local
+  files. The Trivia pack contains 480 questions across 12 categories.
+- `pnpm --filter @huddle/phone exec expo export --platform ios --max-workers 2 --output-dir <dir>`
+  and `pnpm verify:bundle-seam -- <dir>` passed on a new export.
+- Against `pnpm dev:local --clear`, `pnpm e2e:trivia` passed on the iPhone 17
+  simulator after a timeout during a concurrent emulator boot.
+  `pnpm e2e:crowded-room` passed with ten players and the largest iOS text size.
+  A separate Maestro run against an empty headless TV covered hosting,
+  switching Standard → Custom → Quick, starting the countdown and
+  answering on the phone. The first capture attempt used an unsupported
+  absolute screenshot path. Relative output names worked.
+  That cleanup used Room Protocol 3. The current platform uses version 4.
+- The Android TV emulator timed out on a cold boot under load. Restarting
+  from its boot snapshot and relaunching Huddle with `adb reverse tcp:8081 tcp:8081`
+  worked. A 1080p reduced-motion check of ten restored seats flagged the
+  full room message when phones were away. The corrected screen shows
+  reconnect instructions. The original motion setting was restored.
+- `pnpm --filter @huddle/tv export:web -- --max-workers 2 --output-dir <dir>`
+  with `EXPO_PUBLIC_HUDDLE_RELAY_URL=ws://127.0.0.1:8787` ran in Chromium
+  at 1920×1080. The relay and `tools/headless-tv` bots exposed overlapping
+  seats during setup. Each slot now reserves its width during the entrance.
 
 ### Audit follow-ups
 
@@ -66,11 +143,10 @@ phone's commands and views take the Session Token directly, and its link
 class lives in `tv-link.ts`. The relay reads the client address from
 `X-Forwarded-For` behind a trusted proxy (`HUDDLE_RELAY_TRUST_PROXY=1`).
 The architecture validator dropped its rules for long-deleted paths and
-splits its rules into `tools/architecture/`. Bomb Squad and Sumo Bumpers
-build their text component with `themedGameText` from `@huddle/ui/game-kit`.
+splits its rules into `tools/architecture/`.
 Checked: typecheck, lint, both validators (and two deliberate violations they
-caught), `pnpm relay:check`, the web TV export, the trivia, bomb-squad, sumo
-and host-handoff flows, two relay clients behind one proxy address, and the
+caught), `pnpm relay:check`, the web TV export, the Trivia and
+host-handoff flows, two relay clients behind one proxy address, and the
 Apple TV app opening a room, seating a bot, and keeping the room through the
 background and a restart.
 
@@ -98,8 +174,7 @@ Release builds on home Wi-Fi with no relay: the TV app (`armeabi-v7a` APK) on
 a Philips 75PUS8506 running Android 11, installed over `adb` on Wi-Fi, and the
 phone app on an iPhone XS Max. The owner ran the checklist and every step
 passed: the TV invitation with no remote focus, the Local Network prompt,
-joining by QR code and by typed code, Trivia alone, Bomb Squad and Sumo
-Bumpers with bots joined from the Mac, locking the phone mid-game, the TV's
+joining by QR code and by typed code, Trivia alone, locking the phone mid-game, the TV's
 Home button and a force-close and reopen (same room, players and Host), Local
 Network turned off, leaving, the largest text size and Reduce Motion.
 
@@ -142,8 +217,7 @@ buffer; the relay now uses 4 KiB.
 A web export of the TV app (`pnpm --filter @huddle/tv export:web`) ran at
 1920×1080 in Chromium, hosted through the relay, played Trivia with the
 iPhone simulator, and restored a running game after a reload. Gaps for a
-Tizen or webOS shell: Skia needs CanvasKit (stubbed on the web, so Bomb Squad
-and Sumo lose their TV art), storage is `localStorage`, networking is
+Tizen or webOS shell: storage is `localStorage`, networking is
 relay-only, and `crypto.randomUUID` needs a secure context.
 
 ### Code improvements after the audit
@@ -162,9 +236,9 @@ seat components, and removed dead exports and validator code.
 
 ### TV-hosted rooms on simulators (TASK-11 to TASK-18)
 
-All three games played to the finish with nine bots and a guest iPhone on
-the Android TV emulator (Trivia 119 s, Bomb Squad 263 s, Sumo 150 s) and the
-Apple TV simulator (110, 261 and 157 s). The Maestro flows were ported to the
+Trivia played to the finish with nine bots and a guest iPhone on
+the Android TV emulator (119 s) and the
+Apple TV simulator (110 s). The Maestro flows were ported to the
 headless TV, and Convex was removed with its seeds, env files and
 dependencies.
 

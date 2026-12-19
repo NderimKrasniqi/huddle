@@ -75,7 +75,7 @@ export function ScanScreen() {
 
   return (
     <View style={[styles.root, cameraSurface ? styles.cameraRoot : styles.recoveryRoot]} testID="qr-scanner-screen">
-      <StatusBar barStyle={cameraSurface ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle="light-content" />
       {focused && cameraSurface ? (
         <CameraView
           style={StyleSheet.absoluteFill}
@@ -167,7 +167,7 @@ export function ScanScreen() {
                 </View>
               )}
               {message ? null : (
-                <PlayroomText color="surface" style={[playroomPhone.type.label, styles.center, styles.caption]}>
+                <PlayroomText color="white" style={[playroomPhone.type.label, styles.center, styles.caption]}>
                   Point your camera at the QR code on the TV
                 </PlayroomText>
               )}
@@ -189,9 +189,9 @@ export function ScanScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { textAlign: 'center' },
-  cameraRoot: { backgroundColor: playroomColors.ink },
+  cameraRoot: { backgroundColor: playroomColors.black },
   recoveryRoot: { backgroundColor: playroomColors.canvas },
-  cameraTint: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: playroomColors.ink, opacity: 0.58 },
+  cameraTint: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: playroomColors.black, opacity: 0.58 },
   safeArea: { flex: 1, justifyContent: 'space-between' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: playroomPhone.gutter + 4, paddingTop: 8 },
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: playroomPhone.minTarget },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   recoveryAction: { width: '100%', minHeight: 50, borderRadius: playroomRadii.input },
   recoverySecondaryAction: { width: '100%', minHeight: 48, borderRadius: playroomRadii.input },
   frame: { width: '100%', maxWidth: 320, aspectRatio: 1.08, borderRadius: playroomRadii.card, alignItems: 'center', justifyContent: 'center' },
-  corner: { position: 'absolute', width: 58, height: 58, borderColor: playroomColors.orange },
+  corner: { position: 'absolute', width: 58, height: 58, borderColor: playroomColors.accent },
   cornerTopLeft: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: playroomRadii.button },
   cornerTopRight: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: playroomRadii.button },
   cornerBottomLeft: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: playroomRadii.button },

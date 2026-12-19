@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "packages" / "ui" / "assets" / "app-icons"
-CANVAS = (0xF9, 0xF1, 0xE6)
+CANVAS = (0x20, 0x49, 0xED)
 
 APPLE_TV = {
     "huddle-tv-icon-1280x768.png": (1280, 768),

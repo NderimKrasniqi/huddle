@@ -82,7 +82,7 @@ def png_has_huddle_mark(path: Path, label: str, root: Path = ROOT) -> bool:
     if len(decoded) < rows_to_scan * (row_bytes + 1):
         return False
 
-    found = {"ink": False, "orange": False}
+    found = {"ink": False, "lime": False}
     previous = bytearray(row_bytes)
 
     def paeth(a: int, b: int, c: int) -> int:
@@ -136,10 +136,10 @@ def png_has_huddle_mark(path: Path, label: str, root: Path = ROOT) -> bool:
                 red = green = blue = current[base]
             else:
                 red, green, blue = current[base : base + 3]
-            if red < 90 and green < 60 and blue > 35 and blue > red:
+            if red < 45 and green < 45 and blue < 45:
                 found["ink"] = True
-            if red > 200 and 60 < green < 150 and blue < 80:
-                found["orange"] = True
+            if red > 172 and green > 210 and blue < 145:
+                found["lime"] = True
             if all(found.values()):
                 return True
         previous = current
@@ -219,10 +219,6 @@ def validate_design_tokens(root: Path = ROOT) -> None:
             literals = {value.upper() for value in hex_literal.findall(clean)}
             allowed = approved_hexes
             if path.is_relative_to(root / "games" / "trivia"):
-                allowed = approved_hexes | set(COSMIC_QUIZ_PALETTE.values())
-            if path.is_relative_to(root / "games" / "bomb-squad"):
-                allowed = approved_hexes | set(BOMB_SQUAD_PALETTE.values())
-            if path.is_relative_to(root / "games" / "sumo-bumpers"):
-                allowed = approved_hexes | set(SUMO_BUMPERS_PALETTE.values())
+                allowed = approved_hexes | set(TRIVIA_PALETTE.values())
             if not literals.issubset(allowed):
                 fail(f"unapproved color literal in screen source: {relative(path, root)}")

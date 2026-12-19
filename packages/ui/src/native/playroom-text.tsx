@@ -45,7 +45,7 @@ export function PlayroomBurst({ size, side, style }: PlayroomBurstProps) {
     width: length,
     height: thickness,
     borderRadius: thickness,
-    backgroundColor: playroomColors.orange,
+    backgroundColor: playroomColors.accent,
     transform: [{ rotate }],
   });
   const sign = side === 'left' ? 1 : -1;
@@ -99,7 +99,7 @@ export function PlayroomHeading({
   );
 }
 
-const WORDMARK_ASPECT = 1200 / 318;
+const WORDMARK_ASPECT = 1374 / 368;
 
 export type PlayroomWordmarkProps = {
   readonly height: number;
@@ -112,7 +112,7 @@ export function PlayroomWordmark({ height, style, testID }: PlayroomWordmarkProp
     <View style={style} accessible accessibilityRole="image" accessibilityLabel="Huddle" testID={testID}>
       <Image
         source={PLAYROOM_ARTWORK.brand.wordmark}
-        style={{ width: height * WORDMARK_ASPECT, height }}
+        style={{ width: height * WORDMARK_ASPECT, height, transform: [{ rotate: '-3deg' }] }}
         resizeMode="contain"
         accessible={false}
       />

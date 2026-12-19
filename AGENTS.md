@@ -7,11 +7,11 @@ technology/commands in `tech-stack.md`, and current tasks in
 
 Keep Expo, pnpm workspaces, one TV codebase (Android TV and Apple TV), the
 TV-hosted room (ADR-01), the game-registry rules/screens seam, shared
-primitives, existing assets, and the warm living-room palette intact unless an
+primitives, existing assets, and the Huddle platform palette intact unless an
 active task explicitly changes them. Current package roots are `apps/phone`,
 `apps/tv`, `games/*`, `packages/contracts`, `packages/domain`,
 `packages/design-tokens`, `packages/ui`, `packages/game-registry`,
-`packages/physics`, and `packages/room-host`.
+and `packages/room-host`.
 
 ## Documentation and dependency research
 
@@ -46,13 +46,12 @@ check that gives confidence, and preserve unrelated dirty-worktree changes.
 - End-to-end: run `pnpm dev:local` and
   open the phone app on a booted iPhone simulator. Each flow seeds a headless
   TV (`tools/headless-tv`) with bots on port 7777, which advertises itself over
-  Bonjour so the phone finds the typed code. `pnpm e2e:bomb-squad` drives the
-  phone from join to the first bomb. `pnpm e2e:phone-starts` checks the phone
+  Bonjour so the phone finds the typed code. `pnpm e2e:phone-starts` checks the phone
   gets past its start-up screen. `pnpm e2e:crowded-room` seats nine long-named
   bots that go quiet and checks the phone names them in a short list.
   `pnpm e2e:host-handoff` uses the same seed and checks the host-change toast.
   `pnpm e2e:trivia` joins a Trivia room and answers the first question.
-  `pnpm e2e:sumo` plays a Sumo Bumpers round. `pnpm e2e:seat-restore` and
+  `pnpm e2e:seat-restore` and
   `pnpm e2e:room-handoff` seed two rooms (ports 7777 and 7778) and check a
   seat survives a relaunch and "Leave and join" moves the phone. To run a flow through the
   relay, start it (`relay/`, port 8787), run Metro with
@@ -77,7 +76,7 @@ blocked by the environment.
   seat, and room views go only to seated phones and the TV's own screens. Any
   change an older phone or TV would misread bumps `PROTOCOL_VERSION`.
 - Game packages animate with React Native `Animated`, never Reanimated, and keep
-  their own palettes: the Cosmic Quiz colours belong to `games/trivia` only.
+  their own palettes: the Trivia table colours belong to `games/trivia` only.
   `pnpm validate:architecture` enforces both.
 - Runtime artwork is pinned by file name, size, alpha and SHA-256 in
   `tools/architecture/assets.json`. Replacing an image means updating its
@@ -86,11 +85,10 @@ blocked by the environment.
   platform quirk, a race, a protocol or timing rule). No narrative doc
   comments, and no references to tests or retired systems.
 - Use the shared text components (`PlayroomText`, `GameText`, Trivia's
-  `CosmicText`) rather than a bare `Text`. They cap how far type follows the
+  `TableText`) rather than a bare `Text`. They cap how far type follows the
   system text size (`fontScaleCap`), so display headings do not split
   mid-word at the largest accessibility sizes.
-- Trivia keeps `playerRange.min: 1` so a single device can test the whole flow;
-  Bomb Squad needs 3 players (use the bot scripts or more simulators).
+- Trivia keeps `playerRange.min: 1` so a single device can test the whole flow.
 - Check visual changes on the iPhone simulator and the Android TV emulator. Cover a guest phone, ten players, long names,
   reduced motion and the largest text size when the change touches them.
 

@@ -1,11 +1,10 @@
-import { useCountdownSeconds, useOncePerKey, useSystemReducedMotion } from '@huddle/ui/game-kit';
+import { GameText, useCountdownSeconds, useOncePerKey, useSystemReducedMotion } from '@huddle/ui/game-kit';
 import type { PhoneGameScreenProps, PhoneSafeAreaInsets } from '@huddle/domain';
-import { StyleSheet, View } from 'react-native';
-
-import { answerScreen, type AnswerOption } from './answering';
-import { answerTone, cosmic, CosmicText, Enter, LetterBadge, LockMark, Logo, Mascot, type MascotPose, Pill } from './cosmic';
-import { Header, phoneStyles, PressScale, Surface } from './phone-frame';
-import { RevealSurface, revealVerdict } from './phone-reveal';
+import { Image, StyleSheet, View } from 'react-native';
+import { TRIVIA_ART } from './art';
+import { answerScreen } from './answering';
+import { clock, Entrance, fonts, ink, TableText } from './table';
+import { PressScale, Surface } from './phone-frame';
 import { QUESTION_SECONDS, REVEAL_SECONDS } from './state';
 import type { TriviaEvent, TriviaState } from './types';
 
@@ -20,6 +19,8 @@ export function TriviaPhoneScreen({
   isHost = false,
   feedback,
   hostNickname,
+  onReturnToRoom,
+  onLeaveRoom,
 }: PhoneGameScreenProps<TriviaState, TriviaEvent>) {
   const reduceMotion = useSystemReducedMotion();
   const device = safeAreaInsets ?? ZERO_INSETS;
@@ -39,195 +40,144 @@ export function TriviaPhoneScreen({
   });
 
   const count = current.questions.length;
-
-  if (current.phase === 'intro') {
-    return (
-      <Surface {...frame} testID="trivia-phone-intro">
-        <Logo width={200} on="light" />
-        <Enter reduceMotion={reduceMotion}>
-          <CosmicText weight="black" size={40} align="center" accessibilityRole="header" style={phoneStyles.heading}>Get ready!</CosmicText>
-        </Enter>
-        <Mascot pose="wave" width={210} reduceMotion={reduceMotion} />
-        <Pill color={cosmic.turquoise} style={styles.pill}>
-          <CosmicText weight="black" size={18} tracking={0.5}>{`${count} QUESTIONS`}</CosmicText>
-        </Pill>
-        <CosmicText weight="black" size={22} align="center" style={{ marginTop: 12 }}>Your phone is the answer pad.</CosmicText>
-        <CosmicText weight="black" size={22} align="center" style={{ marginTop: 8 }}>Eyes on the TV!</CosmicText>
-      </Surface>
-    );
-  }
-
+  const last = current.questionIndex + 1 === count;
   const model = answerScreen(state, player.playerId);
-  const progress = `${current.questionIndex + 1} / ${count}`;
-
-  if (model.kind === 'question' && model.lockedIn) {
-    const answered = current.participationCount;
-    return (
+  const score = current.standings.find((row) => row.playerId === player.playerId)?.score;
+  const progress = (
+    <View style={styles.row}>
+      <TableText weight="label" size={16} color={ink.pale}>{'Question ' + (current.questionIndex + 1) + ' of ' + count}</TableText>
+      <GameText style={styles.clock} testID="trivia-phone-clock" accessibilityLabel={seconds + ' seconds remaining'}>
+        {clock(seconds)}
+      </GameText>
+    </View>
+  );
+  if (model.kind === 'question') {
+    const chosen = model.options.find((item) => item.state === 'lockedIn');
+    if (chosen) return (
       <Surface {...frame} testID="trivia-phone-waiting-after-answer">
-        <Header progress={progress} seconds={seconds} />
-        <Enter reduceMotion={reduceMotion}>
-          <CosmicText weight="black" size={36} align="center" accessibilityRole="header" style={phoneStyles.heading}>Answer locked!</CosmicText>
-        </Enter>
-        <Enter reduceMotion={reduceMotion} scale={0.88} from={0} delay={80}>
-          <LockMark size={150} />
-        </Enter>
-        <Enter reduceMotion={reduceMotion} delay={160} style={{ alignItems: 'center' }}>
-          {answered !== undefined ? (
-            <CosmicText weight="bold" size={20} align="center" style={{ marginTop: 28 }}>
-              {`${answered} of ${current.standings.length} answered`}
-            </CosmicText>
-          ) : null}
-          <CosmicText size={16} color={cosmic.muted} align="center" style={{ marginTop: 4 }}>Waiting for others…</CosmicText>
-          <Mascot pose="point" width={190} reduceMotion={reduceMotion} style={{ marginTop: 40 }} />
-        </Enter>
+        {progress}
+        <View style={styles.center}>
+          <Entrance reduced={reduceMotion}>
+            <TableText weight="italic" color={ink.gold} size={38}>Locked in</TableText>
+          </Entrance>
+          <View style={styles.answer}><KeyText index={chosen.optionIndex} text={chosen.text} /></View>
+          <TableText size={18} weight="label" color={ink.pale}>
+            {(current.participationCount ?? 1) + ' of ' + current.standings.length + ' answered'}
+          </TableText>
+        </View>
       </Surface>
     );
-  }
-
-  if (model.kind === 'question') {
     return (
-      <Surface {...frame} testID="trivia-phone-screen" scrollTestID="trivia-phone-scroll" align="stretch">
-        <Header progress={progress} seconds={seconds} />
-        <View style={styles.questionArea}>
-          {model.category ? (
-            <Pill color={cosmic.turquoise} style={styles.categoryChip} testID="trivia-phone-category">
-              <CosmicText weight="black" size={13} tracking={1.5}>{model.category.toUpperCase()}</CosmicText>
-            </Pill>
-          ) : null}
-          <CosmicText weight="black" size={22} align="center" accessibilityRole="header" style={styles.question}>
-            {model.text}
-          </CosmicText>
+      <Surface {...frame} testID="trivia-phone-screen">
+        {progress}
+        <View style={styles.center}>
+          <TableText weight="label" size={14} color={ink.gold} tracking={2}>{model.category?.toUpperCase()}</TableText>
+          <Entrance key={model.questionIndex} reduced={reduceMotion}>
+            <TableText size={model.text.length > 78 ? 21 : 25}>{model.text}</TableText>
+          </Entrance>
         </View>
-        <View style={styles.answers}>
-          {model.options.map((option, index) => (
-            <Enter key={option.optionIndex} reduceMotion={reduceMotion} delay={index * 60} from={16}>
-              <AnswerButton
-                option={option}
-                reduceMotion={reduceMotion}
-                onPress={() => {
-                  feedback?.('select');
-                  sendEvent({
-                    kind: 'answer',
-                    playerId: player.playerId,
-                    questionIndex: model.questionIndex,
-                    optionIndex: option.optionIndex,
-                  });
-                }}
-              />
-            </Enter>
+        <View style={styles.keys}>
+          {model.options.map(({ optionIndex, text }) => (
+            <PressScale key={optionIndex} reduceMotion={reduceMotion} style={styles.answer}
+              accessibilityLabel={letter(optionIndex) + '. ' + text} testID={'trivia-answer-' + optionIndex}
+              onPress={() => {
+                feedback?.('select');
+                sendEvent({ kind: 'answer', playerId: player.playerId, questionIndex: model.questionIndex, optionIndex });
+              }}>
+              <KeyText index={optionIndex} text={text} />
+            </PressScale>
           ))}
         </View>
-        <CosmicText size={16} color={cosmic.muted} align="center" style={{ marginTop: 14 }}>
-          Tap an answer to lock it in. Your choice stays on this phone until the reveal.
-        </CosmicText>
       </Surface>
     );
   }
-
   if (current.phase === 'reveal') {
+    const next = last ? 'Show final scores' : 'Next question';
     return (
-      <RevealSurface
-        {...frame}
-        state={current}
-        verdict={revealVerdict(current, player.playerId)}
-        progress={progress}
-        seconds={seconds}
-        isHost={isHost}
-        hostNickname={hostNickname}
-        reduceMotion={reduceMotion}
-        onNext={() =>
-          sendEvent({ kind: 'advance', playerId: player.playerId, questionIndex: current.questionIndex, phase: 'reveal' })
-        }
-      />
+      <Surface {...frame} testID="trivia-phone-reveal">
+        {progress}
+        <View style={styles.center}>
+          <Entrance reduced={reduceMotion}>
+            <TableText weight="italic" size={38} color={ownVerdict === 'right' ? ink.mint : ownVerdict === 'wrong' ? ink.red : ink.gold}>
+              {ownVerdict === 'right' ? 'Correct!' : ownVerdict === 'wrong' ? 'Not quite' : ownVerdict === 'missed' ? 'Time’s up' : 'The answer'}
+            </TableText>
+          </Entrance>
+          <TableText size={20}>See the answer on TV.</TableText>
+          {score !== undefined ? <TableText size={22} weight="label" color={ink.gold}>{score + ' points'}</TableText> : null}
+        </View>
+        <TableText size={17} weight="label" color={ink.pale}>
+          {(last ? 'Final scores' : 'Next question') + ' in ' + seconds + 's'}
+        </TableText>
+        {isHost ? (
+          <PressScale testID="trivia-phone-next" reduceMotion={reduceMotion} accessibilityLabel={next}
+            style={styles.button} onPress={() => sendEvent({ kind: 'advance', playerId: player.playerId, questionIndex: current.questionIndex, phase: 'reveal' })}>
+            <TableText weight="label" size={20} color={ink.deep}>{next}</TableText>
+          </PressScale>
+        ) : null}
+      </Surface>
     );
   }
-
   if (current.phase === 'finished') {
     const place = finishingPlace(current, player.playerId);
-    const won = place?.rank === 1;
     return (
-      <Surface {...frame} testID="trivia-phone-finished" scrollTestID="trivia-phone-finished-scroll">
-        <Logo width={130} on="light" />
-        <Pill color={cosmic.turquoise} style={styles.pill}>
-          <CosmicText weight="black" size={16} tracking={1.5}>GAME COMPLETE</CosmicText>
-        </Pill>
-        <Enter reduceMotion={reduceMotion}>
-          <CosmicText weight="black" size={36} align="center" accessibilityRole="header" style={phoneStyles.heading}>
-            {won ? (place.shared ? 'It’s a tie!' : 'You won!') : 'That’s a wrap!'}
-          </CosmicText>
-        </Enter>
-        <Mascot pose="celebrate" width={210} reduceMotion={reduceMotion} />
-        {place ? (
-          <Enter reduceMotion={reduceMotion} delay={250} scale={0.85} from={0} testID="trivia-phone-place">
-            <View style={[styles.placeCard, { backgroundColor: won ? cosmic.butter : cosmic.periwinkle }]}>
-              <CosmicText weight="black" size={40}>{ordinal(place.rank)}</CosmicText>
-              <CosmicText weight="bold" size={16}>
-                of {place.of} · {place.score} {place.score === 1 ? 'point' : 'points'}
-              </CosmicText>
+      <Surface {...frame} testID="trivia-phone-finished">
+        <View style={styles.center}>
+          <TableText weight="italic" color={ink.gold} size={36}>
+            {place?.rank === 1 && place.of > 1 && place.score > 0 ? place.shared ? 'It’s a tie!' : 'You won!' : 'Final score'}
+          </TableText>
+          {place && place.of > 1 ? (
+            <View style={styles.medal} testID="trivia-phone-place">
+              <Image source={TRIVIA_ART.laurel} style={styles.wreath} resizeMode="contain" accessible={false} />
+              <TableText size={36} weight="italic" color={ink.gold}>{ordinal(place.rank)}</TableText>
             </View>
-          </Enter>
+          ) : null}
+          {place ? <TableText size={26}>{place.score + ' points'}</TableText> : null}
+          {!isHost ? <TableText size={17} color={ink.pale} weight="label">{(hostNickname ?? 'The host') + ' chooses what’s next.'}</TableText> : null}
+        </View>
+        {onReturnToRoom ? (
+          <PressScale testID="runtime-back-to-lobby" onPress={onReturnToRoom} reduceMotion={reduceMotion}
+            accessibilityLabel="Back to Huddle" style={styles.button}>
+            <TableText weight="label" size={20} color={ink.deep}>Back to Huddle</TableText>
+          </PressScale>
         ) : null}
-        <CosmicText size={16} color={cosmic.muted} align="center">
-          {isHost ? 'Final scores are on the TV. Bring everyone back when you’re ready.' : `Final scores are on the TV. ${hostNickname ?? 'The host'} chooses what’s next.`}
-        </CosmicText>
+        {onLeaveRoom ? (
+          <PressScale testID="runtime-leave-room" onPress={onLeaveRoom} reduceMotion={reduceMotion}
+            accessibilityLabel="Leave room" style={styles.leave}>
+            <TableText size={18} weight="label">Leave room</TableText>
+          </PressScale>
+        ) : null}
       </Surface>
     );
   }
-
-  return <EyesUp {...frame} pose="point" line={model.kind === 'eyesUp' ? model.line : ''} reduceMotion={reduceMotion} testID={`trivia-phone-${current.phase}`} />;
-}
-
-function EyesUp({
-  insets,
-  chromeTop,
-  pose,
-  line,
-  reduceMotion,
-  testID,
-}: {
-  readonly insets: PhoneSafeAreaInsets;
-  readonly chromeTop: number;
-  readonly pose: MascotPose;
-  readonly line: string;
-  readonly reduceMotion: boolean | undefined;
-  readonly testID: string;
-}) {
   return (
-    <Surface insets={insets} chromeTop={chromeTop} testID={testID}>
-      <Logo width={190} on="light" />
-      <CosmicText weight="black" size={36} align="center" accessibilityRole="header" style={phoneStyles.heading}>Eyes up.</CosmicText>
-      <Mascot pose={pose} width={200} reduceMotion={reduceMotion} />
-      <CosmicText size={16} align="center">{line}</CosmicText>
+    <Surface {...frame} testID={'trivia-phone-' + current.phase}>
+      <View style={styles.center}>
+        <TableText weight="italic" size={38} color={ink.gold}>{current.phase === 'intro' ? 'Get ready' : 'Watch the TV'}</TableText>
+        <TableText size={22}>{current.phase === 'intro' ? 'Choose one answer on your phone.' : model.line}</TableText>
+        <TableText weight="label" size={18} color={ink.pale}>{count + ' questions'}</TableText>
+      </View>
     </Surface>
   );
 }
 
-function AnswerButton({
-  option,
-  reduceMotion,
-  onPress,
-}: {
-  readonly option: AnswerOption;
-  readonly reduceMotion: boolean | undefined;
-  readonly onPress: () => void;
-}) {
-  const open = option.state === 'open';
+function letter(index: number) {
+  return String.fromCharCode(65 + index);
+}
+
+function KeyText({ index, text }: { readonly index: number; readonly text: string }) {
   return (
-    <PressScale
-      onPress={onPress}
-      disabled={!open}
-      reduceMotion={reduceMotion}
-      accessibilityLabel={`${String.fromCharCode(65 + option.optionIndex)}: ${option.text}`}
-      accessibilityState={{ disabled: !open, selected: option.state === 'lockedIn' }}
-      testID={`trivia-answer-${option.optionIndex}`}
-      style={[styles.answer, { backgroundColor: answerTone(option.optionIndex) }, option.state === 'closed' ? styles.answerClosed : null]}
-    >
-      <LetterBadge optionIndex={option.optionIndex} size={46} />
-      <CosmicText weight="black" size={option.text.length > 28 ? 18 : 22} numberOfLines={2} style={styles.answerText}>
-        {option.text}
-      </CosmicText>
-    </PressScale>
+    <>
+      <View style={styles.letter}><TableText weight="italic" size={25} color={ink.felt}>{letter(index)}</TableText></View>
+      <GameText style={styles.answerText}>{text}</GameText>
+    </>
   );
+}
+
+function revealVerdict(state: TriviaState, playerId: string) {
+  const right = state.revealVerdicts?.[playerId];
+  if (right === undefined) return undefined;
+  if (right) return 'right';
+  return state.revealAnswered?.[playerId] === false ? 'missed' : 'wrong';
 }
 
 function finishingPlace(state: TriviaState, playerId: string) {
@@ -251,13 +201,16 @@ function finiteInset(value: number | undefined): number {
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: 22, paddingVertical: 8, marginTop: 8 },
-  categoryChip: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 4, marginTop: 12 },
-  question: { marginTop: 10, marginBottom: 16 },
-  questionArea: { flexGrow: 1, justifyContent: 'flex-start', paddingTop: 16 },
-  answers: { gap: 12 },
-  answer: { minHeight: 68, borderRadius: 24, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 16 },
-  answerClosed: { opacity: 0.45 },
-  answerText: { flex: 1 },
-  placeCard: { alignItems: 'center', borderRadius: 28, paddingHorizontal: 36, paddingVertical: 12, marginBottom: 14 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  clock: { fontSize: 24, fontFamily: fonts.label, color: ink.gold, fontVariant: ['tabular-nums'] },
+  center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 18, paddingVertical: 8 },
+  keys: { gap: 12 },
+  answer: { width: '100%', minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 18,
+    paddingRight: 16, paddingVertical: 14, borderRadius: 8, backgroundColor: ink.cream },
+  letter: { width: 62, borderRightWidth: 1, borderColor: 'rgba(5,60,51,0.3)' },
+  answerText: { flex: 1, fontSize: 20, fontFamily: fonts.label, color: ink.deep },
+  button: { minHeight: 60, borderRadius: 8, backgroundColor: ink.gold, justifyContent: 'center', paddingHorizontal: 10 },
+  leave: { minHeight: 48, justifyContent: 'center' },
+  medal: { width: 210, height: 150, alignItems: 'center', justifyContent: 'center' },
+  wreath: { position: 'absolute', width: 210, height: 150 },
 });

@@ -3,19 +3,18 @@
 This folder contains the runtime assets for the Huddle platform. The visual
 reference is the Playroom design at
 [`docs/design/playroom/README.md`](../../../docs/design/playroom/README.md).
-These files are implementation assets, not design masters; each game keeps its
-own world art in its own `assets/` folder.
+Each game keeps its own artwork in its `assets/` folder.
 
 ## App identity resources
 
-`tools/generate-app-icons.py` derives every file below from the supplied
-Huddle-Platform app artwork. It only resizes, flattens onto the canvas colour
-`#F9F1E6`, and pads; it never redraws.
+`tools/generate-app-icons.py` generates the launcher, splash and TV images
+from the Huddle artwork. It uses blue (`#2049ED`) for opaque backgrounds
+and preserves transparency in both Android foreground files.
 
 | Asset | Dimensions | Alpha | Use |
 | --- | ---: | :---: | --- |
 | `app-icons/huddle-app-icon-light.png` | 1024×1024 | no | iOS light/default and Expo icon |
-| `app-icons/huddle-app-icon-dark.png` | 1024×1024 | no | iOS dark icon (the same cream icon) |
+| `app-icons/huddle-app-icon-dark.png` | 1024×1024 | no | iOS dark icon |
 | `app-icons/huddle-android-legacy.png` | 1024×1024 | no | Android legacy launcher |
 | `app-icons/huddle-android-tv-icon.png` | 1024×1024 | no | Android TV launcher |
 | `app-icons/huddle-android-adaptive-foreground.png` | 1024×1024 | yes | Android adaptive foreground, as supplied, inside the central 60% |
@@ -25,10 +24,9 @@ Huddle-Platform app artwork. It only resizes, flattens onto the canvas colour
 
 ### Apple TV identity (experimental)
 
-The `app-icons/apple-tv/` family pads the supplied TV banner onto the canvas
-colour at each required size. It is wired to the experimental `appleTVImages`
-config for `@react-native-tvos/config-tv@0.1.6` and is not a release claim for
-tvOS.
+The `app-icons/apple-tv/` images fit the TV banner onto the blue background
+at each required size. The TV app supplies them to the experimental
+`appleTVImages` option in `@react-native-tvos/config-tv`.
 
 | Asset | Dimensions | Alpha | Use |
 | --- | ---: | :---: | --- |
@@ -42,20 +40,15 @@ tvOS.
 
 ## Playroom artwork
 
-`playroom/` holds the platform's runtime art, exported through
-`PLAYROOM_ARTWORK`, `PLAYROOM_AVATARS`, `PLAYROOM_SETTING_ICONS`, and
-`playroomGameArt` from `@huddle/ui/native`:
+Both apps load the shared artwork through `@huddle/ui/native`.
 
-- `avatars/` — the ten characters as transparent cut-outs, named by stable
-  `AvatarId`. The pastel circle behind each one is drawn natively.
-- `brand/` — the wordmark and splash illustration.
-- `games/` — card art for the five catalogue games; Coming soon art is
-  supplied already muted.
-- `props/` — clay stars, balls, controller, crown, and the raised hand.
-- `settings/` — the setting icons a game may declare.
-- `status/` — loading, waiting, room full, room not found, disconnected,
-  paused, and left-room illustrations.
+- `avatars/` holds ten transparent characters keyed by stable `AvatarId`.
+  The status screens reuse those characters.
+- `brand/` holds the Huddle wordmark and the TV and phone backgrounds.
+- `games/` holds the Trivia cover used in the room and game picker.
+- `props/` holds the crown, check, players, settings, play and scan icons.
+- `settings/` holds the icons supported by the game settings schema.
 
-The artwork is text-free and decorative. All labels, room codes, QR payloads,
-controls, and status messages remain native and accessible. The architecture
-validator pins every file by dimensions, alpha, and digest.
+The apps render room codes, QR codes, controls and status messages at
+runtime. The architecture validator checks every image against its
+dimensions, alpha and digest in `tools/architecture/assets.json`.

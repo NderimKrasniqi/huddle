@@ -47,6 +47,15 @@ export function useGameActions({
     void run('select', () => room.command('selectGame', hostToken, { gameId: module.metadata.id, mode: 'standard' }));
   }
 
+  function standardRound(module: GameModule, solo: boolean) {
+    if (hostToken === undefined) return;
+    void run('finalize', async () => {
+      await room.command('selectGame', hostToken, { gameId: module.metadata.id, mode: 'standard' });
+      await room.command('finalizeGameSetup', hostToken, {});
+      if (solo && module.metadata.playerRange.min === 1) await room.command('startCountdown', hostToken, {});
+    });
+  }
+
   function configure(mode: GameSettingsMode, settings: GameSettings) {
     if (hostToken === undefined || setupDraft === null || setupDraft === undefined) return;
     void run('configure', () => room.command('configureGame', hostToken, { gameId: setupDraft.gameId, settings: { ...settings }, mode }));
@@ -127,5 +136,5 @@ export function useGameActions({
     void run('event', () => room.command('sendEvent', token, { event }));
   }
 
-  return { openPicker, browse, chooseGame, configure, finalize, reopen, confirmReturnToRoom, toggleReady, start, stopCountdown, end, continueGame, event };
+  return { standardRound, openPicker, browse, chooseGame, configure, finalize, reopen, confirmReturnToRoom, toggleReady, start, stopCountdown, end, continueGame, event };
 }

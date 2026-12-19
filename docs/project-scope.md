@@ -11,48 +11,46 @@ and results.
 The split is intentional:
 
 ```text
-Huddle platform: splash → join → lobby → game picker → setup → ready → handoff → return
+Huddle platform: splash → join → room → setup → ready → countdown → play → room
 Game module:     intro → private input on Phones → shared presentation on TV → reveal → finish
 ```
 
 There is no web client, account requirement, or Invite Friend feature. A TV
 creates one room, and phones join without an account using the four-character
-room code or the TV's native QR code.
+room code or the TV's native QR code. The first player hosts from their phone.
+Players choose a display name and one of ten avatars together before taking a
+seat. The TV shows a large white ticket until players start joining. The host
+can enlarge it again during setup and readiness. It closes when all ten seats
+fill, the host changes or the countdown starts. The host can start the standard
+Trivia ready check directly or open Settings to change the round. A solo host
+can start a standard countdown in one tap. The game
+picker appears when the registry contains multiple games.
+Returning from results keeps the same room and players for another round.
 
 ## Current runtime status
 
 The platform/game behavior and Phone-controller / TV-stage lifecycle are
-implemented. Platform screens follow the Playroom design in
-[`design/playroom/README.md`](design/playroom/README.md): a cream canvas,
-deep-purple ink, orange actions, Nunito, and clay avatars, props, and game art.
-Checked-in runtime artwork is implementation material, not source-master design
-material. Each game module keeps its own look once play begins.
+implemented. The [Huddle platform](design/playroom/README.md) pairs a printed
+blue TV stage with dark phone controls, lime actions and ten illustrated
+characters. Trivia takes over both screens with emerald felt, gold details
+and ivory answer keys after the countdown.
 
-The shelf holds the installed games, in order:
-
-1. Trivia.
-2. Bomb Squad.
-3. Sumo Bumpers.
-
-The Host browses the shelf from the Phone; the TV mirrors the registry index
-and card art without controls. The Host chooses Quick, Standard, or Custom. The module
+Trivia is the installed game and supports 1–10 players. The Host chooses Quick, Standard, or Custom. The module
 declares the schema and presets; the platform renders the controls, validation,
 busy state, and locked state without inventing game settings.
 
 Trivia settings are Questions (5/10/15/20), Difficulty
 (Easy/Medium/Hard/Mixed), Time per question (10/15/20/30 seconds), Category
-(All plus the curated categories), and Scoring (Flat/Speed). Bomb Squad
-settings are Bombs (3/5/7) and Time to argue (30/45/60 seconds). Sumo Bumpers
-settings are Matches (1/3/5) and Time to aim (8/12/15 seconds).
+(All plus the curated categories), and Scoring (Flat/Speed).
 
-Ready is individual on every Phone: each player raises a hand, and the TV
-lifts that player's avatar and fills one segment of the ready bar. Locking
+Each guest taps **I’m ready** on their phone. The TV marks ready seats with
+a check and shows how many players are ready. Locking
 setup marks the Host ready. Start is Host-only and enabled only when setup is
 locked, the selected module's player range is satisfied, all current seats are
 present, and every current seat is Ready.
 
 Pressing Start begins a five-second server-driven countdown on the TV and every
-Phone; each Phone ticks with a haptic and a flash of its player's colour. The
+Phone; each Phone ticks with a haptic and, when motion is enabled, a brief blue flash. The
 countdown stops and returns to the ready check if anyone un-readies, joins,
 leaves, is removed, or goes away, if the TV goes away, or if the Host stops it.
 When it ends, the server starts the game: the module's own Phone controller
@@ -77,24 +75,7 @@ Trivia is a complete question loop: intro → question and private answer on the
 Phone → locked/waiting state → TV reveal and standings → next question → final
 standings. Flat and speed scoring are module-owned. The TV receives the current
 prompt and normalized verdicts only at reveal; Phones receive no correctness or
-other-player answer mapping before reveal. The Host can finish with Back to
-lobby.
-
-### Bomb Squad
-
-A hidden-role game for 3–10 players: one wire on the bomb is safe, and one or
-two saboteurs (two from 7 players) hold false clues. Each game opens with a
-How to play screen (an animated demo on the TV) that starts once every phone
-taps Got it, the Host starts, or 45 seconds pass; then each bomb runs brief → debate → cut → accuse →
-reveal. Every phone holds one private clue; the room argues out loud and votes
-on a wire. The most-voted wire is cut; a tie cuts one of the tied wires in an
-order drawn from the game's seed. At the cut the TV shows the result and every
-vote, then each player names who they think lied. Defused pays honest players
-+100; a blast pays each saboteur +150 unless they voted for the safe wire.
-Naming a saboteur pays an honest player +50, and a saboteur most of the room
-missed scores +50. The TV never sees a clue or role before the reveal, nor a
-vote before the cut. The Host can finish with
-Back to lobby, and everyone can leave from the final screen.
+other-player answer mapping before reveal. The Host can choose **Back to Huddle** after the final scores.
 
 ## Supported platforms and non-goals
 
@@ -122,7 +103,8 @@ apply: the TV hosts every room. The phone screens for items 2, 3 and 5 exist.
    reach the TV" with short guidance.
 4. The room lives in the TV app. If the TV app restarts, it restores the room
    from its last snapshot for as long as a silent room lasts today (ten
-   minutes).
+   minutes). If the saved game is no longer installed, the room reopens in
+   the lobby with its seats intact.
 5. When the phone and the TV speak different protocol versions, the phone
    shows "Update Huddle".
 6. A typed room code works on the same Wi-Fi network through local discovery.

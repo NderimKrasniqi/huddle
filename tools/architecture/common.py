@@ -68,50 +68,39 @@ TV_SVG_RENDERERS = frozenset(
 )
 
 TV_QR_DEPENDENCIES = {
-    "react-native-qrcode-svg": "^6.3.21",
+    "react-native-qrcode-svg": "^6.3.59",
     "react-native-svg": "15.15.4",
 }
 
 PLAYROOM_PALETTE = {
-    "canvas": "#F9F1E6",
-    "surface": "#FFFCF7",
-    "ink": "#2D0B4E",
-    "muted": "#6D5B79",
-    "orange": "#FF781F",
-    "lavender": "#E3D9FF",
-    "border": "#D8CCDF",
-    "success": "#286447",
-    "successSurface": "#D4F1CC",
-    "danger": "#A52C44",
-    "dangerSurface": "#FFE0E5",
-    "disabled": "#E5DEE9",
+    "canvas": "#141619",
+    "surface": "#202328",
+    "ink": "#FCFDFC",
+    "muted": "#BEC2CB",
+    "accent": "#DCFF43",
+    "raised": "#292D32",
+    "blue": "#2049ED",
+    "black": "#0C1012",
+    "white": "#FFFFFF",
+    "gold": "#FFDF47",
+    "border": "#42464C",
+    "success": "#ADF39E",
+    "successSurface": "#244632",
+    "danger": "#FFA2B5",
+    "dangerSurface": "#54242F",
+    "disabled": "#33373C"
 }
 
-BOMB_SQUAD_PALETTE = {
-    "night": "#1B1530", "panel": "#2A2147", "panelEdge": "#4A3D78", "cream": "#FFF6E5",
-    "muted": "#A99BC6", "hazard": "#FFC83D", "spark": "#FF8A3D", "danger": "#FF5A5F",
-    "safe": "#3BB273", "wireRed": "#E5484D", "wireBlue": "#4C7BF3", "wireYellow": "#F6C445",
-    "bodyLight": "#6B4FA3", "rope": "#E8D3B0", "ropeBurnt": "#5A4A3A", "metalLight": "#E3D9FF",
-    "metalDark": "#5E5279", "safeLight": "#6FD69C", "safeDark": "#1F7A4A", "white": "#FFFFFF",
-}
+NATIVE_BACKGROUND = PLAYROOM_PALETTE["blue"]
 
-SUMO_BUMPERS_PALETTE = {
-    "sea": "#0E2A47", "seaDeep": "#071A2E", "wave": "#1D4E7A", "ice": "#EAF6FF", "iceShade": "#B9DDF5",
-    "rim": "#FFFFFF", "hazard": "#FF6B4A", "ink": "#10233A", "cream": "#FFF8EE", "muted": "#9DB7D1",
-    "gold": "#FFC93C", "ghost": "#C9B8FF", "you": "#3DDC97", "panel": "#163A5E", "panelEdge": "#2B5C8A",
-}
-
-COSMIC_QUIZ_PALETTE = {
-    "navy": "#041B39",
-    "navyDeep": "#021226",
-    "cream": "#FFF8EB",
-    "turquoise": "#79E1DE",
-    "butter": "#FFDB74",
-    "coral": "#FFA095",
-    "periwinkle": "#B9AAFB",
-    "muted": "#5B6B82",
-    "correct": "#1E7A55",
-    "missed": "#6B7891",
+TRIVIA_PALETTE = {
+    "felt": "#053C33",
+    "deep": "#032D28",
+    "gold": "#F4CD7D",
+    "cream": "#FFF5DC",
+    "pale": "#C6DFCF",
+    "red": "#FFB6A1",
+    "mint": "#B3F5B4"
 }
 
 ASSETS = json.loads((Path(__file__).with_name("assets.json")).read_text(encoding="utf-8"))
@@ -245,8 +234,6 @@ def package_kind(path: Path, root: Path) -> str:
         return "registry"
     if rel[:2] == ("packages", "ui"):
         return "ui"
-    if rel[:2] == ("packages", "physics"):
-        return "physics"
     if rel[:2] == ("packages", "room-host"):
         return "host"
     if rel[0] == "games":

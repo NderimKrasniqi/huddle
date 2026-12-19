@@ -56,7 +56,7 @@ export function viewOf<Name extends ViewName>(room: RoomState, name: Name, viewe
     case 'running':
       return runningView(room, viewer, now, log) as ViewValue<Name>;
     case 'connection':
-      return { away: room.tvAway } as ViewValue<Name>;
+      return { away: room.tvAway, joinExpanded: room.joinExpandedBy !== undefined } as ViewValue<Name>;
     case 'availability':
       return { full: room.seats.length >= ROOM_PLAYER_CAP, takenAvatarIds: room.seats.map((seat) => seat.avatar) } as ViewValue<Name>;
     case 'arrivals': {

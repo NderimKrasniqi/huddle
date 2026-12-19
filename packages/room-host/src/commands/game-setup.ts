@@ -5,8 +5,14 @@ import { Refusal } from '../refusal';
 import { setupForGame, withoutCountdown } from '../setup';
 import type { CommandTable, RoomCore } from '../core';
 
-export function gameSetupCommands(core: RoomCore): Pick<CommandTable, 'browseGame' | 'selectGame' | 'configureGame' | 'finalizeGameSetup' | 'setGameReady' | 'reopenGameSetup' | 'cancelGameSetup' | 'startGame' | 'startCountdown' | 'stopCountdown'> {
+export function gameSetupCommands(core: RoomCore): Pick<CommandTable, 'setJoinExpanded' | 'browseGame' | 'selectGame' | 'configureGame' | 'finalizeGameSetup' | 'setGameReady' | 'reopenGameSetup' | 'cancelGameSetup' | 'startGame' | 'startCountdown' | 'stopCountdown'> {
   return {
+    setJoinExpanded: (connection, { expanded }) => {
+      const host = core.requireHost(connection, 'hostCommand');
+      core.room.joinExpandedBy = expanded ? host.playerId : undefined;
+      return null;
+    },
+
     browseGame: (connection, { index }) => {
       core.requireHost(connection, 'hostCommand');
       if (core.room.tvAway) return null;

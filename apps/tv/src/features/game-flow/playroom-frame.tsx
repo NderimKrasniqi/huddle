@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { TvGamePlayer } from './game-flow-model';
 
-export function TvPlayroomFrame({ reduceMotion: _reduceMotion }: { readonly reduceMotion: boolean }) {
+export function TvPlayroomFrame() {
   return <View pointerEvents="none" accessible={false} style={styles.halo} />;
 }
 
@@ -46,14 +46,7 @@ export function TvRosterRow({ players, size = playroomTv.avatar.row, names = tru
 }
 
 const styles = StyleSheet.create({
-  halo: { position: 'absolute', width: 2600, height: 1500, left: -340, top: 220, borderRadius: 1300, backgroundColor: playroomColors.lavender, opacity: 0.2 },
-  dash: {
-    position: 'absolute',
-    width: 42,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: playroomColors.orange,
-  },
+  halo: { position: 'absolute', width: 2600, height: 1500, left: -340, top: 220, borderRadius: 1300, backgroundColor: playroomColors.raised, opacity: 0.2 },
   row: {
     flexDirection: 'row',
     justifyContent: 'center',

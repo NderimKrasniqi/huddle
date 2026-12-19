@@ -1,5 +1,5 @@
 import type { AvatarId } from '@huddle/domain';
-import { playroomAvatarCircles, playroomColors, playroomEasing, playroomMotion, playroomPhone, playroomRadii, playroomShadows } from '@huddle/design-tokens';
+import { playroomColors, playroomEasing, playroomMotion, playroomPhone, playroomRadii, playroomShadows } from '@huddle/design-tokens';
 import { PlayroomAvatar, PlayroomText, PlayroomWordmark } from '@huddle/ui/native';
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -15,7 +15,6 @@ import {
 import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BAND = 90;
 
 export type PhoneFrameProps = {
   readonly children: ReactNode;
@@ -26,18 +25,12 @@ export type PhoneFrameProps = {
   readonly testID?: string;
 };
 
-export function PhoneFrame({ children, avatarId, footer, contentStyle, backdrop, testID }: PhoneFrameProps) {
+export function PhoneFrame({ children, footer, contentStyle, backdrop, testID }: PhoneFrameProps) {
   const insets = useSafeAreaInsets();
   const moreBelow = useMoreBelow();
   return (
     <View style={styles.screen} testID={testID}>
       {backdrop}
-      {avatarId ? (
-        <View
-          style={[styles.band, { height: insets.top + BAND, backgroundColor: playroomAvatarCircles[avatarId] }]}
-          pointerEvents="none"
-        />
-      ) : null}
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: footer ? 16 : insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}
@@ -116,7 +109,7 @@ export function PhoneTopBar({ back, you }: PhoneTopBarProps) {
           <PlayroomText style={playroomPhone.type.label}>{back.label}</PlayroomText>
         </Pressable>
       ) : (
-        <PlayroomWordmark height={34} />
+        <PlayroomWordmark height={38} />
       )}
       {you ? <YouChip nickname={you.nickname} avatarId={you.avatarId} roomCode={you.roomCode} /> : null}
     </View>
@@ -127,9 +120,9 @@ function YouChip({ nickname, avatarId, roomCode }: { readonly nickname: string; 
   const room = roomCode ? ` in room ${roomCode.split('').join(' ')}` : '';
   return (
     <View style={styles.you} accessible accessibilityLabel={`You are ${nickname}${room}`} testID="phone-you-chip">
-      <PlayroomAvatar avatarId={avatarId} size={30} />
+      <PlayroomAvatar avatarId={avatarId} size={36} />
       <PlayroomText numberOfLines={1} style={[playroomPhone.type.caption, styles.youName]}>
-        {roomCode ? `You · ${roomCode}` : 'You'}
+        {roomCode ? `${roomCode} · ${nickname}` : nickname}
       </PlayroomText>
     </View>
   );
@@ -152,15 +145,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: playroomColors.canvas,
   },
-  band: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    opacity: 0.12,
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40,
-  },
   content: {
     flexGrow: 1,
     width: '100%',
@@ -176,7 +160,7 @@ const styles = StyleSheet.create({
     backgroundColor: playroomColors.canvas,
     paddingHorizontal: playroomPhone.gutter + 4,
     paddingTop: 8,
-    gap: 4,
+    gap: 10,
   },
   stepBody: {
     flexGrow: 1,
@@ -206,7 +190,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: 48,
     paddingLeft: 10,
     paddingRight: 16,
     borderRadius: playroomRadii.pill,
@@ -222,13 +206,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    maxWidth: 180,
-    paddingLeft: 4,
-    paddingRight: 12,
-    paddingVertical: 4,
-    borderRadius: playroomRadii.pill,
-    backgroundColor: playroomColors.surface,
-    ...playroomShadows.card,
+    maxWidth: '54%',
+    flexShrink: 1,
   },
   youName: {
     flexShrink: 1,

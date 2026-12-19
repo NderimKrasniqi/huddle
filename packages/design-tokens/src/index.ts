@@ -1,6 +1,4 @@
 export {
-  playroomAvatarCircles,
-  playroomAwayCircle,
   playroomColors,
   playroomScrim,
   playroomButtonEdge,

@@ -32,6 +32,7 @@ export function useSeatedRoom({
   const rosterAnswer = room.useView('roster', token);
   const roster = useMemo(() => rosterAnswer ?? [], [rosterAnswer]);
   const running = room.useView('running', token);
+  const connection = room.useView('connection', token);
   const seat = room.useView('session', token);
   const browsingAt = room.useView('browsing', token);
   const setupDraft = room.useView('setup', token);
@@ -169,6 +170,11 @@ export function useSeatedRoom({
   }
 
   return {
+    expanded: connection?.joinExpanded && standing.youAreHost,
+    address: room.joinAddress(session.code),
+    setExpanded: (expanded: boolean) => {
+      if (token && standing.youAreHost) void run('invite', () => room.command('setJoinExpanded', token, { expanded }));
+    },
     returned: moments.returned,
     welcoming: joinWelcomeUntil !== undefined,
     session,

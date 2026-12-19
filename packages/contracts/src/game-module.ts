@@ -135,6 +135,8 @@ export type PhoneGameScreenProps<State, Event extends GameEvent> = {
   readonly safeAreaInsets?: PhoneSafeAreaInsets;
   readonly hostChromeInsetTop?: number;
   readonly hostChromeInsetBottom?: number;
+  readonly onReturnToRoom?: () => void;
+  readonly onLeaveRoom?: () => void;
   readonly clockRemainingMs?: number;
   readonly isHost?: boolean;
   readonly hostNickname?: string;

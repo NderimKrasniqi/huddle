@@ -16,7 +16,7 @@ import {
   settingsRefusal,
   settingsRefusalForMode,
 } from '@huddle/domain';
-import { gameLogicById } from '@huddle/game-registry/logic';
+import { GAME_LOGIC_REGISTRY, gameLogicById } from '@huddle/game-registry/logic';
 
 import type { Connection, Connections } from './connections';
 import { advanceGame, decodeStoredRuntime, validatedDeadline } from './game-runtime';
@@ -84,9 +84,17 @@ export class RoomCore {
 
   private restoreRoom(snapshot: HostSnapshot): RoomState {
     const room = copy(snapshot.room);
+    room.joinExpandedBy = undefined;
     room.tvAway = false;
     room.tvAwaySince = undefined;
+    const savedGameId = room.game?.gameId ?? room.setup?.gameId;
+    if (savedGameId !== undefined && gameLogicById(savedGameId) === undefined) {
+      room.game = undefined;
+      room.setup = undefined;
+      room.browsingGameIndex = undefined;
+    }
     if (room.setup !== undefined) room.setup = withoutCountdown(room.setup);
+    else if (GAME_LOGIC_REGISTRY.length === 1) room.browsingGameIndex = undefined;
     const running = room.game;
     if (running !== undefined && running.deadlineAt !== undefined) {
       const { deadlineAt, deadlineBeat: _beat, deadlineEvent: _event, ...rest } = running;

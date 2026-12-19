@@ -6,11 +6,6 @@ export type {
 } from './game-flow-stage';
 export { TvGameCarouselScreen } from './game-carousel-screen';
 export type { TvGameCarouselScreenProps } from './game-carousel-screen';
-export { TvSelectedGameArtScreen, TV_GAME_ART_REVEAL_DURATION_MS } from './game-art-reveal-screen';
-export type { TvSelectedGameArtScreenProps } from './game-art-reveal-screen';
-export { TvGameSetupScreen } from './game-setup-screen';
-export type { TvGameSetupScreenProps } from './game-setup-screen';
-export { TvReadyCheckScreen } from './game-ready-screen';
 export { TvCountdownScreen } from './game-countdown-screen';
 export {
   DEFAULT_TV_CAROUSEL_CARDS,
