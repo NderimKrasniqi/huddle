@@ -89,11 +89,12 @@ function ScrollFade() {
 }
 
 export type PhoneTopBarProps = {
+  readonly onPlayers?: () => void;
   readonly back?: { readonly label: string; readonly onPress: () => void; readonly testID?: string };
   readonly you?: { readonly nickname: string; readonly avatarId: AvatarId; readonly roomCode?: string };
 };
 
-export function PhoneTopBar({ back, you }: PhoneTopBarProps) {
+export function PhoneTopBar({ back, you, onPlayers }: PhoneTopBarProps) {
   return (
     <View style={styles.topBar}>
       {back ? (
@@ -109,9 +110,15 @@ export function PhoneTopBar({ back, you }: PhoneTopBarProps) {
           <PlayroomText style={playroomPhone.type.label}>{back.label}</PlayroomText>
         </Pressable>
       ) : (
-        <PlayroomWordmark height={38} />
+        <PlayroomWordmark height={onPlayers ? 43 : 38} />
       )}
-      {you ? <YouChip nickname={you.nickname} avatarId={you.avatarId} roomCode={you.roomCode} /> : null}
+      {you && onPlayers ? (
+        <Pressable onPress={onPlayers} style={styles.you} accessibilityRole="button"
+          accessibilityLabel={you.nickname + ', players and room options'} testID="room-options" hitSlop={8}>
+          <PlayroomAvatar avatarId={you.avatarId} size={46} />
+          <PlayroomText adjustsFontSizeToFit numberOfLines={1} style={[playroomPhone.type.title, styles.player]}>{you.nickname}</PlayroomText>
+        </Pressable>
+      ) : you ? <YouChip nickname={you.nickname} avatarId={you.avatarId} roomCode={you.roomCode} /> : null}
     </View>
   );
 }
@@ -121,7 +128,7 @@ function YouChip({ nickname, avatarId, roomCode }: { readonly nickname: string; 
   return (
     <View style={styles.you} accessible accessibilityLabel={`You are ${nickname}${room}`} testID="phone-you-chip">
       <PlayroomAvatar avatarId={avatarId} size={36} />
-      <PlayroomText numberOfLines={1} style={[playroomPhone.type.caption, styles.youName]}>
+      <PlayroomText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[playroomPhone.type.caption, styles.youName]}>
         {roomCode ? `${roomCode} · ${nickname}` : nickname}
       </PlayroomText>
     </View>
@@ -209,6 +216,7 @@ const styles = StyleSheet.create({
     maxWidth: '54%',
     flexShrink: 1,
   },
+  player: { flexShrink: 1, fontSize: 20 },
   youName: {
     flexShrink: 1,
   },

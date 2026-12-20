@@ -1,17 +1,17 @@
 import { RoomRefusal } from '@huddle/contracts/protocol';
-import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@huddle/domain';
+import { nativeRelayUrl, normalizeRoomCode, ROOM_CODE_LENGTH } from '@huddle/domain';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { lanDiscovery } from '../lan-discovery/native';
 import type { ConnectionProblem, JoinAvailability, PlayerSession, RoomClient, RoomViewName, RoomViews } from './index';
-import { type Endpoint, endpointKey, IncompatibleTv, LocalNetworkDenied, RoomMissing, TvLink, TvUnreachable } from './tv-link';
+import { type Endpoint, endpointKey, IncompatibleTv, LocalNetworkDenied, localTvHosts, RoomMissing, TvLink, TvUnreachable } from './tv-link';
 
 const DISCOVERY_TIMEOUT_MS = 4_000;
 const AVAILABILITY_RETRY_MS = 3_000;
 const AVAILABILITY_KEEPALIVE_MS = 10_000;
 const SEAT_RECORD_KEY = 'huddle.seat.v2';
-const RELAY_URL = process.env.EXPO_PUBLIC_HUDDLE_RELAY_URL || undefined;
+const RELAY_URL = nativeRelayUrl(process.env.EXPO_PUBLIC_HUDDLE_RELAY_URL, __DEV__);
 
 type SeatRecord = Endpoint & {
   readonly sessionToken: string;
@@ -73,10 +73,11 @@ export function lanRoomClient(): RoomClient {
       denied = true;
       return null;
     });
-    if (found === null || found.hosts.length === 0) {
+    const hosts = localTvHosts(found?.hosts ?? []);
+    if (found === null || hosts.length === 0) {
       return RELAY_URL === undefined ? undefined : { hosts: [], port: 0, relay: RELAY_URL, code, ...(denied ? { lanDenied: true } : {}) };
     }
-    const endpoint = { hosts: found.hosts, port: found.port, code, ...(RELAY_URL === undefined ? {} : { relay: RELAY_URL }) };
+    const endpoint = { hosts, port: found.port, code, relay: RELAY_URL };
     knownByCode.set(code, endpoint);
     return endpoint;
   }
@@ -125,7 +126,7 @@ export function lanRoomClient(): RoomClient {
       pending = (async () => {
         const record = await readRecord();
         if (record === undefined || record.sessionToken !== sessionToken) return undefined;
-        const link = await linkFor(record.relay === undefined && RELAY_URL !== undefined ? { ...record, relay: RELAY_URL } : record);
+        const link = await linkFor({ ...record, hosts: localTvHosts(record.hosts), relay: RELAY_URL });
         const session = await link.request('resumeSession', { sessionToken });
         if (session === null) return undefined;
         link.seatToken = sessionToken;
@@ -152,7 +153,7 @@ export function lanRoomClient(): RoomClient {
         live = false;
       };
     }, [token]);
-    return token === undefined ? undefined : link;
+    return token === undefined ? undefined : link?.seatToken === token ? link : seatLinks.get(token);
   }
 
   return {
@@ -163,12 +164,16 @@ export function lanRoomClient(): RoomClient {
     },
     rememberTv: (code, lan) => {
       const normalized = normalizeRoomCode(code);
+      const hosts = localTvHosts(lan.hosts);
+      // Only a relay configured by this build may receive a player's room traffic.
+      const relay = lan.relay === undefined ? undefined : RELAY_URL;
+      if (hosts.length === 0 && !relay) return;
       knownByCode.set(normalized, {
-        hosts: lan.hosts,
+        hosts,
         port: lan.port,
         tvInstanceId: lan.tvInstanceId,
         code: normalized,
-        ...(lan.relay === undefined ? {} : { relay: lan.relay }),
+        relay,
       });
     },
 
@@ -269,7 +274,6 @@ export function lanRoomClient(): RoomClient {
         hosts: link.hosts,
         port: link.port,
         ...(link.tvInstanceId === undefined ? {} : { tvInstanceId: link.tvInstanceId }),
-        ...(link.relay === undefined ? {} : { relay: link.relay }),
       });
       return seat;
     },

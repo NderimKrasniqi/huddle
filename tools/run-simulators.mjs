@@ -62,7 +62,7 @@ ANDROID.emulator = join(ANDROID.sdkRoot, 'emulator', 'emulator');
 ANDROID.gradle = join(ROOT, 'apps/tv/android/gradlew');
 ANDROID.apk = join(
   ROOT,
-  'apps/tv/android/app/build/outputs/apk/release/app-release.apk',
+  'apps/tv/android/app/build/outputs/apk/debug/app-debug.apk',
 );
 
 const args = process.argv.slice(2);
@@ -398,9 +398,10 @@ function runAndroidTv() {
   console.log(`\nAndroid TV: ${ANDROID_AVD} (${ANDROID_SERIAL})`);
   run(
     ANDROID.gradle,
-    ['-p', join(ROOT, 'apps/tv/android'), 'assembleRelease', '-PreactNativeArchitectures=x86_64'],
+    ['-p', join(ROOT, 'apps/tv/android'), 'assembleDebug', '-PreactNativeArchitectures=x86_64'],
     { timeoutMs: COMMAND_TIMEOUT_MS },
   );
+  run(ANDROID.adb, ['-s', ANDROID_SERIAL, 'reverse', 'tcp:8081', 'tcp:8081'], { timeoutMs: PROBE_TIMEOUT_MS });
   if (dryRun) {
     printCommand(ANDROID.adb, ['-s', ANDROID_SERIAL, 'install', '-r', ANDROID.apk]);
     printCommand(ANDROID.adb, ['-s', ANDROID_SERIAL, 'shell', 'am', 'force-stop', TV_BUNDLE_ID]);
@@ -419,7 +420,7 @@ function runAndroidTv() {
   }
   requirePath(
     ANDROID.apk,
-    `Android TV build completed but the release APK is missing at ${relative(ANDROID.apk)}.`,
+    `Android TV build completed but the debug APK is missing at ${relative(ANDROID.apk)}.`,
   );
   run(ANDROID.adb, ['-s', ANDROID_SERIAL, 'install', '-r', ANDROID.apk], {
     timeoutMs: PROBE_TIMEOUT_MS,

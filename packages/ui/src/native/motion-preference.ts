@@ -25,6 +25,15 @@ export function useSystemReducedMotion(): boolean | undefined {
   return reduce;
 }
 
+export function useCountdownUntil(endsAt: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+  return Math.max(0, Math.ceil((endsAt - now) / 1000));
+}
+
 export function useCountdownSeconds(clockRemainingMs: number | undefined, fallbackSeconds: number, beat: string): number {
   const fallbackMs = fallbackSeconds * 1000;
   const startingMs = Math.max(0, Number.isFinite(clockRemainingMs) ? clockRemainingMs! : fallbackMs);

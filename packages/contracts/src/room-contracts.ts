@@ -2,14 +2,14 @@ import type { GamePlayerId, GameSettings } from './game-module';
 
 export const GAME_SETUP_MODES = ['quick', 'standard', 'custom'] as const;
 export type GameSetupMode = (typeof GAME_SETUP_MODES)[number];
-export type GameSetupStage = 'configuring' | 'ready' | 'countdown';
+export type GameSetupStage = 'configuring' | 'countdown';
 
 export type RoomGameSetup = {
   readonly gameId: string;
   readonly mode: GameSetupMode;
   readonly settings: GameSettings;
   readonly stage: GameSetupStage;
-  readonly readyPlayerIds: readonly GamePlayerId[];
+  readonly countdownEndsAt?: number;
 };
 
 export type GameLifecycleRejection =
@@ -21,8 +21,6 @@ export type GameLifecycleRejection =
   | { readonly kind: 'tooManyPlayers'; readonly max: number; readonly have: number }
   | { readonly kind: 'settingRejected'; readonly key: string; readonly value: string }
   | { readonly kind: 'tvUnavailable' }
-  | { readonly kind: 'setupNotReady' }
-  | { readonly kind: 'playersNotReady'; readonly playerIds: GamePlayerId[] }
   | { readonly kind: 'playersAway'; readonly playerIds: GamePlayerId[] };
 
 export type GameSetupRejection =

@@ -8,11 +8,10 @@ import { RoomCodeEntry } from '../features/join/room-code-entry';
 import { useRoomClient } from '../platform/room-client/native';
 import { ConnectionProblemScreen } from './connection-problem-screen';
 import { usePhoneSession } from '../platform/session';
-import { PhoneLoadingScreen } from '../ui/native';
 import { PhoneFrame } from './seated/phone-frame';
 
 export default function PhoneScreen() {
-  const { session: current, restoringToken, notice, reportSeatLost, leave, clearNotice } = usePhoneSession();
+  const { session: current, notice, reportSeatLost, leave, clearNotice } = usePhoneSession();
   const room = useRoomClient();
   const problem = room.useConnectionProblem();
   const [lastSeated, setLastSeated] = useState(current ?? undefined);
@@ -20,9 +19,7 @@ export default function PhoneScreen() {
   if (current === null && lastSeated !== undefined) setLastSeated(undefined);
   const session = current === undefined ? lastSeated : current;
 
-  if (session === undefined) {
-    return <PhoneLoadingScreen phase={restoringToken ? 'restoring' : 'startup'} />;
-  }
+  if (session === undefined) return null;
 
   if (session !== null) {
     return (

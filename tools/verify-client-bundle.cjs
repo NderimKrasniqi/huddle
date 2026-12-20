@@ -13,7 +13,9 @@ if (exportDirectory === undefined) {
 
 const packPath = path.join(root, 'games/trivia/src/packs/huddle-classics.json');
 const pack = JSON.parse(fs.readFileSync(packPath, 'utf8'));
+const panel = JSON.parse(fs.readFileSync(path.join(root, 'games/soffpanelen/src/questions.json'), 'utf8'));
 const markers = [
+  ...panel.flatMap(([prompt]) => [prompt, Buffer.from(prompt, 'utf16le')]),
   pack.id,
   pack.title,
   JSON.stringify(pack),
@@ -47,9 +49,9 @@ for (const file of filesUnder(directory)) {
 }
 
 if (matches.length > 0) {
-  console.error('Trivia pack content found in the phone export:');
+  console.error('Game question content found in the phone export:');
   for (const match of matches) console.error(`- ${match}`);
   process.exit(1);
 }
 
-console.log(`Bundle seam passed: no Trivia pack content found in ${directory}`);
+console.log(`Bundle seam passed: no Trivia or Soffpanelen questions found in ${directory}`);

@@ -5,6 +5,8 @@ import type {
   RunningGame,
 } from '@huddle/contracts';
 
+export const COUNTDOWN_MS = 5_000;
+
 export type RoomSetup = RoomGameSetup;
 
 export const ROOM_PHASES = ['lobby', 'configuring', 'in-game'] as const;

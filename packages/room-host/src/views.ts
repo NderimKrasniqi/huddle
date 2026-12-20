@@ -1,6 +1,5 @@
 import type { ViewName, ViewValue } from '@huddle/contracts/protocol';
 import { ROOM_PLAYER_CAP } from '@huddle/domain';
-import { browsingIndex } from '@huddle/game-registry/logic';
 
 import { decodeStoredRuntime, projectRuntime, runtimeFailure } from './game-runtime';
 import type { HostPorts } from './ports';
@@ -13,7 +12,6 @@ export type TvViews = {
   readonly code: string;
   readonly roster: ViewValue<'roster'>;
   readonly setup: ViewValue<'setup'>;
-  readonly browsing: ViewValue<'browsing'>;
   readonly running: ViewValue<'running'>;
   readonly connection: ViewValue<'connection'>;
   readonly arrivals: ViewValue<'arrivals'>;
@@ -35,6 +33,7 @@ export function viewOf<Name extends ViewName>(room: RoomState, name: Name, viewe
         nickname: seat.nickname,
         away: seat.away,
         host: seat.playerId === room.hostPlayerId,
+        suggestion: seat.playerId === room.hostPlayerId ? undefined : seat.suggestion,
         avatar: seat.avatar,
       })) as ViewValue<Name>;
     case 'setup': {
@@ -45,14 +44,11 @@ export function viewOf<Name extends ViewName>(room: RoomState, name: Name, viewe
         settings: setup.settings,
         mode: setup.mode,
         stage: setup.stage,
-        readyPlayerIds: [...setup.readyPlayerIds],
         ...(setup.stage === 'countdown' && setup.countdownEndsAt !== undefined
           ? { countdownRemainingMs: Math.max(0, setup.countdownEndsAt - now) }
           : {}),
       } as ViewValue<Name>;
     }
-    case 'browsing':
-      return (room.browsingGameIndex === undefined ? null : browsingIndex(room.browsingGameIndex)) as ViewValue<Name>;
     case 'running':
       return runningView(room, viewer, now, log) as ViewValue<Name>;
     case 'connection':
@@ -100,7 +96,6 @@ export function tvViewsOf(room: RoomState, now: number, log: HostPorts['log']): 
     code: room.code,
     roster: viewOf(room, 'roster', tv, now, log),
     setup: viewOf(room, 'setup', tv, now, log),
-    browsing: viewOf(room, 'browsing', tv, now, log),
     running: viewOf(room, 'running', tv, now, log),
     connection: viewOf(room, 'connection', tv, now, log),
     arrivals: viewOf(room, 'arrivals', tv, now, log),

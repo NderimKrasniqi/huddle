@@ -26,7 +26,7 @@ reach directly, or a TV that cannot listen, such as a web TV (ADR-03, ADR-04).
 ### Workspace and dependency direction
 
 ```text
-apps/phone ─┬─> @huddle/game-registry ─> games/trivia
+apps/phone ─┬─> @huddle/game-registry ─> games/trivia, games/soffpanelen
 apps/tv ────┤
             ├─> @huddle/ui ─> @huddle/design-tokens
             ├─> @huddle/domain ─> @huddle/contracts
@@ -38,17 +38,17 @@ tools/headless-tv ─> @huddle/room-host (the TV's room host under Node)
   IDs, rejection unions, and the Room Protocol (`@huddle/contracts/protocol`,
   zod). The main entry has no dependencies.
 - `@huddle/domain` owns pure room, presence, joining, settings, lifecycle,
-  readiness, room-code, join-link and session-token rules.
+  room-code, join-link and session-token rules.
 - `@huddle/room-host` is the room's authority (see below). It may import only
   contracts, domain, the registry's `./logic` entry and zod, and no Node-only
   global; `tools/validate-architecture.py` enforces both.
-- `@huddle/game-registry` owns the catalog (currently Trivia)
+- `@huddle/game-registry` owns the catalog (Trivia and Soffpanelen)
   and the separate rules-only `./logic` entry, which never imports a
   screen.
 - Each game owns its metadata, settings, content, state, deadlines, events,
   redaction and its Phone and TV screens, with its own palette, art and
   `Animated` motion (never Reanimated). Trivia defines its own theme in
-  `games/trivia/src/table.tsx`.
+  `games/trivia/src/table.tsx`. Soffpanelen uses `games/soffpanelen/src/theme.tsx`.
 - `@huddle/design-tokens` and `@huddle/ui/native` own the Playroom platform
   look. `@huddle/ui/game-kit` is the only UI entry a game may import.
 - `apps/phone` owns routes, the session provider, scan and join, presence, the
@@ -59,7 +59,7 @@ tools/headless-tv ─> @huddle/room-host (the TV's room host under Node)
 ### Room host
 
 `@huddle/room-host` holds seats, the Host pointer, presence and away, join
-previews, setup, readiness, the five-second countdown, the game runtime and
+previews, setup, the five-second countdown, the game runtime and
 deadlines, rate limits and per-viewer redaction. Its caller passes the clock,
 timers, a cryptographic random source and a `save` function, so the same code
 runs in the TV app and under Node (`pnpm headless-tv`, the e2e seeds).
@@ -79,14 +79,24 @@ runs in the TV app and under Node (`pnpm headless-tv`, the e2e seeds).
 
 ### Room Protocol and transport
 
-Room Protocol 4 includes the shared invitation state. Both apps must use
-the same version and game catalog.
+Room Protocol 6 adds guest game suggestions and replaces shared browsing
+and ready acknowledgements with one confirmed setup and a countdown.
+Both apps must use the same version and game catalog. Soffpanelen keeps its
+question pack and shuffle seed on the room host. Phones receive the current
+prompt and their own inputs. The shared screen sees completion flags while
+voting, then predictions, then choices. The room clock drives the reveal.
+Scoring happens once per round, including when the host replays a reveal.
+
+Trivia uses locked and solution phases and a host-controlled reveal timer. A host
+hold removes the game deadline. Resume restores its remaining milliseconds.
+Only the TV receives the correct option index when the solution is shown.
+A phone receives its own selection and result and no other player’s choices.
 A connection opens with `hello`/`welcome` (protocol version, TV instance id,
 room code); a different version gets `incompatible` and the phone shows
 "Update Huddle". The connection is anonymous until `joinRoom` or
 `resumeSession` binds it to one seat, so later commands carry no Session
 Token. Results carry the room's rejection unions; views are pushed
-(`session`, `roster`, `setup`, `browsing`, `running`, `connection`,
+(`session`, `roster`, `setup`, `running`, `connection`,
 `arrivals` for the TV alone, and `availability` for an unseated join form
 that asked `joinAvailability`). Clocks travel as milliseconds remaining. Frames
 are capped at 256 KB. Bump `PROTOCOL_VERSION` for any change an older peer
@@ -128,6 +138,13 @@ because it is often IPv6 link-local. A code Bonjour does not find, or any code
 when Local Network access is off, is looked up on the relay
 (`EXPO_PUBLIC_HUDDLE_RELAY_URL`); the relay's 4404 means no such room.
 
+On native builds, the phone limits QR, discovery and restored addresses to
+private or link-local IPs. Development also accepts loopback for the headless
+TV. Up to four distinct addresses are tried. A QR relay field indicates that
+the TV supports relay connections. Only the relay configured in the app can
+receive traffic. Saved seats omit its URL. Production native builds require
+`wss://` for the optional relay. Leaving it unset keeps the room on the LAN.
+
 The phone's room client tries the TV's addresses in order, then the relay, keeps one link
 per TV, and files a seated link under the TV instance id so a new TV at the
 same address gets a fresh link. A seated link reconnects with backoff and
@@ -140,30 +157,27 @@ surface as the Local Network, "Can't reach the TV" and "Update Huddle" states.
 ## Platform and module lifecycle
 
 ```text
-Phone: restore → room code/scan → identity → room → setup → ready → countdown
-TV:    boot/restore → invitation → live setup with invitation → ready → countdown
-Both:  start → module-owned runtime → pause/recovery/finish → Back to lobby
+Phone: restore → room code/scan → identity → room → optional settings → countdown
+TV:    boot/restore → invitation → room with game strip → countdown
+Both:  start → module-owned runtime → pause/recovery/finish → room
 ```
 
-The registry exposes its sole module when exactly one game is installed.
-The host phone selects that module directly. The TV updates the game strip while retaining
-the invitation and seat positions. Protocol version 4 adds the host command
-`setJoinExpanded` and the connection view flag `joinExpanded`. Expansion
-is tied to the current host and cleared on restore, host absence, capacity
-or game start. A saved
-round with an uninstalled game returns to the room and keeps its seats.
+The host phone browses locally and submits the chosen game and settings in
+one `configureGame` command. The TV retains its invitation and seat positions.
+A guest may update their own suggestion while in the room. It clears on
+leaving or ending the game. The TV binds the enlarged code to the host and
+clears it on restore, host absence, capacity or game start. A saved round
+with an uninstalled game returns to the room and keeps its seats.
 
-The Host's Start begins the countdown and the host re-checks every start
-condition when it ends, and anything that breaks readiness returns the room
-to the ready check. Starting the game is the hard handoff: before it Huddle
-owns browsing, setup, Host management, roster, presence and readiness; after
-it the module owns the loop and supplies a private Phone projection per seat
-and a shared TV projection. The platform never branches on a game's rules;
-another game is a module and a registry entry.
+The TV validates presence, capacity and settings before starting the five-second
+countdown and again at expiry. Any seated phone can stop it. Joining, leaving,
+removing a seat or detecting a disconnection also cancels it. The group keeps
+the confirmed settings. Each module then owns its loop,
+private phone projection and shared TV projection.
 
 ## Authority and privacy
 
-- The TV's room host is authoritative for seats, the Host, readiness, time and
+- The TV's room host is authoritative for seats, the Host, countdown, time and
   game state. There is one clock, the TV's.
 - The host mints room codes and Session Tokens from a cryptographic source. A
   token proves exactly one seat; `guestId` is non-secret continuity metadata.
@@ -177,8 +191,11 @@ another game is a module and a registry entry.
 | TV stage | shared prompt, timer, participation, aggregate tally, reveal, recap, standings | raw player-to-choice mapping, private controls, hidden or future content |
 | Player Phone | that player's choices, lock state, own result once revealed, shared standings, feedback | other players' choices and timing, the answer key, pre-reveal correctness, future prompts |
 
-- LAN frames are plain `ws://`: tokens protect seats against mistakes, not a
-  hostile network. Relay traffic will use `wss://`.
+- Local frames use plain `ws://`. Use a trusted home network. Seat tokens
+  prevent accidental seat changes but cannot protect traffic from a hostile
+  network or authenticate a TV. The Android phone allows cleartext for this
+  transport. A relay connection uses TLS in production and terminates at the
+  relay operator.
 - Join previews show an arriving seat on the TV only. They are never a seat or
   a reservation, and never outnumber the free seats.
 
@@ -208,9 +225,10 @@ uses a QR matrix with a four-module quiet zone when the ticket is enlarged. TV s
 render no buttons, pressables, inputs or focus targets. Platform motion uses
 Reanimated in both apps and `@huddle/ui`: presses 100 ms, transitions 180 ms,
 entrances 240 ms with short travel; reduced motion drops scale
-and travel. DM Sans and Libre Baskerville load before the splash hides. TV layouts use a 1920×1080
-stage with a 5% overscan-safe frame; phone layouts use Safe Area insets and a
-scrollable single column. The visual reference is
+and travel. DM Sans, Shrikhand, Baloo 2 and Bricolage Grotesque load before the splash hides.
+TV layouts use a 1920×1080 stage with a 5% overscan-safe frame. Phone layouts
+use Safe Area insets and scrollable content. Trivia uses a two-column answer
+pad. The visual reference is
 [`design/playroom/README.md`](design/playroom/README.md); runtime artwork is
 pinned by file name, size, alpha and SHA-256 in
 `tools/architecture/assets.json`; `tools/validate-architecture.py` runs the
@@ -230,7 +248,7 @@ pnpm relay:check
 
 The project keeps end-to-end tests only: the Maestro flows in `e2e/` run
 against the headless TV with `pnpm dev:local` (see `AGENTS.md`). The bundle
-check proves a phone export carries no Trivia pack. Still open: physical
+check scans a phone export for both games’ prompts. Still open: physical
 devices (QR scan, Local Network prompt, Wi-Fi that blocks devices, a real
 Apple TV), the relay transport and its load check, and the web TV smoke test.
 

@@ -73,7 +73,7 @@ export function joiningCommands(core: RoomCore): Pick<CommandTable, 'joinAvailab
       };
       seats.push(seat);
       if (core.needsHost()) core.room.hostPlayerId = seat.playerId;
-      core.reconcileCountdown();
+      core.stopCountdown();
       core.bind(connection, seat.playerId);
       return {
         playerId: seat.playerId,
@@ -100,8 +100,7 @@ export function joiningCommands(core: RoomCore): Pick<CommandTable, 'joinAvailab
       core.room.seats = core.room.seats.filter((candidate) => candidate.playerId !== seat.playerId);
       core.unseatConnections(seat.playerId, undefined);
       if (core.room.seats.length > 0) {
-        core.dropReady(seat.playerId);
-        core.reconcileCountdown();
+        core.stopCountdown();
         core.resumeWhenEveryoneReturns();
         return null;
       }
@@ -110,7 +109,6 @@ export function joiningCommands(core: RoomCore): Pick<CommandTable, 'joinAvailab
       core.room.hostPlayerId = undefined;
       core.room.game = undefined;
       core.room.setup = undefined;
-      core.room.browsingGameIndex = undefined;
       return null;
     },
   };

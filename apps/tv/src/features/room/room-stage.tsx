@@ -1,5 +1,4 @@
-import type { TvGameSetupProjection } from '../game-flow/native';
-import { type LanJoin, ROOM_PLAYER_CAP, roomJoinLink } from '@huddle/domain';
+import { type LanJoin, type RoomGameSetup, ROOM_PLAYER_CAP, roomJoinLink } from '@huddle/domain';
 
 import type { RosterSeat, SeatArrival } from '../../models';
 import { RoomInvitationScreen } from './room-invitation-screen';
@@ -14,7 +13,7 @@ export function RoomStage({
 }: {
   readonly lan?: LanJoin;
   readonly expanded?: boolean;
-  readonly setup?: TvGameSetupProjection | null;
+  readonly setup?: RoomGameSetup | null;
   readonly roomCode: string;
   readonly roster: readonly RosterSeat[];
   readonly arrivals?: readonly SeatArrival[];
@@ -25,7 +24,6 @@ export function RoomStage({
     avatarId: seat.avatar,
     host: seat.host,
     away: seat.away,
-    ready: setup?.readyPlayerIds.includes(seat.playerId),
   }));
 
   return (

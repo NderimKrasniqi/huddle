@@ -16,8 +16,7 @@ export function hostingCommands(core: RoomCore): Pick<CommandTable, 'transferHos
       const target = core.targetSeat(actor, playerId);
       core.room.seats = core.room.seats.filter((seat) => seat.playerId !== target.playerId);
       core.unseatConnections(target.playerId, 'removed');
-      core.dropReady(target.playerId);
-      core.reconcileCountdown();
+      core.stopCountdown();
       core.resumeWhenEveryoneReturns();
       return null;
     },

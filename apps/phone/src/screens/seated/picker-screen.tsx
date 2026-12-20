@@ -1,189 +1,70 @@
 import type { AvatarId, GameModule } from '@huddle/domain';
 import { playroomColors, playroomPhone } from '@huddle/design-tokens';
-import { GAME_REGISTRY, carouselWindow } from '@huddle/game-registry';
-import { PlayroomAvatar, PlayroomButton, PlayroomHeading, PlayroomPressable, PlayroomText, PlayroomGameCover } from '@huddle/ui/native';
-import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { GAME_REGISTRY } from '@huddle/game-registry';
+import { PlayroomButton, PlayroomGameCover, PlayroomPressable, PlayroomText } from '@huddle/ui/native';
+import { StyleSheet, View } from 'react-native';
 
-import { pickerControlState } from '../seated-phone-model';
-import type { BusyAction } from '../use-room-action';
 import type { RosterSeat } from '../../features/room';
-import { PhoneCard, PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
-import { RoomFaces } from './room-faces';
+import type { BusyAction } from '../use-room-action';
+import { PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
 
-type PickerScreenProps = {
-  readonly browsingAt: number;
-  readonly youAreHost: boolean;
-  readonly hostNickname?: string;
-  readonly hostAvatar?: AvatarId;
-  readonly you?: { readonly nickname: string; readonly avatarId: AvatarId };
-  readonly roster?: readonly RosterSeat[];
-  readonly busy: BusyAction;
-  readonly failure?: string;
-  readonly onBrowse: (index: number) => void;
-  readonly onChoose: (module: GameModule) => void;
-  readonly onBackToRoom: () => void;
-  readonly onLeave: () => void;
+type PickerProps = {
+  you: { nickname: string; avatarId: AvatarId };
+  host: boolean;
+  hostName?: string;
+  roster: readonly RosterSeat[];
+  busy: BusyAction;
+  failure?: string;
+  selected?: string;
+  onClose: () => void;
+  onPlayers: () => void;
+  onChoose: (game: GameModule) => void;
+  onSuggest: (gameId: string | null) => void;
 };
 
-export function PickerScreen({
-  browsingAt,
-  youAreHost,
-  hostNickname,
-  hostAvatar,
-  you,
-  roster = [],
-  busy,
-  failure,
-  onBrowse,
-  onChoose,
-  onBackToRoom,
-  onLeave,
-}: PickerScreenProps) {
-  const window = carouselWindow(browsingAt);
-  const index = window?.index ?? 0;
-  const focused = window?.focused;
-  const controls = pickerControlState({ youAreHost, busy: busy !== null });
-  if (focused === undefined) return null;
-
+export function PickerScreen({ you, host, hostName, roster, busy, failure, selected, onClose, onPlayers, onChoose, onSuggest }: PickerProps) {
   return (
-    <PhoneFrame
-      avatarId={you?.avatarId}
-      testID="phone-game-picker"
-      footer={youAreHost ? <PlayroomButton label={`Set up ${focused.metadata.title}`}
-        onPress={() => onChoose(focused)} busy={busy === 'select'} disabled={!controls.selectEnabled}
-        accessibilityLabel={`Set up ${focused.metadata.title}`}
-        testID="picker-select" /> : <PlayroomButton label="Leave room" variant="link" onPress={onLeave} accessibilityLabel="Leave room" testID="picker-leave" />}
-    >
-      <PhoneTopBar
-        back={youAreHost ? { label: 'Room', onPress: onBackToRoom, testID: 'picker-back-top' } : undefined}
-        you={you}
-      />
-      <PlayroomHeading type={playroomPhone.type.heading}>{youAreHost ? 'Choose a game' : 'Game night'}</PlayroomHeading>
-      {!youAreHost ? (
-        <PhoneCard style={styles.hostCard}>
-          {hostAvatar ? <PlayroomAvatar avatarId={hostAvatar} size={52} host /> : null}
-          <View style={styles.flex}>
-            <PlayroomText style={playroomPhone.type.title}>{`${hostNickname ?? 'The host'} is choosing`}</PlayroomText>
-            <PlayroomText color="muted" style={playroomPhone.type.body}>The TV follows along</PlayroomText>
-          </View>
-        </PhoneCard>
-      ) : null}
-      {youAreHost ? (
-        <GameShelf index={index} busy={busy !== null} onBrowse={onBrowse} />
-      ) : (
-        <PlayroomPressable
-          onPress={() => onBrowse(index)}
-          disabled={controls.cardAction === null}
-          accessibilityRole={youAreHost ? 'button' : 'image'}
-          accessibilityLabel={focused.metadata.title}
-          testID={`phone-game-card-${focused.metadata.id}`}
-        >
-          <PhoneCard style={styles.featured}>
-            <PlayroomGameCover gameId={focused.metadata.id} height={youAreHost ? 180 : 140} style={styles.cover} />
-            <PlayroomText style={playroomPhone.type.hero}>
-              {focused.metadata.title}
-            </PlayroomText>
-            <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
-              {focused.metadata.tagline ?? focused.metadata.category}
-            </PlayroomText>
-          </PhoneCard>
-        </PlayroomPressable>
-      )}
-      {failure ? <PhoneNotice testID="picker-error">{failure}</PhoneNotice> : null}
-      {youAreHost ? null : <RoomFaces roster={roster} />}
+    <PhoneFrame testID="phone-game-picker" footer={
+      <PlayroomButton prominent variant="raised" label={host ? 'Back to room' : 'Done'} onPress={onClose} testID="picker-back" />
+    }>
+      <PhoneTopBar you={you} onPlayers={onPlayers} />
+      <PlayroomText style={playroomPhone.type.hero}>{host ? 'Choose a game' : 'Your pick'}</PlayroomText>
+      <PlayroomText color="muted" style={styles.note}>
+        {host ? 'Hearts show guest picks.' : 'Tap one game. ' + (hostName ?? 'The host') + ' decides.'}
+      </PlayroomText>
+      <View testID="phone-game-shelf">
+        {GAME_REGISTRY.map(game => {
+          const { id, title, playerRange } = game.metadata;
+          const votes = roster.filter(p => !p.host && p.suggestion === id).length;
+          const picked = selected === id;
+          const allowed = roster.length <= playerRange.max;
+          const range = playerRange.min + '–' + playerRange.max + ' players';
+          return (
+            <PlayroomPressable key={id} accessibilityRole="button" accessibilityState={{ selected: picked }}
+              accessibilityLabel={title + ', ' + range + ', ' + votes + (votes === 1 ? ' pick' : ' picks')}
+              onPress={() => host ? onChoose(game) : onSuggest(picked ? null : id)} disabled={!allowed || busy !== null}
+              style={styles.game} testID={'picker-' + id}>
+              <PlayroomGameCover gameId={id} height={76} style={styles.icon} />
+              <View style={styles.name}>
+                <PlayroomText style={playroomPhone.type.title} numberOfLines={1} adjustsFontSizeToFit>{title}</PlayroomText>
+                <PlayroomText color={allowed ? 'muted' : 'gold'} style={playroomPhone.type.label}>{range}</PlayroomText>
+              </View>
+              <PlayroomText color="danger" style={styles.heart}>{(host ? votes : picked) ? '♥' : '♡'}</PlayroomText>
+              <PlayroomText style={playroomPhone.type.title}>{votes}</PlayroomText>
+              {host ? <PlayroomText color="muted" style={playroomPhone.type.heading}>›</PlayroomText> : null}
+            </PlayroomPressable>
+          );
+        })}
+      </View>
+      {failure ? <PhoneNotice>{failure}</PhoneNotice> : null}
     </PhoneFrame>
   );
 }
 
-const SHELF_CARD = 300;
-const SHELF_GAP = 14;
-
-function GameShelf({ index, busy, onBrowse }: { readonly index: number; readonly busy: boolean; readonly onBrowse: (index: number) => void }) {
-  const { width } = useWindowDimensions();
-  const inset = Math.max((width - SHELF_CARD) / 2, 0);
-  const ref = useRef<ScrollView>(null);
-  const moving = useRef(false);
-  const settle = (to: number) => ref.current?.scrollTo({ x: to * (SHELF_CARD + SHELF_GAP), animated: true });
-  useEffect(() => {
-    if (!moving.current) settle(index);
-  }, [index]);
-  return (
-    <>
-    <ScrollView
-      ref={ref}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      snapToInterval={SHELF_CARD + SHELF_GAP}
-      decelerationRate="fast"
-      contentContainerStyle={{ paddingHorizontal: inset, gap: SHELF_GAP }}
-      style={styles.shelf}
-      onScrollBeginDrag={() => {
-        moving.current = true;
-      }}
-      onMomentumScrollEnd={(event) => {
-        moving.current = false;
-        const next = Math.min(Math.max(Math.round(event.nativeEvent.contentOffset.x / (SHELF_CARD + SHELF_GAP)), 0), GAME_REGISTRY.length - 1);
-        if (busy) settle(index);
-        else if (next !== index) onBrowse(next);
-      }}
-      testID="phone-game-shelf"
-    >
-      {GAME_REGISTRY.map((module, position) => {
-        const focused = position === index;
-        return (
-          <PlayroomPressable
-            key={module.metadata.id}
-            onPress={() => (position === index ? undefined : onBrowse(position))}
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel={`${module.metadata.title}${focused ? ', selected' : ''}`}
-            accessibilityState={{ selected: focused }}
-            testID={`phone-game-card-${module.metadata.id}`}
-          >
-            <PhoneCard style={[styles.shelfCard, focused ? styles.featured : null]}>
-              <PlayroomGameCover gameId={module.metadata.id} height={200} style={styles.cover} />
-              <PlayroomText style={playroomPhone.type.title}>{module.metadata.title}</PlayroomText>
-              <PlayroomText color="muted" numberOfLines={2} style={[playroomPhone.type.caption, styles.center]}>
-                {module.metadata.tagline ?? module.metadata.category}
-              </PlayroomText>
-            </PhoneCard>
-          </PlayroomPressable>
-        );
-      })}
-    </ScrollView>
-    <View style={styles.dots} accessibilityElementsHidden>
-      {GAME_REGISTRY.map((module, position) => (
-        <View key={module.metadata.id} style={[styles.dot, position === index ? styles.dotOn : null]} />
-      ))}
-    </View>
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
-  shelf: { marginHorizontal: -20, flexGrow: 0 },
-  shelfCard: { width: SHELF_CARD, alignItems: 'center', gap: 6, minHeight: 320 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 4 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: playroomColors.border },
-  dotOn: { width: 22, backgroundColor: playroomColors.ink },
-  cover: { width: '100%' },
-  flex: {
-    flex: 1,
-  },
-  center: {
-    textAlign: 'center',
-  },
-  hostCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  featured: {
-    backgroundColor: playroomColors.raised,
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: 12,
-    paddingBottom: 18,
-  },
+  game: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 104, borderBottomWidth: 1, borderColor: playroomColors.border },
+  icon: { width: '20%' },
+  note: { ...playroomPhone.type.body, fontSize: 20, lineHeight: 27 },
+  name: { flex: 1, gap: 3 },
+  heart: { fontSize: 26 },
 });

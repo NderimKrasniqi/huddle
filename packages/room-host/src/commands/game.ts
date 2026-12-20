@@ -6,9 +6,13 @@ export function gameCommands(core: RoomCore): Pick<CommandTable, 'endGame' | 'co
       core.requireHost(connection, 'hostCommand');
       core.stopGameClock();
       core.cancelCountdownTimer();
+      const previous = core.room.game;
       core.room.game = undefined;
-      core.room.setup = undefined;
-      core.room.browsingGameIndex = undefined;
+      for (const seat of core.room.seats) delete seat.suggestion;
+      core.room.setup = previous?.settings ? {
+        gameId: previous.gameId, settings: previous.settings, mode: previous.mode ?? 'standard',
+        stage: 'configuring',
+      } : undefined;
       return null;
     },
 

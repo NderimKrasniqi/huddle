@@ -1,59 +1,82 @@
 import { GameText, themedGameText } from '@huddle/ui/game-kit';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { TRIVIA_ART } from './art';
 
 export const ink = {
-  felt: '#053C33',
-  deep: '#032D28',
-  gold: '#F4CD7D',
-  cream: '#FFF5DC',
-  pale: '#C6DFCF',
-  red: '#FFB6A1',
-  mint: '#B3F5B4',
+  deep: '#003731',
+  stage: '#002120',
+  gold: '#FFDA79',
+  brass: '#CFA455',
+  light: '#FFDF87',
+  cream: '#FFF6D8',
+  pale: '#FCEDC3',
+  red: '#FFB390',
+  mint: '#97F4C8',
+  green: '#006757',
+  coral: '#BA412F',
+  purple: '#5144AB',
+  blue: '#15629D',
+  cabinet: '#002E28',
+  winner: '#095746',
+  rose: '#FF92AB',
+  aqua: '#5DE7CA',
+  lilac: '#AE9BFF',
 } as const;
 
 export const fonts = {
-  serif: 'LibreBaskerville_400Regular',
-  italic: 'LibreBaskerville_700Bold_Italic',
+  show: 'Shrikhand_400Regular',
+  display: 'BricolageGrotesque_800ExtraBold',
   label: 'DMSans_700Bold',
+  bold: 'DMSans_800ExtraBold',
+  black: 'DMSans_900Black',
 };
 
-export const TableText = themedGameText(fonts, { weight: 'serif', color: ink.cream, leading: 1.4 });
+export const TableText = themedGameText(fonts, { weight: 'label', color: ink.cream, leading: 1.16 });
 
-export function Wordmark({ tv = false }: { readonly tv?: boolean }) {
+type IconName = 'bulb' | 'lock' | 'clock' | 'pause' | 'play' | 'eye' | 'eyes' | 'wing' | 'crown';
+
+export function Icon({ name, size, color }: { name: IconName; size: number; color?: string }) {
   return (
-    <View style={styles.center}>
-      <GameText style={{ color: ink.gold, fontFamily: fonts.italic, fontSize: tv ? 86 : 38, paddingHorizontal: 10 }}>
-        Trivia
-      </GameText>
-      <Image source={TRIVIA_ART.rule} style={{ width: tv ? 440 : 174, height: tv ? 28 : 12 }} resizeMode="contain" accessible={false} />
+    <Image source={TRIVIA_ART[name]} resizeMode="contain" accessible={false} fadeDuration={0}
+      style={{ width: size, height: size, tintColor: color }} />
+  );
+}
+
+export function Wordmark({ size }: { size: number }) {
+  return (
+    <View style={styles.logo}>
+      <Icon name="wing" size={size * 0.6} color={ink.gold} />
+      <GameText maxFontSizeMultiplier={1} style={{
+        color: ink.gold, fontFamily: fonts.show, fontSize: size, letterSpacing: -size * 0.035,
+        textShadowColor: ink.brass, textShadowOffset: { width: 0, height: size * 0.047 }, textShadowRadius: 1,
+        paddingHorizontal: size * 0.055, includeFontPadding: false,
+      }}>Trivia</GameText>
+      <View style={styles.mirror}><Icon name="wing" size={size * 0.6} color={ink.gold} /></View>
     </View>
   );
 }
 
-export function Entrance({ children, reduced }: { readonly children: ReactNode; readonly reduced?: boolean }) {
-  const [value] = useState(() => new Animated.Value(reduced === false ? 0 : 1));
-  useEffect(() => {
-    if (reduced !== false) {
-      value.setValue(1);
-      return;
-    }
-    const animation = Animated.timing(value, {
-      toValue: 1, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [value, reduced]);
+export function Clock({ seconds, tv = false }: { seconds: number; tv?: boolean }) {
+  const urgent = seconds <= 5;
   return (
-    <Animated.View style={{ opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
-      {children}
-    </Animated.View>
+    <View style={[styles.clock, { gap: tv ? 16 : 6 }]}>
+      <Icon name="clock" size={tv ? 68 : 28} color={urgent ? ink.red : ink.gold} />
+      <GameText style={[styles.time, { color: urgent ? ink.red : ink.cream, fontSize: tv ? 75 : 34 }]}
+        maxFontSizeMultiplier={1.12} testID={tv ? 'trivia-tv-clock' : 'trivia-phone-clock'}
+        accessibilityLabel={seconds + ' seconds remaining'}>
+        {Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')}
+      </GameText>
+    </View>
   );
 }
 
-export function clock(seconds: number) {
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+export function letter(index: number) {
+  return String.fromCharCode(65 + index);
 }
 
-const styles = StyleSheet.create({ center: { alignItems: 'center' } });
+const styles = StyleSheet.create({
+  logo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-5deg' }] },
+  mirror: { transform: [{ scaleX: -1 }] },
+  clock: { flexDirection: 'row', alignItems: 'center' },
+  time: { fontFamily: fonts.bold, fontVariant: ['tabular-nums'], letterSpacing: -1 },
+});

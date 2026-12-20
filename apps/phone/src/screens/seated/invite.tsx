@@ -4,14 +4,14 @@ import { PLAYROOM_ARTWORK, PlayroomButton, PlayroomPressable, PlayroomText } fro
 import { create } from 'qrcode';
 import { useMemo } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
+import { PhoneFrame, PhoneNotice, PhoneTopBar, type PhoneTopBarProps } from './phone-frame';
 
 export function InviteAction({ onPress }: { readonly onPress?: () => void }) {
   if (!onPress) return null;
   return (
     <PlayroomPressable onPress={onPress} accessibilityRole="button" testID="expand-tv-code" style={styles.action}>
       <Image source={PLAYROOM_ARTWORK.props.scan} style={styles.icon} resizeMode="contain" accessible={false} />
-      <PlayroomText color="accent" style={playroomPhone.type.label}>Enlarge QR on TV</PlayroomText>
+      <PlayroomText color="accent" style={styles.enlarge} numberOfLines={1} adjustsFontSizeToFit>Enlarge QR on TV</PlayroomText>
     </PlayroomPressable>
   );
 }
@@ -41,7 +41,8 @@ function JoinMatrix({ link }: { readonly link: string }) {
   return <View style={{ width: side, height: side }} accessible={false}>{runs}</View>;
 }
 
-export function InviteScreen({ code, address, count, onClose, failure }: {
+export function InviteScreen({ code, address, count, onClose, failure, you }: {
+  readonly you: NonNullable<PhoneTopBarProps['you']>;
   readonly code: string;
   readonly address?: LanJoin;
   readonly count: number;
@@ -50,16 +51,15 @@ export function InviteScreen({ code, address, count, onClose, failure }: {
 }) {
   const left = ROOM_PLAYER_CAP - count;
   return (
-    <PhoneFrame testID="host-invite" footer={<PlayroomButton label="Show players" onPress={onClose} testID="show-players" />}>
-      <PhoneTopBar />
+    <PhoneFrame testID="host-invite" footer={<PlayroomButton prominent label="Show players" onPress={onClose} testID="show-players" />}>
+      <PhoneTopBar you={you} />
       <View style={styles.content}>
-        <View style={styles.ticket}>
-          <PlayroomText color="black" style={playroomPhone.type.heading}>Scan to join</PlayroomText>
-          <JoinMatrix link={roomJoinLink(code, address)} />
-          <PlayroomText color="black" style={playroomPhone.type.body}>or enter code</PlayroomText>
-          <PlayroomText color="black" style={playroomPhone.type.display}>{code}</PlayroomText>
-        </View>
-        <PlayroomText style={playroomPhone.type.title}>{left === 1 ? '1 spot left' : left + ' spots left'}</PlayroomText>
+        <PlayroomText style={playroomPhone.type.heading}>Scan to join</PlayroomText>
+        <View style={styles.ticket}><JoinMatrix link={roomJoinLink(code, address)} /></View>
+        <PlayroomText color="accent" style={playroomPhone.type.display}>{code}</PlayroomText>
+        <PlayroomText color="muted" style={styles.spots}>
+          {(left === 1 ? '1 spot left' : left + ' spots left') + ' · Code enlarged on TV'}
+        </PlayroomText>
         {failure ? <PhoneNotice>{failure}</PhoneNotice> : null}
       </View>
     </PhoneFrame>
@@ -67,10 +67,12 @@ export function InviteScreen({ code, address, count, onClose, failure }: {
 }
 
 const styles = StyleSheet.create({
+  enlarge: { ...playroomPhone.type.title, fontSize: 23, flexShrink: 1 },
   action: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', minHeight: 64, gap: 12,
     borderTopWidth: 1, borderBottomWidth: 1, borderColor: playroomColors.border },
   icon: { width: 25, height: 25, tintColor: playroomColors.accent },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
-  ticket: { backgroundColor: playroomColors.white, width: '100%', borderRadius: 24, paddingVertical: 22, alignItems: 'center' },
+  ticket: { backgroundColor: playroomColors.white, borderRadius: 22, padding: 5, alignItems: 'center' },
+  spots: { ...playroomPhone.type.label, textAlign: 'center' },
   run: { position: 'absolute', backgroundColor: playroomColors.black },
 });

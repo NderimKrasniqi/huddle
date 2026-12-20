@@ -1,6 +1,7 @@
 import type { GameRegistry } from '@huddle/contracts';
+import { soffpanelenGameModule } from '@huddle/game-soffpanelen';
 import { triviaGameModule } from '@huddle/game-trivia';
 
-export const GAME_REGISTRY: GameRegistry = [triviaGameModule];
+export const GAME_REGISTRY: GameRegistry = [triviaGameModule, soffpanelenGameModule];
 
-export const singleGame = GAME_REGISTRY.length === 1 ? GAME_REGISTRY[0] : undefined;
+export const defaultGame = GAME_REGISTRY[0]!;

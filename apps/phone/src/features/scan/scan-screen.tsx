@@ -68,7 +68,8 @@ export function ScanScreen() {
   }
 
   function goBack() {
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }
 
   const cameraSurface = cameraState === 'ready';

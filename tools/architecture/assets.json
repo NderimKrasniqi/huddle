@@ -218,43 +218,352 @@
           ],
           "alpha": true,
           "sha256": "67afad2e71fe1bcdba553ac04f82adec9fd9a4883e873b69b8a92eb024915968"
+        },
+        "games/soffpanelen.png": {
+          "size": [
+            720,
+            720
+          ],
+          "alpha": true,
+          "sha256": "ea05a6279fe70ed87b49825179d0882a60a1fcd4c91f9f2e9ca57a72507b6ce8"
         }
       }
     },
     "games/trivia/assets": {
       "label": "Trivia runtime",
       "files": {
-        "controller.png": {
+        "brass.png": {
           "size": [
-            1040,
-            2028
+            400,
+            112
           ],
           "alpha": true,
-          "sha256": "7d8d7931d86c3dba07620deca591e26339750fcc491b5dd2be4fed1d839c3984"
+          "sha256": "41958f24158569c10a3233be26b9e1fc7e1f83cdadf4d3da909489a32103cafe"
         },
-        "laurel.png": {
+        "bulb.png": {
           "size": [
-            704,
-            496
+            160,
+            160
           ],
           "alpha": true,
-          "sha256": "3a6bb58e68e74f4811813697d00f63b28c22cc7d8644fac7616371067377600b"
+          "sha256": "a23eaa7c82a6670320e51119b5f4ba29036d643097c91c8f31ade6683a4cd66e"
         },
-        "rule.png": {
+        "clock.png": {
           "size": [
-            880,
-            56
+            160,
+            160
           ],
           "alpha": true,
-          "sha256": "29950c2a7f8fe6c37afca8436157d4d647035afed43188609620baa270f59e84"
+          "sha256": "85d95ca2c54d6a155af0a136d31e04f2a26117d85927c3e5cf9c0f21fedd99ae"
         },
-        "table.png": {
+        "controller.jpg": {
           "size": [
-            1920,
-            1081
+            1000,
+            2160
+          ],
+          "alpha": false,
+          "sha256": "5d55b8f0309053107749b855a3fdc3d907bfc243538bccdcfc09f75aa524ceb4"
+        },
+        "crown.png": {
+          "size": [
+            160,
+            123
           ],
           "alpha": true,
-          "sha256": "1893a5a3f4ea38d05632a1ad0f02ac536a57c0fc96e162b597b7cc480710867c"
+          "sha256": "51376cb8fcaa211ad6d65b0cd8d7788ac9d7067ff43e0dbb0382c620c0d42a9d"
+        },
+        "eye.png": {
+          "size": [
+            160,
+            160
+          ],
+          "alpha": true,
+          "sha256": "3e8ef30afd1d467901633507375bb3dc8c2fc29d4cb19b6f13afaf846c198167"
+        },
+        "eyes.png": {
+          "size": [
+            160,
+            138
+          ],
+          "alpha": true,
+          "sha256": "1a9dee0c154aef69985154b03564c0f37c3666777e2dfd710a06ac2d3d184392"
+        },
+        "floor.png": {
+          "size": [
+            2400,
+            432
+          ],
+          "alpha": true,
+          "sha256": "8d037024e212e22bc1c281b99660fa1accea9df7568ea745c3c8b7e7a844b3a3"
+        },
+        "key.png": {
+          "size": [
+            500,
+            500
+          ],
+          "alpha": true,
+          "sha256": "b22ea87db678828b49b8b6c2a4e8bbd34e7ae3e6c844040ff390ff5192ed7e01"
+        },
+        "lock.png": {
+          "size": [
+            320,
+            320
+          ],
+          "alpha": true,
+          "sha256": "6c4c13759b5e558f2066b569e0cbe90a968f15e4dce00164b874f51d8ba04e8c"
+        },
+        "pause.png": {
+          "size": [
+            160,
+            160
+          ],
+          "alpha": true,
+          "sha256": "4bfee4e7becfcf67744040ca9e8346eaf661ee0889bbaf69938e29442b42ddbd"
+        },
+        "play.png": {
+          "size": [
+            160,
+            160
+          ],
+          "alpha": true,
+          "sha256": "79b99d1acc99c75a079e7a64038cd62fa863072911887b79ed6decf09fdb94a7"
+        },
+        "stage.jpg": {
+          "size": [
+            2560,
+            1440
+          ],
+          "alpha": false,
+          "sha256": "bb09c6eed21288f89c6b17d82ba97f98aec33701198904e9cab8f79fdd22fd66"
+        },
+        "wing.png": {
+          "size": [
+            160,
+            160
+          ],
+          "alpha": true,
+          "sha256": "2b0fe658e3958b25df3cdbda01931d65cdd7bc8639c0e46b2319b4706d1f03c2"
+        }
+      }
+    },
+    "games/soffpanelen/assets": {
+      "label": "Soffpanelen runtime",
+      "files": {
+        "again.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "f641c051dec3713a521383e2941b19b49c1060902b3fc2630e5f1e24e5389cde"
+        },
+        "back.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "9393ab8db2bcb2665379b944ba6d9c47f257e6770422cb5e02ff2fd70fd2d9d1"
+        },
+        "books.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "504cabea852648cd782464c1eb5486eb5e8fe17f0e916894869bd7c90d0fd9c6"
+        },
+        "broom.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "e16077ef322cad54dbe1ce169026a5b11e93bbacd61f0670ce8dcc4adbdb9b77"
+        },
+        "cat.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "3115e4bfade6986f57cb7ae814323eff6964e26742e5bb83bcc28a84cad78326"
+        },
+        "chart.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "89cfab809fe17d24fb9cb5658273c97cfcda823583a9cd35eff923d12de4d82d"
+        },
+        "check.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "e64cd48a4c497a1be2b943c8510f7884851939418056eb2dd0a752b766f334ca"
+        },
+        "clock.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "bf6624d8a1caf0246d09d379d040014e259f3bb6c5cf1ed68ca66820552c1aea"
+        },
+        "coffee.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "d7fb64f7c8293ce8ae93751558a62fe0d44918831ae2061f896cdc0dc7f3bc22"
+        },
+        "coins.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "4548c7ed7d8312d59bf13d2a97425e405fdf094f86eab1c1e8495016ec852dcd"
+        },
+        "crown.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "d0fd33b6d79276b94a396024c4eb2bd58cb98407bad1768ef5ccb0be677c22f6"
+        },
+        "duck.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "1247d636baf1a21326d783555cbfc7643dfe44bcd592ccb48fdaf2e9bb625500"
+        },
+        "game.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "58e7ce93c7efe8c15726081033436103d6bbc839d65f6d835bff40f4b0e6eb6b"
+        },
+        "glass.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "71497e40313a666e99a0491ccf463889482dba7323555f46b6424730cfe7f552"
+        },
+        "mic.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "dc713108fbd44e324962c504f96cda46331a6b651c295f414b58eeedab1269a5"
+        },
+        "moon.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "aeec02ea93b33964c05687945c0794da71e36d5eecf3f81801f109958b14aa3f"
+        },
+        "next.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "f6573d6853db709f2e628ca48a7ba85a79575ffd07781e2989eaf2c2405b238e"
+        },
+        "padlock.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "baf87a45e6e8c66c96c0772bfe1f5e1da41e8f3c93fbfa57668f4c0285c6dc60"
+        },
+        "phone.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "59fc63de4b7d29b1d2728e314bb8b1168c734b90f8d8b0fb5fabf389cca2dd96"
+        },
+        "pizza.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "b9d37e132d5a36c0969b97819e70305a4bb103557f158c965addd1fbce33fc75"
+        },
+        "plate.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "6ce0014ce035e3d7c550bb5e7be4cb9328b0061829edd5c92b6b225c3d3e91ba"
+        },
+        "popcorn.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "0d2c1166b34f2b4321ba64df074d0133016af5aaf12b78038cdd98e784620ced"
+        },
+        "rays.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "b5b3c2261268efe1a078bf19a130b78efd16cab59bc191e175e77cd50970ca5e"
+        },
+        "remote.png": {
+          "size": [
+            252,
+            238
+          ],
+          "alpha": true,
+          "sha256": "9cf36c6736f31701ea7d8630ac25ed5fa51fbf98ebedc99661b3f3558e57f562"
+        },
+        "star.png": {
+          "size": [
+            180,
+            180
+          ],
+          "alpha": true,
+          "sha256": "c5e59eea406d221a2feab50dcd8d2d0aff1309218157cdb3167c8adb8f6160b0"
+        },
+        "studio.jpg": {
+          "size": [
+            1536,
+            864
+          ],
+          "alpha": false,
+          "sha256": "8d31340b0069d1ef8659018a08a66a016fb47f9c03a158bd9bcf365c532ecaf7"
+        },
+        "watch.png": {
+          "size": [
+            400,
+            400
+          ],
+          "alpha": true,
+          "sha256": "6722af1ea3841bed557fe95dafdc2fb574789ed3f7ca36028ba6cc0eca704063"
         }
       }
     }

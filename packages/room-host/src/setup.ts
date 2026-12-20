@@ -1,25 +1,19 @@
-import type { GameSettings, GameSetupMode } from '@huddle/domain';
+import type { GameSettings, GameSetupMode, RoomGameSetup } from '@huddle/domain';
 import { settingsFrom, settingsRefusalForMode } from '@huddle/domain';
 import { gameLogicById } from '@huddle/game-registry/logic';
 
 import { Refusal } from './refusal';
-import type { Setup } from './state';
 
-export function withoutCountdown(setup: Setup): Setup {
-  const { countdownEndsAt: _endsAt, ...rest } = setup;
-  return { ...rest, stage: setup.stage === 'countdown' ? 'ready' : setup.stage };
+export function withoutCountdown({ gameId, settings, mode }: RoomGameSetup): RoomGameSetup {
+  return { gameId, settings, mode, stage: 'configuring' };
 }
 
-export function setupForGame(gameId: string, mode: GameSetupMode | undefined, chosen: GameSettings | undefined) {
+export function setupForGame(gameId: string, mode: GameSetupMode, chosen?: GameSettings) {
   const game = gameLogicById(gameId);
   if (game === undefined) throw new Refusal({ kind: 'gameNotInstalled', gameId });
-  const resolvedMode = mode ?? 'standard';
-  const preset =
-    resolvedMode === 'custom'
-      ? undefined
-      : game.settingsPresentation?.presets?.find((candidate) => candidate.mode === resolvedMode)?.settings;
-  const settings = chosen ?? preset ?? settingsFrom(game.settingsSchema, undefined);
-  const refusal = settingsRefusalForMode(game.settingsSchema, game.settingsPresentation, settings, resolvedMode);
+  const preset = game.settingsPresentation?.presets?.find(candidate => candidate.mode === mode);
+  const requested = chosen ?? preset?.settings;
+  const refusal = settingsRefusalForMode(game.settingsSchema, game.settingsPresentation, requested, mode);
   if (refusal !== null) throw new Refusal(refusal);
-  return { game, settings, mode: resolvedMode };
+  return { game, settings: settingsFrom(game.settingsSchema, requested), mode };
 }

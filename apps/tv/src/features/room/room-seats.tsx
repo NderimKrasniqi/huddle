@@ -15,7 +15,6 @@ export type RoomInvitationPlayer = {
   readonly avatarId: AvatarId;
   readonly host?: boolean;
   readonly away?: boolean;
-  readonly ready?: boolean;
 };
 
 export function Seat({ player, arriving }: {
@@ -34,7 +33,7 @@ export function Seat({ player, arriving }: {
     <View style={[styles.seat, arriving && styles.preview]}>
       <Animated.View entering={JOIN} style={styles.portrait}>
         <View>
-          <PlayroomAvatar avatarId={player.avatarId} size={194} away={player.away} ready={!player.away && player.ready} />
+          <PlayroomAvatar avatarId={player.avatarId} size={194} away={player.away} />
           {player.away || arriving ? (
             <PlayroomText maxFontSizeMultiplier={1.1} style={styles.tag}>{arriving ? 'Joining' : 'Away'}</PlayroomText>
           ) : null}

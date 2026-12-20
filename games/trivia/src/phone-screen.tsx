@@ -1,216 +1,188 @@
-import { GameText, useCountdownSeconds, useOncePerKey, useSystemReducedMotion } from '@huddle/ui/game-kit';
-import type { PhoneGameScreenProps, PhoneSafeAreaInsets } from '@huddle/domain';
-import { Image, StyleSheet, View } from 'react-native';
-import { TRIVIA_ART } from './art';
-import { answerScreen } from './answering';
-import { clock, Entrance, fonts, ink, TableText } from './table';
+import type { GamePlayer, PhoneGameScreenProps } from '@huddle/domain';
+import { AvatarPortrait, GameText, useCountdownSeconds, useOncePerKey } from '@huddle/ui/game-kit';
+import { StyleSheet, View } from 'react-native';
+import { finishLabel, personalResult } from './answering';
+import { Entrance } from './motion';
 import { PressScale, Surface } from './phone-frame';
-import { QUESTION_SECONDS, REVEAL_SECONDS } from './state';
+import { Keypad, Letter } from './phone-keypad';
+import { beatOf, QUESTION_SECONDS, REVEAL_SECONDS } from './state';
+import { Clock, fonts, Icon, ink, TableText, Wordmark } from './table';
 import type { TriviaEvent, TriviaState } from './types';
 
-export function TriviaPhoneScreen({
-  state,
-  player,
-  sendEvent,
-  safeAreaInsets,
-  hostChromeInsetTop,
-  hostChromeInsetBottom,
-  clockRemainingMs,
-  isHost = false,
-  feedback,
-  hostNickname,
-  onReturnToRoom,
-  onLeaveRoom,
-}: PhoneGameScreenProps<TriviaState, TriviaEvent>) {
-  const reduceMotion = useSystemReducedMotion();
-  const device = safeAreaInsets ?? ZERO_INSETS;
-  const insets = { ...device, bottom: device.bottom + finiteInset(hostChromeInsetBottom) };
-  const chromeTop = finiteInset(hostChromeInsetTop);
-  const current = state;
-  const seconds = useCountdownSeconds(
-    current.phase === 'question' || current.phase === 'reveal' ? clockRemainingMs : undefined,
-    current.phase === 'question' ? current.questionSeconds ?? QUESTION_SECONDS : current.phase === 'reveal' ? REVEAL_SECONDS : 0,
-    `${current.questionIndex}:${current.phase}`,
-  );
-  const frame = { insets, chromeTop };
-  const ownVerdict = current.phase === 'reveal' ? revealVerdict(current, player.playerId) : undefined;
-  const verdictKey = ownVerdict === undefined ? undefined : `${current.questionIndex}:${ownVerdict}`;
-  useOncePerKey(verdictKey, () => {
-    feedback?.(verdictKey?.endsWith(':right') === true ? 'success' : 'error');
-  });
+type Props = PhoneGameScreenProps<TriviaState, TriviaEvent>;
 
-  const count = current.questions.length;
-  const last = current.questionIndex + 1 === count;
-  const model = answerScreen(state, player.playerId);
-  const score = current.standings.find((row) => row.playerId === player.playerId)?.score;
-  const progress = (
-    <View style={styles.row}>
-      <TableText weight="label" size={16} color={ink.pale}>{'Question ' + (current.questionIndex + 1) + ' of ' + count}</TableText>
-      <GameText style={styles.clock} testID="trivia-phone-clock" accessibilityLabel={seconds + ' seconds remaining'}>
-        {clock(seconds)}
-      </GameText>
-    </View>
-  );
-  if (model.kind === 'question') {
-    const chosen = model.options.find((item) => item.state === 'lockedIn');
-    if (chosen) return (
-      <Surface {...frame} testID="trivia-phone-waiting-after-answer">
-        {progress}
-        <View style={styles.center}>
-          <Entrance reduced={reduceMotion}>
-            <TableText weight="italic" color={ink.gold} size={38}>Locked in</TableText>
-          </Entrance>
-          <View style={styles.answer}><KeyText index={chosen.optionIndex} text={chosen.text} /></View>
-          <TableText size={18} weight="label" color={ink.pale}>
-            {(current.participationCount ?? 1) + ' of ' + current.standings.length + ' answered'}
-          </TableText>
-        </View>
-      </Surface>
-    );
-    return (
-      <Surface {...frame} testID="trivia-phone-screen">
-        {progress}
-        <View style={styles.center}>
-          <TableText weight="label" size={14} color={ink.gold} tracking={2}>{model.category?.toUpperCase()}</TableText>
-          <Entrance key={model.questionIndex} reduced={reduceMotion}>
-            <TableText size={model.text.length > 78 ? 21 : 25}>{model.text}</TableText>
-          </Entrance>
-        </View>
-        <View style={styles.keys}>
-          {model.options.map(({ optionIndex, text }) => (
-            <PressScale key={optionIndex} reduceMotion={reduceMotion} style={styles.answer}
-              accessibilityLabel={letter(optionIndex) + '. ' + text} testID={'trivia-answer-' + optionIndex}
-              onPress={() => {
-                feedback?.('select');
-                sendEvent({ kind: 'answer', playerId: player.playerId, questionIndex: model.questionIndex, optionIndex });
-              }}>
-              <KeyText index={optionIndex} text={text} />
-            </PressScale>
-          ))}
-        </View>
-      </Surface>
-    );
-  }
-  if (current.phase === 'reveal') {
-    const next = last ? 'Show final scores' : 'Next question';
-    return (
-      <Surface {...frame} testID="trivia-phone-reveal">
-        {progress}
-        <View style={styles.center}>
-          <Entrance reduced={reduceMotion}>
-            <TableText weight="italic" size={38} color={ownVerdict === 'right' ? ink.mint : ownVerdict === 'wrong' ? ink.red : ink.gold}>
-              {ownVerdict === 'right' ? 'Correct!' : ownVerdict === 'wrong' ? 'Not quite' : ownVerdict === 'missed' ? 'Time’s up' : 'The answer'}
-            </TableText>
-          </Entrance>
-          <TableText size={20}>See the answer on TV.</TableText>
-          {score !== undefined ? <TableText size={22} weight="label" color={ink.gold}>{score + ' points'}</TableText> : null}
-        </View>
-        <TableText size={17} weight="label" color={ink.pale}>
-          {(last ? 'Final scores' : 'Next question') + ' in ' + seconds + 's'}
-        </TableText>
-        {isHost ? (
-          <PressScale testID="trivia-phone-next" reduceMotion={reduceMotion} accessibilityLabel={next}
-            style={styles.button} onPress={() => sendEvent({ kind: 'advance', playerId: player.playerId, questionIndex: current.questionIndex, phase: 'reveal' })}>
-            <TableText weight="label" size={20} color={ink.deep}>{next}</TableText>
-          </PressScale>
-        ) : null}
-      </Surface>
-    );
-  }
-  if (current.phase === 'finished') {
-    const place = finishingPlace(current, player.playerId);
-    return (
-      <Surface {...frame} testID="trivia-phone-finished">
-        <View style={styles.center}>
-          <TableText weight="italic" color={ink.gold} size={36}>
-            {place?.rank === 1 && place.of > 1 && place.score > 0 ? place.shared ? 'It’s a tie!' : 'You won!' : 'Final score'}
-          </TableText>
-          {place && place.of > 1 ? (
-            <View style={styles.medal} testID="trivia-phone-place">
-              <Image source={TRIVIA_ART.laurel} style={styles.wreath} resizeMode="contain" accessible={false} />
-              <TableText size={36} weight="italic" color={ink.gold}>{ordinal(place.rank)}</TableText>
-            </View>
-          ) : null}
-          {place ? <TableText size={26}>{place.score + ' points'}</TableText> : null}
-          {!isHost ? <TableText size={17} color={ink.pale} weight="label">{(hostNickname ?? 'The host') + ' chooses what’s next.'}</TableText> : null}
-        </View>
-        {onReturnToRoom ? (
-          <PressScale testID="runtime-back-to-lobby" onPress={onReturnToRoom} reduceMotion={reduceMotion}
-            accessibilityLabel="Back to Huddle" style={styles.button}>
-            <TableText weight="label" size={20} color={ink.deep}>Back to Huddle</TableText>
-          </PressScale>
-        ) : null}
-        {onLeaveRoom ? (
-          <PressScale testID="runtime-leave-room" onPress={onLeaveRoom} reduceMotion={reduceMotion}
-            accessibilityLabel="Leave room" style={styles.leave}>
-            <TableText size={18} weight="label">Leave room</TableText>
-          </PressScale>
-        ) : null}
-      </Surface>
-    );
-  }
+export function TriviaPhoneScreen(props: Props) {
+  const { state, player, feedback, sendEvent, clockRemainingMs } = props;
+  const { phase, questionIndex, questions } = state;
+  const result = personalResult(state, player.playerId);
+  const question = questions[questionIndex];
+  const verdict = result?.verdict;
+  const points = phase === 'reveal';
+  const answering = phase === 'question' && result?.chosen === undefined;
+  const seconds = useCountdownSeconds(phase === 'question' || points ? clockRemainingMs : undefined,
+    phase === 'question' ? state.questionSeconds ?? QUESTION_SECONDS : points && !state.revealClock?.paused ? REVEAL_SECONDS : 0,
+    beatOf(state));
+  useOncePerKey(verdict && questionIndex + ':' + verdict, () => feedback?.(verdict === 'right' ? 'success' : 'error'));
+
+  const page = !result ? 'watching' : phase === 'intro' || phase === 'finished' ? phase
+    : verdict ? 'reveal' : answering ? 'screen' : 'waiting-after-answer';
+
   return (
-    <Surface {...frame} testID={'trivia-phone-' + current.phase}>
-      <View style={styles.center}>
-        <TableText weight="italic" size={38} color={ink.gold}>{current.phase === 'intro' ? 'Get ready' : 'Watch the TV'}</TableText>
-        <TableText size={22}>{current.phase === 'intro' ? 'Choose one answer on your phone.' : model.line}</TableText>
-        <TableText weight="label" size={18} color={ink.pale}>{count + ' questions'}</TableText>
-      </View>
+    <Surface insets={props.safeAreaInsets} chromeTop={props.hostChromeInsetTop} chromeBottom={props.hostChromeInsetBottom}
+      page={questionIndex + ':' + page} testID={'trivia-phone-' + page}>
+      {phase === 'finished' ? <FinalScore {...props} score={result?.score} /> : phase === 'intro' ? (
+        <>
+          <Entrance style={styles.center}>
+            <Wordmark size={68} />
+            <AvatarPortrait avatarId={player.avatar} size={160} displayName={player.nickname} />
+            <Heading text={'Ready, ' + player.nickname + '?'} />
+            <TableText size={22} color={ink.pale}>Tap one answer per question.</TableText>
+          </Entrance>
+          <EyesUp />
+        </>
+      ) : !result || !question ? (
+        <View style={styles.center}>
+          <Heading text="Watch the TV" />
+          <TableText size={21}>You’re in from the next game.</TableText>
+        </View>
+      ) : (
+        <>
+          <Identity player={player} score={result.score} seconds={phase === 'question' ? seconds : undefined} />
+          {answering ? (
+            <Keypad question={question} progress={'Question ' + (questionIndex + 1) + ' of ' + questions.length}
+              onChoose={(optionIndex) => {
+                feedback?.('select');
+                sendEvent({ kind: 'answer', playerId: player.playerId, questionIndex, optionIndex });
+              }} />
+          ) : (
+            <>
+              <View style={styles.center}>
+                {!verdict && <Entrance><Icon name="lock" size={112} color={ink.gold} /></Entrance>}
+                <Heading key={verdict ?? 'locked'} text={result.chosen === undefined ? 'Time’s up'
+                  : !verdict ? 'Locked in' : verdict === 'right' ? 'Correct!' : 'Not quite'}
+                  color={!verdict ? ink.gold : verdict === 'right' ? ink.mint : ink.red} />
+                {result.chosen === undefined ? <TableText size={21}>No answer selected</TableText> : (
+                  <View style={styles.selection}>
+                    <Letter index={result.chosen} size={50} />
+                    <GameText style={styles.choice}>{question.options[result.chosen]}</GameText>
+                  </View>
+                )}
+                {result.gain > 0 && (
+                  <Entrance lift={16}>
+                    <TableText size={31} weight="black" color={ink.mint}>{'+' + result.gain + ' points'}</TableText>
+                  </Entrance>
+                )}
+              </View>
+              {points ? <Controls {...props} seconds={seconds} /> : <EyesUp />}
+            </>
+          )}
+        </>
+      )}
     </Surface>
   );
 }
 
-function letter(index: number) {
-  return String.fromCharCode(65 + index);
+function Identity({ player, score, seconds }: { player: GamePlayer; score: number; seconds?: number }) {
+  return (
+    <View style={styles.identity}>
+      <AvatarPortrait avatarId={player.avatar} size={60} displayName={player.nickname} />
+      <View style={styles.user}>
+        <GameText style={styles.name} numberOfLines={2} adjustsFontSizeToFit>{player.nickname}</GameText>
+        <TableText weight="bold" size={22} color={ink.gold} align="left">{score + ' pts'}</TableText>
+      </View>
+      {seconds !== undefined && <Clock seconds={seconds} />}
+    </View>
+  );
 }
 
-function KeyText({ index, text }: { readonly index: number; readonly text: string }) {
+function Controls({ state, isHost, sendEvent, player, seconds }: Props & { seconds: number }) {
+  const last = state.questionIndex + 1 === state.questions.length;
+  const paused = state.revealClock?.paused;
+  const next = last ? 'Show final scores' : 'Next question';
+  const toggle = paused ? 'Resume' : 'Hold';
+  const target = { playerId: player.playerId, questionIndex: state.questionIndex };
+  return (
+    <Entrance lift={12} style={styles.panel}>
+      <TableText size={20} color={ink.pale}>
+        {paused ? 'Paused' : (last ? 'Final scores' : 'Next question') + ' in ' + seconds + 's'}
+      </TableText>
+      {isHost && (
+        <>
+          <PressScale testID="trivia-phone-hold" label={toggle} style={styles.secondary}
+            onPress={() => sendEvent({ kind: paused ? 'resume' : 'hold', ...target })}>
+            <Icon name={paused ? 'play' : 'pause'} size={23} color={ink.cream} />
+            <TableText size={22}>{toggle}</TableText>
+          </PressScale>
+          <PressScale testID="trivia-phone-next" label={next} style={styles.primary}
+            onPress={() => sendEvent({ kind: 'advance', phase: 'reveal', ...target })}>
+            <TableText size={25} weight="bold" color={ink.deep}>{next}</TableText>
+          </PressScale>
+        </>
+      )}
+    </Entrance>
+  );
+}
+
+function FinalScore({ player, score, state, hostNickname, onReturnToRoom, onLeaveRoom }: Props & { score?: number }) {
+  const winner = score !== undefined && score > 0 && state.standings.length > 1 && score === state.standings[0]?.score;
   return (
     <>
-      <View style={styles.letter}><TableText weight="italic" size={25} color={ink.felt}>{letter(index)}</TableText></View>
-      <GameText style={styles.answerText}>{text}</GameText>
+      <View style={styles.brand}><Wordmark size={68} /></View>
+      <Entrance lift={25} style={styles.center}>
+        <View style={winner && styles.winner}>
+          {winner && <View style={styles.crown}><Icon name="crown" size={80} /></View>}
+          <AvatarPortrait avatarId={player.avatar} size={158} displayName={player.nickname} />
+        </View>
+        <View testID="trivia-phone-place"><Heading text={score === undefined ? 'Final scores' : finishLabel(state, score)} /></View>
+        {score !== undefined && <TableText size={26} color={ink.pale}>{score + ' points'}</TableText>}
+      </Entrance>
+      {onReturnToRoom ? (
+        <PressScale testID="runtime-back-to-lobby" onPress={onReturnToRoom} label="Back to Huddle" style={styles.primary}>
+          <TableText size={24} weight="bold" color={ink.deep}>Back to Huddle</TableText>
+        </PressScale>
+      ) : (
+        <TableText size={20} color={ink.pale}>{(hostNickname ?? 'The host') + ' can bring everyone back to Huddle.'}</TableText>
+      )}
+      {onLeaveRoom && (
+        <PressScale testID="runtime-leave-room" onPress={onLeaveRoom} label="Leave room" style={styles.secondary}>
+          <TableText size={19}>Leave room</TableText>
+        </PressScale>
+      )}
     </>
   );
 }
 
-function revealVerdict(state: TriviaState, playerId: string) {
-  const right = state.revealVerdicts?.[playerId];
-  if (right === undefined) return undefined;
-  if (right) return 'right';
-  return state.revealAnswered?.[playerId] === false ? 'missed' : 'wrong';
+function Heading({ text, color = ink.gold }: { text: string; color?: string }) {
+  return (
+    <Entrance>
+      <GameText accessibilityLiveRegion="polite" numberOfLines={2} adjustsFontSizeToFit
+        style={[styles.title, { color }]}>{text}</GameText>
+    </Entrance>
+  );
 }
 
-function finishingPlace(state: TriviaState, playerId: string) {
-  const own = state.standings.find((standing) => standing.playerId === playerId);
-  if (!own) return undefined;
-  const ahead = state.standings.filter((standing) => standing.score > own.score).length;
-  const level = state.standings.filter((standing) => standing.score === own.score).length;
-  return { rank: ahead + 1, of: state.standings.length, score: own.score, shared: level > 1 };
-}
-
-function ordinal(rank: number): string {
-  const tens = rank % 100;
-  if (tens >= 11 && tens <= 13) return `${rank}th`;
-  return `${rank}${['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th'}`;
-}
-
-const ZERO_INSETS: PhoneSafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
-
-function finiteInset(value: number | undefined): number {
-  return value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
+function EyesUp() {
+  return (
+    <View style={styles.secondary}>
+      <Icon name="eyes" size={34} color={ink.cream} />
+      <TableText size={22}>Eyes on the TV</TableText>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  clock: { fontSize: 24, fontFamily: fonts.label, color: ink.gold, fontVariant: ['tabular-nums'] },
-  center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 18, paddingVertical: 8 },
-  keys: { gap: 12 },
-  answer: { width: '100%', minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 18,
-    paddingRight: 16, paddingVertical: 14, borderRadius: 8, backgroundColor: ink.cream },
-  letter: { width: 62, borderRightWidth: 1, borderColor: 'rgba(5,60,51,0.3)' },
-  answerText: { flex: 1, fontSize: 20, fontFamily: fonts.label, color: ink.deep },
-  button: { minHeight: 60, borderRadius: 8, backgroundColor: ink.gold, justifyContent: 'center', paddingHorizontal: 10 },
-  leave: { minHeight: 48, justifyContent: 'center' },
-  medal: { width: 210, height: 150, alignItems: 'center', justifyContent: 'center' },
-  wreath: { position: 'absolute', width: 210, height: 150 },
+  identity: { flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 74 },
+  user: { flex: 1 },
+  name: { fontFamily: fonts.black, fontSize: 26, color: ink.cream, letterSpacing: -0.75 },
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 24 },
+  title: { fontFamily: fonts.show, fontSize: 50, color: ink.gold, letterSpacing: -1.4, textAlign: 'center', paddingHorizontal: 5 },
+  selection: { flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'center' },
+  choice: { fontFamily: fonts.bold, fontSize: 31, flexShrink: 1, color: ink.cream, letterSpacing: -0.8, textAlign: 'center' },
+  panel: { gap: 8, paddingBottom: 8 },
+  primary: { minHeight: 78, backgroundColor: ink.gold, borderRadius: 16, borderBottomWidth: 5, borderColor: ink.brass,
+    justifyContent: 'center', padding: 10 },
+  secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 72, paddingVertical: 10 },
+  brand: { alignItems: 'center', paddingTop: 16 },
+  winner: { paddingTop: 50 },
+  crown: { position: 'absolute', top: -8, left: 36, transform: [{ rotate: '-12deg' }] },
 });

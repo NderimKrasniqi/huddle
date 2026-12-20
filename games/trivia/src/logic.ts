@@ -33,7 +33,7 @@ export {
 } from './state';
 export { triviaEventSchema, triviaStateSchema } from './schemas';
 export type {
-    TriviaAdvance,
+  TriviaAdvance,
   TriviaEvent,
   TriviaPhase,
   TriviaStanding,
@@ -70,13 +70,10 @@ function revealed(state: TriviaState): TriviaState {
   const question = state.questions[state.questionIndex];
   if (question === undefined) return state;
 
-  const scored = state.standings.map((standing) => ({
-    playerId: standing.playerId,
-    score:
-      standing.score +
-      (state.answers[standing.playerId] === question.correctIndex
-        ? scoreForCorrectAnswer(state, state.answerSeconds?.[standing.playerId] ?? 0)
-        : 0),
+  const gains = revealGainsFor(state);
+  const scored = state.standings.map(({ playerId, score }) => ({
+    playerId,
+    score: score + (gains[playerId] ?? 0),
   }));
 
   return { ...state, phase: 'reveal', standings: inScoreOrder(scored) };
@@ -111,7 +108,7 @@ function answerTaken(
   const answered = { ...state, answers, answerSeconds };
   const counted = playersCounted(answered, event.awayPlayerIds);
 
-  return counted > 0 && answersIn(answered) === counted ? revealed(answered) : answered;
+  return counted > 0 && answersIn(answered) === counted ? { ...answered, phase: 'locked' } : answered;
 }
 
 function advanced(
@@ -125,12 +122,16 @@ function advanced(
     case 'intro':
       return { ...state, phase: 'question' };
     case 'question':
+      return { ...state, phase: 'locked' };
+    case 'locked':
+      return { ...state, phase: 'solution' };
+    case 'solution':
       return revealed(state);
     case 'reveal': {
       const nextIndex = state.questionIndex + 1;
       return nextIndex < state.questions.length
-        ? { ...state, phase: 'question', questionIndex: nextIndex, answers: {}, answerSeconds: {} }
-        : { ...state, phase: 'finished' };
+        ? { ...state, phase: 'question', questionIndex: nextIndex, revealClock: undefined, answers: {}, answerSeconds: {} }
+        : { ...state, phase: 'finished', revealClock: undefined };
     }
     case 'finished':
       return state;
@@ -145,28 +146,17 @@ const WITHHELD_QUESTION: TriviaQuestion = {
   correctIndex: HIDDEN_CORRECT_INDEX,
 };
 
-function questionsAsAsked(state: TriviaState): readonly TriviaQuestion[] {
-  if (state.phase !== 'question') return state.questions.map(() => WITHHELD_QUESTION);
-
-  return state.questions.map((question, index) => {
-    if (index > state.questionIndex) return WITHHELD_QUESTION;
-    return { ...question, correctIndex: HIDDEN_CORRECT_INDEX };
-  });
-}
-
 function questionsForViewer(
   state: TriviaState,
   viewer: GamePlayerId | undefined,
 ): readonly TriviaQuestion[] {
-  if (state.phase === 'question') return questionsAsAsked(state);
-
-  if (state.phase === 'reveal' && viewer === undefined) {
-    return state.questions.map((question, index) =>
-      index === state.questionIndex ? question : WITHHELD_QUESTION,
-    );
-  }
-
-  return state.questions.map(() => WITHHELD_QUESTION);
+  const showKey = viewer === undefined && (state.phase === 'solution' || state.phase === 'reveal');
+  return state.questions.map((question, index) => {
+    if (index !== state.questionIndex || state.phase === 'intro' || state.phase === 'finished') {
+      return WITHHELD_QUESTION;
+    }
+    return showKey ? question : { ...question, correctIndex: HIDDEN_CORRECT_INDEX };
+  });
 }
 
 function revealGainsFor(state: TriviaState): Readonly<Record<GamePlayerId, number>> {
@@ -183,18 +173,13 @@ function revealGainsFor(state: TriviaState): Readonly<Record<GamePlayerId, numbe
   );
 }
 
-function forViewer(
-  all: Readonly<Record<GamePlayerId, boolean>>,
+function forViewer<T>(
+  all: Readonly<Record<GamePlayerId, T>>,
   viewer: GamePlayerId | undefined,
-): Readonly<Record<GamePlayerId, boolean>> | undefined {
+): Readonly<Record<GamePlayerId, T>> | undefined {
   if (viewer === undefined) return all;
-  return Object.hasOwn(all, viewer) ? { [viewer]: all[viewer] === true } : undefined;
-}
-
-function revealAnsweredFor(state: TriviaState): Readonly<Record<GamePlayerId, boolean>> {
-  return Object.fromEntries(
-    state.standings.map(({ playerId }) => [playerId, state.answers?.[playerId] !== undefined]),
-  );
+  const value = all[viewer];
+  return value !== undefined && Object.hasOwn(all, viewer) ? { [viewer]: value } : undefined;
 }
 
 function revealVerdictsFor(
@@ -215,27 +200,20 @@ function redactTriviaStateFor(
   state: TriviaState,
   viewer: GamePlayerId | undefined,
 ): TriviaState {
-  const current = state;
-
-  const ownAnswer = viewer === undefined ? undefined : current.answers?.[viewer];
-  const answers = current.phase === 'question' && viewer !== undefined && ownAnswer !== undefined
-    ? { [viewer]: ownAnswer }
-    : {};
-  const projected = {
-    ...current,
-    questions: questionsForViewer(current, viewer),
-    answers,
+  const { phase, answers } = state;
+  const showingResult = phase === 'solution' || phase === 'reveal';
+  const ownAnswer = viewer === undefined ? undefined : answers[viewer];
+  return {
+    ...state,
+    questions: questionsForViewer(state, viewer),
+    answers: phase !== 'finished' && viewer !== undefined && ownAnswer !== undefined
+      ? { [viewer]: ownAnswer }
+      : {},
     answerSeconds: undefined,
-    participationCount:
-      current.phase === 'question'
-        ? Object.keys(current.answers ?? {}).length
-        : undefined,
-    revealVerdicts: current.phase === 'reveal' ? forViewer(revealVerdictsFor(current), viewer) : undefined,
-    revealAnswered: current.phase === 'reveal' && viewer !== undefined ? forViewer(revealAnsweredFor(current), viewer) : undefined,
-    revealGains: current.phase === 'reveal' && viewer === undefined ? revealGainsFor(current) : undefined,
+    participationCount: phase === 'question' || phase === 'locked' ? answersIn(state) : undefined,
+    revealVerdicts: showingResult ? forViewer(revealVerdictsFor(state), viewer) : undefined,
+    revealGains: phase === 'reveal' ? forViewer(revealGainsFor(state), viewer) : undefined,
   };
-
-  return projected;
 }
 
 export const triviaGameLogic: GameLogic<TriviaState, TriviaEvent, GameSettings> = {
@@ -265,39 +243,37 @@ export const triviaGameLogic: GameLogic<TriviaState, TriviaEvent, GameSettings> 
         return answerTaken(state, event);
       case 'advance':
         return advanced(state, event);
+      case 'hold':
+      case 'resume': {
+        if (!event.fromHost || state.phase !== 'reveal' || event.questionIndex !== state.questionIndex) return state;
+        if (event.kind === 'resume') {
+          if (!state.revealClock?.paused) return state;
+          return { ...state, revealClock: { ...state.revealClock, paused: false } };
+        }
+        if (state.revealClock?.paused || event.msRemaining === undefined || event.msRemaining <= 0) return state;
+        return { ...state, revealClock: { paused: true, remainingMs: event.msRemaining } };
+      }
     }
   },
-  deadline: (state) => introTimer(state) ?? questionTimer(state) ?? revealTimer(state),
+  deadline: triviaDeadline,
   redactStateFor: redactTriviaStateFor,
   isFinished: (state) => state.phase === 'finished',
 };
 
-function introTimer(state: TriviaState): GameDeadline<TriviaAdvance> | undefined {
-  if (state.phase !== 'intro') return undefined;
+function triviaDeadline(state: TriviaState): GameDeadline<TriviaAdvance> | undefined {
+  const { phase, questionIndex } = state;
+  if (phase === 'finished' || (phase === 'reveal' && state.revealClock?.paused)) return undefined;
 
-  return {
-    beat: beatOf(state),
-    afterMs: INTRO_SECONDS * 1000,
-    event: { kind: 'advance', questionIndex: state.questionIndex, phase: 'intro' },
+  const durations = {
+    intro: INTRO_SECONDS * 1000,
+    question: (state.questionSeconds ?? QUESTION_SECONDS) * 1000,
+    locked: 850,
+    solution: 1100,
+    reveal: state.revealClock?.remainingMs ?? REVEAL_SECONDS * 1000,
   };
-}
-
-function questionTimer(state: TriviaState): GameDeadline<TriviaAdvance> | undefined {
-  if (state.phase !== 'question') return undefined;
-
   return {
     beat: beatOf(state),
-    afterMs: (state.questionSeconds ?? QUESTION_SECONDS) * 1000,
-    event: { kind: 'advance', questionIndex: state.questionIndex, phase: 'question' },
-  };
-}
-
-function revealTimer(state: TriviaState): GameDeadline<TriviaAdvance> | undefined {
-  if (state.phase !== 'reveal') return undefined;
-
-  return {
-    beat: beatOf(state),
-    afterMs: REVEAL_SECONDS * 1000,
-    event: { kind: 'advance', questionIndex: state.questionIndex, phase: 'reveal' },
+    afterMs: durations[phase],
+    event: { kind: 'advance', questionIndex, phase },
   };
 }

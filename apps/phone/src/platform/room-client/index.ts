@@ -1,27 +1,18 @@
 import type { CommandArgs, CommandName, CommandResult, ViewValue } from '@huddle/contracts/protocol';
-import type { LanJoin, RunningGameResponse } from '@huddle/domain';
-
+import type { LanJoin, RoomGameSetup, RunningGameResponse } from '@huddle/domain';
 
 export type PlayerSession = NonNullable<ViewValue<'session'>>;
 export type RosterSeat = ViewValue<'roster'>[number];
 export type JoinedSeat = CommandResult<'joinRoom'>;
 export type JoinAvailability = CommandResult<'joinAvailability'>;
 
-export type SetupView = {
-  readonly gameId: string;
-  readonly settings: Readonly<Record<string, string>>;
-  readonly mode: 'quick' | 'standard' | 'custom';
-  readonly stage: 'configuring' | 'ready' | 'countdown';
-  readonly readyPlayerIds: readonly string[];
-  readonly countdownEndsAt?: number;
-};
+export type SetupView = RoomGameSetup;
 
 export type RoomViews = {
   readonly connection: ViewValue<'connection'>;
   readonly session: PlayerSession | null;
   readonly roster: readonly RosterSeat[];
   readonly setup: SetupView | null;
-  readonly browsing: number | null;
   readonly running: RunningGameResponse;
 };
 

@@ -31,7 +31,7 @@ appId: tv.huddle.phone
     visible:
       id: phone-lobby
     timeout: 30000
-- assertVisible: Ana is the host and picks the games.
+- assertVisible: Ana is hosting.*
 - openLink: huddle://join/${CODE2}
 - extendedWaitUntil:
     visible:
@@ -53,5 +53,5 @@ appId: tv.huddle.phone
     visible:
       id: phone-lobby
     timeout: 30000
-- assertVisible: Room ${CODE2}
-- assertVisible: Bea is the host and picks the games.
+- assertVisible: ${CODE2}
+- assertVisible: Bea is hosting.*

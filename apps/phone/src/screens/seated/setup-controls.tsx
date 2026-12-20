@@ -1,4 +1,3 @@
-import type { GameSetting } from '@huddle/domain';
 import { playroomPhone } from '@huddle/design-tokens';
 import {
   PlayroomButton,
@@ -10,72 +9,25 @@ import {
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { SettingControl } from '../../features/game-picker/settings-choice';
+import type { SettingControl } from '../../features/game-picker';
 import { setupStyles as styles } from './setup-styles';
 
-export function SettingControlView({
-  setting,
-  control,
-  onChoose,
-  onOpenSheet,
-}: {
-  readonly setting: GameSetting;
-  readonly control: SettingControl;
-  readonly onChoose: (value: string) => void;
-  readonly onOpenSheet: () => void;
+export function SettingControlView({ control, onOpenSheet }: {
+  control: SettingControl;
+  onOpenSheet: () => void;
 }) {
-  const chosenIndex = Math.max(control.options.findIndex((option) => option.chosen), 0);
-  const chosen = control.options[chosenIndex];
-
-  if (setting.icon === 'count' && control.options.length > 1) {
-    const previous = control.options[chosenIndex - 1];
-    const next = control.options[chosenIndex + 1];
-    return (
-      <View style={styles.stepper}>
-        <PlayroomSettingIcon icon={setting.icon} size={30} />
-        <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{control.label}</PlayroomText>
-        <StepButton label="−" hint={`Fewer ${control.label.toLowerCase()}`} disabled={previous === undefined} onPress={() => previous && onChoose(previous.value)} testID={`setup-option-${control.key}-fewer`} />
-        <PlayroomText style={styles.stepValue} accessibilityLiveRegion="polite">{chosen?.label}</PlayroomText>
-        <StepButton label="+" hint={`More ${control.label.toLowerCase()}`} disabled={next === undefined} onPress={() => next && onChoose(next.value)} testID={`setup-option-${control.key}-more`} />
-      </View>
-    );
-  }
-
-  if (control.options.length <= 4 && control.options.every((option) => option.label.length <= 10)) {
-    return (
-      <View style={styles.block}>
-        <View style={styles.blockHead}>
-          <PlayroomSettingIcon icon={setting.icon} size={30} />
-          <PlayroomText style={playroomPhone.type.label}>{control.label}</PlayroomText>
-        </View>
-        <View style={styles.segmented}>
-          {control.options.map((option) => (
-            <Segment
-              key={option.value}
-              label={option.label}
-              selected={option.chosen}
-              onPress={() => onChoose(option.value)}
-              testID={`setup-option-${control.key}-${option.value}`}
-            />
-          ))}
-        </View>
-      </View>
-    );
-  }
-
+  const chosen = control.options.find(option => option.chosen);
   return (
     <PlayroomPressable
       onPress={onOpenSheet}
       accessibilityRole="button"
-      accessibilityLabel={`${control.label}: ${chosen?.label ?? ''}`}
-      accessibilityHint="Opens the options"
-      testID={`setup-row-${control.key}`}
+      accessibilityLabel={control.label + ', ' + chosen?.label}
+      testID={'setup-row-' + control.key}
       style={styles.row}
     >
-      <PlayroomSettingIcon icon={setting.icon} size={30} />
-      <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{control.label}</PlayroomText>
-      <PlayroomText color="muted" style={styles.summaryValue}>{chosen?.label}</PlayroomText>
-      <PlayroomText style={styles.chevron}>›</PlayroomText>
+      <PlayroomText color="muted" style={styles.rowLabel}>{control.label}</PlayroomText>
+      <PlayroomText style={styles.summaryValue}>{chosen?.label}</PlayroomText>
+      <PlayroomText style={styles.chevron}>⌄</PlayroomText>
     </PlayroomPressable>
   );
 }
@@ -107,41 +59,11 @@ export function Segment({
   );
 }
 
-function StepButton({
-  label,
-  hint,
-  disabled,
-  onPress,
-  testID,
-}: {
-  readonly label: string;
-  readonly hint: string;
-  readonly disabled: boolean;
-  readonly onPress: () => void;
-  readonly testID?: string;
-}) {
-  return (
-    <PlayroomPressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={hint}
-      accessibilityState={{ disabled }}
-      testID={testID}
-      style={[styles.step, disabled ? styles.stepOff : null]}
-    >
-      <PlayroomText color={disabled ? 'muted' : 'ink'} style={styles.stepLabel}>{label}</PlayroomText>
-    </PlayroomPressable>
-  );
-}
-
 export function OptionSheet({
-  setting,
   control,
   onChoose,
   onClose,
 }: {
-  readonly setting: GameSetting | undefined;
   readonly control: SettingControl;
   readonly onChoose: (value: string) => void;
   readonly onClose: () => void;
@@ -149,26 +71,26 @@ export function OptionSheet({
   const insets = useSafeAreaInsets();
   return (
     <PlayroomSheet onClose={onClose} bottomInset={insets.bottom} testID={`setup-sheet-${control.key}`}>
-        <View style={styles.blockHead}>
-          <PlayroomSettingIcon icon={setting?.icon} size={34} />
-          <PlayroomText style={playroomPhone.type.heading}>{control.label}</PlayroomText>
-        </View>
-        {control.options.map((option) => (
-          <PlayroomPressable
-            key={option.value}
-            onPress={() => onChoose(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: option.chosen }}
-            testID={`setup-option-${control.key}-${option.value}`}
-            style={[styles.option, option.chosen ? styles.optionOn : null]}
-          >
-            <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{option.label}</PlayroomText>
-            <View style={[styles.check, option.chosen ? styles.checkOn : null]}>
-              {option.chosen ? <View style={styles.tick} /> : null}
-            </View>
-          </PlayroomPressable>
-        ))}
-        <PlayroomButton label="Done" onPress={onClose} />
+      <View style={styles.blockHead}>
+        <PlayroomSettingIcon icon={control.icon} size={34} />
+        <PlayroomText style={playroomPhone.type.heading}>{control.label}</PlayroomText>
+      </View>
+      {control.options.map((option) => (
+        <PlayroomPressable
+          key={option.value}
+          onPress={() => onChoose(option.value)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: option.chosen }}
+          testID={`setup-option-${control.key}-${option.value}`}
+          style={[styles.option, option.chosen ? styles.optionOn : null]}
+        >
+          <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{option.label}</PlayroomText>
+          <View style={[styles.check, option.chosen ? styles.checkOn : null]}>
+            {option.chosen ? <View style={styles.tick} /> : null}
+          </View>
+        </PlayroomPressable>
+      ))}
+      <PlayroomButton label="Done" onPress={onClose} />
     </PlayroomSheet>
   );
 }

@@ -111,7 +111,6 @@ export function hostedRoom(platform: TvPlatform, relayUrl: string | undefined): 
       views: {
         roster: stable(previous?.roster, views.roster),
         running: stable(previous?.running, views.running),
-        browsing: views.browsing,
         setup: stable(previous?.setup, setupView(views.setup)),
         joinExpanded: views.connection?.joinExpanded ?? false,
         arrivals: stable(previous?.arrivals, views.arrivals),

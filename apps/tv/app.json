@@ -3,13 +3,21 @@
     "name": "Huddle",
     "slug": "huddle-tv",
     "scheme": "huddle",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#2049ED",
     "newArchEnabled": true,
     "android": {
       "package": "tv.huddle.hub",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "icon": "../../packages/ui/assets/app-icons/huddle-android-legacy.png",
       "adaptiveIcon": {
         "foregroundImage": "../../packages/ui/assets/app-icons/huddle-android-adaptive-foreground.png",
@@ -32,6 +40,8 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-pnpm-pods",
+      "../../tools/release/with-android-release.cjs",
       [
         "expo-splash-screen",
         {

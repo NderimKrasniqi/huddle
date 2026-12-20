@@ -60,6 +60,7 @@ export const PLAYROOM_SETTING_ICONS: Readonly<Record<GameSettingIcon, ImageSourc
 };
 
 const GAME_ART: Readonly<Record<string, ImageSourcePropType>> = {
+  soffpanelen: nativeAsset(() => require('../../assets/playroom/games/soffpanelen.png')),
   trivia: nativeAsset(() => require('../../assets/playroom/games/trivia.png')),
 };
 

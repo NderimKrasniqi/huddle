@@ -31,7 +31,7 @@ appId: tv.huddle.phone
     id: identity-join
 - extendedWaitUntil:
     visible:
-      id: toggle-game-ready
+      id: phone-lobby
     timeout: 60000
 - extendedWaitUntil:
     visible: "Reconnecting: Alexandrina Maxwell, Bartholomew Jenkins and 7 others."

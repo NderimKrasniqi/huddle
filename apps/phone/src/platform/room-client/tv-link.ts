@@ -15,6 +15,24 @@ const CONNECT_TIMEOUT_MS = 2_000;
 const RECONNECT_DELAYS_MS = [500, 1_000, 2_000, 4_000, 5_000];
 const RELAY_NO_ROOM = 4404;
 
+function isLocalAddress(host: string): boolean {
+  if (__DEV__ && (host === '127.0.0.1' || host === '::1')) return true;
+  if (/^(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]+$/iu.test(host)) return true;
+  const parts = host.split('.');
+  if (parts.length !== 4 || !parts.every((part) => /^(?:0|[1-9]\d{0,2})$/u.test(part) && Number(part) <= 255)) {
+    return false;
+  }
+  const first = Number(parts[0]);
+  const second = Number(parts[1]);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168) || (first === 169 && second === 254);
+}
+
+export function localTvHosts(hosts: readonly string[]): string[] {
+  const addresses = hosts.map((host) => host.replace(/^\[([0-9a-f:]+)\]$/iu, '$1'));
+  return [...new Set(addresses.filter(isLocalAddress))].slice(0, 4);
+}
+
 export type Endpoint = {
   readonly hosts: readonly string[];
   readonly port: number;
@@ -75,10 +93,6 @@ export class TvLink {
 
   get port(): number {
     return this.endpoint.port;
-  }
-
-  get relay(): string | undefined {
-    return this.endpoint.relay;
   }
 
   async open(): Promise<void> {

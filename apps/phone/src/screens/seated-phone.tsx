@@ -1,19 +1,17 @@
-import { singleGame } from '@huddle/game-registry';
 import { nameList, ROOM_PLAYER_CAP } from '@huddle/domain';
+import { PlayroomLaunch } from '@huddle/ui/native';
 
 import type { PlayerSession } from '../platform/session';
-import { PhoneLoadingScreen } from '../ui/native';
 import { ConfirmationSheet } from './seated/confirmation-sheet';
 import { HostToast, useHostToast } from './seated/host-toast';
 import { InviteScreen } from './seated/invite';
 import { LobbyScreen, ManagePlayerScreen } from './seated/lobby-screen';
-import { PickerScreen } from './seated/picker-screen';
 import { PhoneRuntimeMount, PhoneRuntimeStatus } from './seated/runtime-screens';
-import { SetupScreen } from './seated/setup-screen';
+import { CountdownScreen } from './seated/countdown-screen';
 import { useSeatedRoom } from './use-seated-room';
 
 export function SeatedPhone({
-  session,
+  session: initialSession,
   onSeatLost,
   onLeft,
 }: {
@@ -21,17 +19,15 @@ export function SeatedPhone({
   readonly onSeatLost: (reason: string) => void;
   readonly onLeft: () => void | Promise<void>;
 }) {
-  const room = useSeatedRoom({ session, onSeatLost, onLeft });
+  const room = useSeatedRoom({ session: initialSession, onSeatLost, onLeft });
   const {
+    session,
     roster,
     running,
-    browsingAt,
-    setupDraft,
+    setup,
     standing,
     screen,
-    installedOrSelectedModule,
-    hostPicker,
-    guestPicker,
+    selectedGame,
     busy,
     failure,
     success,
@@ -39,7 +35,6 @@ export function SeatedPhone({
     managedPlayer,
     reduceMotion,
   } = room;
-  const game = singleGame;
   const hostToast = useHostToast(roster, session.playerId);
   const me = roster.find((seat) => seat.playerId === session.playerId);
   const you = { nickname: me?.nickname ?? session.nickname, avatarId: me?.avatar ?? session.avatar, roomCode: session.code };
@@ -99,56 +94,24 @@ export function SeatedPhone({
   }
 
   if (running === undefined) {
-    return <PhoneLoadingScreen phase="restoring" />;
+    return <PlayroomLaunch ready={false} status="Restoring your room…" />;
   }
 
   const invite = standing.youAreHost && roster.length < ROOM_PLAYER_CAP ? () => room.setExpanded(true) : undefined;
-  if (room.expanded && invite && setupDraft?.stage !== 'countdown') {
-    return <InviteScreen code={session.code} address={room.address} count={roster.length} failure={failure} onClose={() => room.setExpanded(false)} />;
+  if (room.expanded && invite && setup?.stage !== 'countdown') {
+    return <InviteScreen you={{ nickname: you.nickname + ' · Host', avatarId: you.avatarId }} code={session.code} address={room.address} count={roster.length} failure={failure} onClose={() => room.setExpanded(false)} />;
   }
 
-  if (hostPicker || guestPicker) {
-    if (setupDraft !== null && setupDraft !== undefined && installedOrSelectedModule !== undefined) {
-      return (
-        <>
-          <SetupScreen
-            module={installedOrSelectedModule}
-            setup={setupDraft}
-            roster={roster}
-            playerId={session.playerId}
-            you={you}
-            youAreHost={standing.youAreHost}
-            busy={busy}
-            failure={failure}
-            onInvite={invite}
-            onConfigure={room.configure}
-            onFinalize={room.finalize}
-            onReopen={room.reopen}
-            onCancel={() => room.confirmReturnToRoom(true)}
-            onReady={room.toggleReady}
-            onStart={room.start}
-            onStop={room.stopCountdown}
-            onLeave={room.confirmLeave}
-          />
-          {sheet}
-        </>
-      );
-    }
+  if (setup?.stage === 'countdown' && setup.countdownEndsAt !== undefined) {
     return (
       <>
-        <PickerScreen
-          browsingAt={browsingAt ?? 0}
+        <CountdownScreen
+          countdownEndsAt={setup.countdownEndsAt}
+          you={{ nickname: you.nickname, avatarId: you.avatarId }}
           youAreHost={standing.youAreHost}
-          hostNickname={standing.hostNickname}
-          hostAvatar={standing.hostAvatar}
-          you={you}
-          roster={roster}
           busy={busy}
           failure={failure}
-          onBrowse={room.browse}
-          onChoose={room.chooseGame}
-          onBackToRoom={() => room.confirmReturnToRoom(false)}
-          onLeave={room.confirmLeave}
+          onStop={room.stopCountdown}
         />
         {sheet}
       </>
@@ -175,16 +138,18 @@ export function SeatedPhone({
     <>
       <LobbyScreen
         session={session}
-        returned={room.returned}
-        welcoming={room.welcoming}
+        key={String(standing.youAreHost)}
+        game={selectedGame}
+        setup={setup}
+        onConfigure={room.configure}
+        onSuggest={room.suggest}
         roster={roster}
         standing={standing}
         busy={busy}
         failure={failure}
         success={success}
         onInvite={invite}
-        onStandard={game ? () => room.standardRound(game, roster.length === 1) : undefined}
-        onSetup={game ? () => room.chooseGame(game) : room.openPicker}
+        onStart={() => room.startRound(selectedGame)}
         onManage={room.managePlayer}
         onLeave={room.confirmLeave}
       />

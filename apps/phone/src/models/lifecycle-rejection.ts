@@ -24,8 +24,6 @@ const REJECTION_KINDS: Readonly<Record<PhoneGameRejection['kind'], true>> = {
   tooManyPlayers: true,
   tvUnavailable: true,
   setupLocked: true,
-  setupNotReady: true,
-  playersNotReady: true,
   playersAway: true,
   rateLimited: true,
 };
@@ -69,13 +67,7 @@ export function rejectionMessage(rejection: PhoneGameRejection): string {
     case 'tvUnavailable':
       return 'The TV is reconnecting. Wait for it to return, then try again.';
     case 'setupLocked':
-      return 'This setup is locked. Reopen it before changing settings.';
-    case 'setupNotReady':
-      return 'Finish and lock the game setup before starting.';
-    case 'playersNotReady':
-      return rejection.playerIds.length === 1
-        ? 'One player still needs to Ready.'
-        : `${rejection.playerIds.length} players still need to Ready.`;
+      return 'The game is starting. Stop the countdown to change settings.';
     case 'playersAway':
       return rejection.playerIds.length === 1
         ? 'One player is disconnected. Wait for them to return or remove their seat.'

@@ -242,7 +242,6 @@ def allowed_cross_boundary(source_owner: Owner, target_owner: Owner, target: Pat
             "join-rejection.ts",
             "identity.ts",
             "room-code-entry.tsx",
-            "settings-choice.ts",
         }:
             return True
         if target_owner.kind == "models" and target.name == "lifecycle-rejection.ts":

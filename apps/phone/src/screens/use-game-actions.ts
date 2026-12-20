@@ -6,105 +6,42 @@ import type { RoomAction } from './use-room-action';
 
 export function useGameActions({
   token,
-  playerId,
   youAreHost,
-  browsingAt,
-  setupDraft,
+  setup,
   finished,
   action,
-  setPickerOpen,
 }: {
   readonly token: string | undefined;
-  readonly playerId: string;
   readonly youAreHost: boolean;
-  readonly browsingAt: RoomViews['browsing'] | undefined;
-  readonly setupDraft: RoomViews['setup'] | undefined;
+  readonly setup: RoomViews['setup'] | undefined;
   readonly finished: boolean;
   readonly action: RoomAction;
-  readonly setPickerOpen: (open: boolean) => void;
 }) {
   const room = useRoomClient();
   const { run, confirm, dismissConfirmation } = action;
   const hostToken = youAreHost ? token : undefined;
 
-  function openPicker() {
-    if (hostToken === undefined) return;
-    setPickerOpen(true);
-    const index = browsingAt ?? 0;
-    void (async () => {
-      await run('browse', () => room.command('browseGame', hostToken, { index }));
-      setPickerOpen(false);
-    })();
+  function suggest(gameId: string | null) {
+    if (!token || youAreHost) return;
+    void run('suggest', () => room.command('suggestGame', token, { gameId }));
   }
 
-  function browse(index: number) {
+  function startRound(module: GameModule) {
     if (hostToken === undefined) return;
-    void run('browse', () => room.command('browseGame', hostToken, { index }));
-  }
-
-  function chooseGame(module: GameModule) {
-    if (hostToken === undefined) return;
-    void run('select', () => room.command('selectGame', hostToken, { gameId: module.metadata.id, mode: 'standard' }));
-  }
-
-  function standardRound(module: GameModule, solo: boolean) {
-    if (hostToken === undefined) return;
-    void run('finalize', async () => {
-      await room.command('selectGame', hostToken, { gameId: module.metadata.id, mode: 'standard' });
-      await room.command('finalizeGameSetup', hostToken, {});
-      if (solo && module.metadata.playerRange.min === 1) await room.command('startCountdown', hostToken, {});
+    void run('start', async () => {
+      if (!setup) await room.command('configureGame', hostToken, { gameId: module.metadata.id, mode: 'standard' });
+      await room.command('startCountdown', hostToken, {});
     });
   }
 
-  function configure(mode: GameSettingsMode, settings: GameSettings) {
-    if (hostToken === undefined || setupDraft === null || setupDraft === undefined) return;
-    void run('configure', () => room.command('configureGame', hostToken, { gameId: setupDraft.gameId, settings: { ...settings }, mode }));
-  }
-
-  function finalize() {
-    if (hostToken === undefined) return;
-    void run('finalize', () => room.command('finalizeGameSetup', hostToken, {}));
-  }
-
-  function reopen() {
-    if (hostToken === undefined) return;
-    void run('reopen', () => room.command('reopenGameSetup', hostToken, {}));
-  }
-
-  function confirmReturnToRoom(hasDraft: boolean) {
-    if (hostToken === undefined) return;
-    confirm({
-      title: 'Back to the room?',
-      message: hasDraft
-        ? 'This clears the unfinished setup for everyone. You can choose it again anytime.'
-        : 'This closes game browsing for everyone. You can choose again anytime.',
-      confirmLabel: 'Back to room',
-      action: 'cancel',
-      onConfirm: () => {
-        void (async () => {
-          if (await run('cancel', () => room.command('cancelGameSetup', hostToken, {}))) {
-            setPickerOpen(false);
-            dismissConfirmation();
-          }
-        })();
-      },
-    });
-  }
-
-  function toggleReady() {
-    if (token === undefined || setupDraft === null || setupDraft === undefined) return;
-    const ready = setupDraft.readyPlayerIds.includes(playerId);
-    void run('ready', () => room.command('setGameReady', token, { ready: !ready }));
-  }
-
-  function start() {
-    if (hostToken === undefined) return;
-    void run('start', () => room.command('startCountdown', hostToken, {}));
+  async function configure(gameId: string, mode: GameSettingsMode, settings: GameSettings) {
+    if (hostToken === undefined) return false;
+    return run('configure', () => room.command('configureGame', hostToken, { gameId, settings: { ...settings }, mode }));
   }
 
   function stopCountdown() {
-    if (hostToken === undefined) return;
-    void run('stop', () => room.command('stopCountdown', hostToken, {}));
+    if (token === undefined) return;
+    void run('stop', () => room.command('stopCountdown', token, {}));
   }
 
   function end() {
@@ -118,7 +55,6 @@ export function useGameActions({
       onConfirm: () => {
         void (async () => {
           if (await run('end', () => room.command('endGame', hostToken, {}))) {
-            setPickerOpen(false);
             dismissConfirmation();
           }
         })();
@@ -136,5 +72,5 @@ export function useGameActions({
     void run('event', () => room.command('sendEvent', token, { event }));
   }
 
-  return { standardRound, openPicker, browse, chooseGame, configure, finalize, reopen, confirmReturnToRoom, toggleReady, start, stopCountdown, end, continueGame, event };
+  return { startRound, suggest, configure, stopCountdown, end, continueGame, event };
 }

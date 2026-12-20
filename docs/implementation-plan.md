@@ -2,13 +2,15 @@
 
 The TV app hosts the room (ADR-01 to ADR-04 in
 [`architecture.md`](architecture.md#architecture-decisions)), and Convex is
-gone. Trivia is the only installed game. The project
+gone. Trivia and Soffpanelen share the game picker on Room Protocol 6. The project
 keeps end-to-end tests only. Earlier plans and their evidence are in the git
 history.
 
 ## Open work
 
-In order of value:
+Start with a coordinated native beta. The phone and TV builds currently
+require each other. Confirm the store review path before investing in
+listing artwork or public distribution.
 
 1. **Finish the physical party check.** Still to run: switching the iPhone's
    Wi-Fi off and on mid-game, an Android phone (including the release `ws://`
@@ -22,11 +24,60 @@ In order of value:
 
 ### Release gates
 
-- [x] Every e2e flow passes on the LAN host and through the relay.
+- [x] Add production profiles, build numbering, permission exclusions and
+  generated-project checks. See [native builds](tech-stack.md#native-store-builds).
+- [ ] Resolve the phone requirement for TV playback. The current passive TV
+  has no remote-only path. Check [Apple review rules 2.4.3 and
+  4.2.3](https://developer.apple.com/app-store/review/guidelines/) and
+  [Google TV controls TV-DP and TV-GP](https://developer.android.com/docs/quality-guidelines/tv-app-quality).
+  A playable remote-controlled solo round could address TV input. Check
+  independent usefulness of the Phone app too. Either change needs a
+  product decision about the existing passive TV and controller contract.
+- [ ] Confirm publisher, app names and identifiers, enroll with Apple and
+  Google, and link each app to its own Expo project. Back up signing and
+  account recovery material privately. Test signed builds via TestFlight
+  and Google Play internal testing.
+- [ ] Publish support and privacy pages with a monitored contact. Add
+  in-app access. Complete both apps' privacy, Data safety, age rating and
+  export questionnaires against the signed binaries and actual services.
+  Review [Apple privacy requirements](https://developer.apple.com/app-store/review/guidelines/#privacy)
+  and [Google Play user data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
+- [ ] Capture current screenshots on each target. Verify installation,
+  launch icon and animation, real QR scanning, denied camera permission,
+  typed codes, Local Network prompts, room restore, discovery on IPv6
+  networks, mixed devices, ten seats and interruption during play.
+  Repeat with reduced motion and large text on slower phones and TVs.
+- [~] Recheck the LAN and relay flows with the current game catalog.
 - [~] The physical party check runs on a real Android TV with mixed phones,
   including a guest network that blocks traffic between devices. Done on an
   Android TV with an iPhone; open items are listed above.
 - [x] Independent review of the room host against the retired Convex rules.
+
+### Store review rehearsal
+
+1. Install the matching TV and Phone builds on devices on the same trusted
+   home network. Allow local discovery. No account or test login is needed.
+2. Launch Huddle on the TV. Open Huddle on a phone. Scan the white QR panel
+   or decline camera access and enter the four letters manually.
+3. Pick a nickname and avatar. The first player hosts. Choose Trivia and
+   start a solo round, or join a second phone and interrupt the countdown.
+4. Answer on the phone and watch the TV reveal. Finish the round, return
+   to Huddle, and relaunch the phone to check the seat survives.
+
+Provide reviewers with both builds and explain the hardware requirements.
+The LAN build cannot connect through guest Wi-Fi with client isolation.
+
+### Data to check before publication
+
+| Surface | Data and purpose | Review needed |
+|---|---|---|
+| Phone | Local guest profile with nickname and avatar. SecureStore keeps the last seat token and TV address for reconnecting. | Confirm profile reset, seat removal, OS backup and uninstall behavior. |
+| QR scanner | Optional camera access for decoding a room invitation. The app uses the decoded link. | Verify camera denial and manual entry. Check the final linked SDKs. |
+| TV | Room snapshot for recovery, including guest identifiers, nicknames, avatars, seat credentials and game state. Shared screens show names, scores and game progress. | Confirm when stored files are overwritten or deleted. The ten-minute room timeout governs resumption, not guaranteed erasure. |
+| Network | Direct local WebSockets carry room and game messages without transport encryption. | Test on trusted networks. Revisit retention, logging, encryption and disclosures before deploying any relay. |
+
+This inventory is for review. The final disclosures depend on the publisher,
+distribution choices, SDK behavior and the support service.
 
 ## Local-first plan (complete)
 
@@ -55,6 +106,134 @@ dependencies are in `.workflow/tasks.json`.
 ## Validation ledger
 
 Most recent first.
+
+### Soffpanelen and the shared room
+
+- Both apps use Room Protocol 6. Huddle keeps the seats on the TV while
+  phones browse. Suggestions are tied to seats. The host applies a game
+  and settings together. Starting from the room gives everyone five seconds
+  to interrupt. Returning keeps the game and settings.
+- Compared the saved Huddle join, identity, invitation, settings and full
+  room views with the original join-code concept. Removed the carousel,
+  shared browsing indices and unused room transitions.
+- Ran `pnpm install --frozen-lockfile`, `pnpm validate:architecture`,
+  `pnpm typecheck`, `pnpm lint`, `pnpm validate:workflow`,
+  `pnpm verify:dependency-security` and `git diff --check`. The initial
+  type errors were introduced during the edit. Completing the controller
+  and using `StyleSheet.absoluteFill` fixed them. The checks passed.
+- Used `pnpm sim:status`, the existing `pnpm dev:local --clear` session,
+  `adb reverse tcp:8081 tcp:8081`, `adb forward tcp:7789 tcp:7777`,
+  `xcrun simctl launch` and `maestro --device <iPhone> test <flow>`.
+  The first ten-seat match on Android TV and iPhone covered five questions,
+  tied favourites, standings, replay, final scores and returning to Huddle.
+  Earlier runs hit the retired swipe picker and a fixture timeout during
+  simulator startup. The follow-up room check exposed a stale phone seat
+  during a development reload. The TV's live session now takes precedence.
+- Removed the separate Ready screen, unused commands and duplicate TV
+  routing. The crowded-room and host-handoff flows watch the live lobby.
+  The Trivia fixture uses the same countdown as a host phone.
+- Ran `pnpm e2e:soffpanelen` on an iPhone 17 simulator with maximum text
+  and reduced motion enabled. It passed game suggestions, the countdown,
+  changing a vote, a tied reveal and guest permissions. Restored the
+  previous simulator preferences. The large-text capture prompted a
+  shorter countdown header so the room code no longer crowds the name.
+- Ran `pnpm --filter @huddle/phone exec expo export --platform ios --max-workers 1 --output-dir <dir>`
+  and `pnpm verify:bundle-seam -- <dir>`. The export passed and contained
+  neither question pack. The running Metro bundle still contained an
+  earlier game description, so both servers were restarted with
+  `pnpm dev:local --clear`. Checked the served iOS and Android bundles
+  with `curl`. Both now include the latest game description and omit
+  the old Ready flow. The first headless emulator retry timed out during
+  startup before a room opened. The Android TV emulator retry passed with
+  ten long-named bots. The tenth join stopped a Trivia countdown, a guest
+  stopped the next countdown, and Soffpanelen returned to the same ten
+  seats with five questions and 45 seconds selected. The captures prompted
+  a word-boundary adjustment for long names on the sofa.
+
+### Trivia final scoreboard
+
+- Updated the TV boards after reviewing four-, eight- and ten-player
+  designs. Testing is paused at the owner's request. The checks below
+  predate this change.
+
+### Showtime Trivia
+
+- Ship the TV and phone together on Room Protocol 5. The TV now closes
+  answering before revealing the solution, then awards points. The host
+  can pause the reveal countdown, resume it or advance to the next question.
+- `pnpm install --no-frozen-lockfile` replaced the old game fonts in both
+  apps. The first sandboxed install could not reach the registry.
+- `pnpm dev:local --clear` served the Android TV emulator and iPhone 17
+  simulator. Played five questions with eight bots, then with an iPhone
+  guest and nine bots, long names, reduced motion and maximum iPhone text.
+  Checked anonymous locks, scoring, hold and resume, tied ranks and final
+  scores. The host phone also returned the room to Huddle.
+- These checks caught issues introduced by the redesign. Centered the
+  answer between equal-width decorations, let the reveal fit long text,
+  kept single-word keys on one line and fixed a seam in the button artwork.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:workflow` (includes
+  architecture), `pnpm validate:packs`, `pnpm verify:dependency-security`
+  and `git diff --check` passed. The iOS export from
+  `pnpm --filter @huddle/phone exec expo export --platform ios` passed
+  `pnpm verify:bundle-seam`.
+- `pnpm e2e:trivia` passed on the iPhone simulator. Extra Maestro runs
+  alongside the software-rendered TV emulator missed timed taps. A separate
+  cleanup flow expected the room when the phone was already on the join
+  screen. After Fast Refresh left the previous room visible on TV, restarting
+  the development app and playing a new eight-player Movies round confirmed
+  the centered answer, including “Ratatouille”.
+- With the emulator stopped, `tools/e2e-flow.sh` passed a temporary solo
+  Maestro flow on the iPhone against `tools/headless-tv/headless-tv.ts`.
+  It covered Show question, answer submission, Hold, Resume and the next
+  question.
+
+### Native beta preparation and launch
+
+- `pnpm install --frozen-lockfile --prefer-offline` populated a disposable
+  checkout for native builds. The offline-only attempt lacked cached
+  dependencies. No dependency versions changed.
+- `pnpm --filter @huddle/phone prebuild --no-install` and
+  `pnpm --filter @huddle/tv prebuild --no-install` regenerated the native
+  projects. Both `pod install --no-repo-update` runs passed. The first
+  direct tvOS pod install exposed an existing React Native SVG alias issue
+  outside the pnpm wrapper. The generated Podfile now supplies the alias.
+  Expo still warns about optional system UI styling. The native Expo Router
+  module is skipped on tvOS.
+- `pnpm verify:release --android --apple` passed. A first version of the
+  new checker misread quoted Xcode identifiers. That was fixed.
+  `plutil -lint` passed on both generated Apple privacy manifests.
+  `NODE_ENV=production ./gradlew :app:processReleaseManifest` in each
+  Android project and `pnpm verify:release --merged --apple` passed.
+  The first merged phone manifest revealed inherited biometric permissions.
+  The final one excludes them. The initial local Android
+  `:app:bundleRelease` jobs were stopped for the launch changes. Full AABs,
+  signed archives and store submissions still need verification.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:workflow` (including
+  architecture), `pnpm validate:packs`, `pnpm verify:dependency-security`
+  and `git diff --check` passed. During the refactor the checks flagged a
+  state update in an effect, an empty TV feature directory and the removed
+  phone UI entrypoint. All three are resolved.
+- Fresh `expo export --platform ios --max-workers 1` runs passed for both
+  apps. `pnpm verify:bundle-seam -- <phone-dir>` confirmed the phone
+  excludes Trivia question content.
+- `./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --max-workers=2`
+  and `adb install -r` passed for Android TV. The cold emulator initially
+  showed black during a heavily loaded debug start. It reached the room.
+  With `pnpm dev:local` and local bots, the 1080p emulator showed the empty
+  ticket, compact and expanded tickets with two long names and all ten
+  seats filled. `node tools/run-simulators.mjs tv --dry-run` confirmed the
+  debug APK path and port forwarding.
+- The iPhone simulator passed `pnpm e2e:trivia` and
+  `pnpm e2e:room-handoff`. The latter initially landed on the scanner
+  during a live navigation edit. The stack now lists home first. The
+  seat and handoff flows now look for the current host and room labels.
+- With `pnpm dev:local`, the iPhone 17 simulator also passed
+  `pnpm e2e:phone-starts` and `pnpm e2e:seat-restore` after simulator URL
+  and XCTest snapshot timeouts during concurrent builds. A fresh
+  `xcodebuild` debug build and `xcrun simctl install` confirmed the blue
+  app icon, launch artwork and transition to the join screen.
+  `pnpm --filter @huddle/tv export:web -- --max-workers 1 --output-dir <dir>`
+  passed.
 
 ### Design cleanup
 

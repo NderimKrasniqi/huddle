@@ -1,14 +1,9 @@
 import type { GameLogic, GameLogicRegistry } from '@huddle/contracts';
+import { soffpanelenGameLogic } from '@huddle/game-soffpanelen/logic';
 import { triviaGameLogic } from '@huddle/game-trivia/logic';
 
-import { clampBrowsingIndex } from './browsing';
-
-export const GAME_LOGIC_REGISTRY: GameLogicRegistry = [triviaGameLogic];
+export const GAME_LOGIC_REGISTRY: GameLogicRegistry = [triviaGameLogic, soffpanelenGameLogic];
 
 export function gameLogicById(gameId: string): GameLogic | undefined {
   return GAME_LOGIC_REGISTRY.find((game) => game.metadata.id === gameId);
-}
-
-export function browsingIndex(stored: number | undefined | null): number {
-  return clampBrowsingIndex(stored, GAME_LOGIC_REGISTRY.length);
 }

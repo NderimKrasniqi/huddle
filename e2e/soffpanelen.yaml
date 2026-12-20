@@ -1,0 +1,85 @@
+appId: tv.huddle.phone
+---
+- runFlow:
+    when:
+      visible: Join a room
+    commands:
+      - tapOn: Join a room
+- openLink: huddle://join/${CODE}
+# A phone still seated elsewhere first looks up its old room, then asks to
+# leave it once the new room answers; through the relay that takes seconds.
+- extendedWaitUntil:
+    visible:
+      id: identity-screen|identity-room-handoff
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: identity-room-handoff
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identity-handoff-room-available
+          timeout: 20000
+      - tapOn:
+          id: identity-confirm-handoff
+- extendedWaitUntil:
+    visible:
+      id: identity-join
+    timeout: 20000
+- tapOn:
+    id: identity-join
+- extendedWaitUntil:
+    visible:
+      id: suggest-game
+    timeout: 60000
+- takeScreenshot: guestLobby
+- tapOn:
+    id: suggest-game
+- extendedWaitUntil:
+    visible:
+      id: picker-soffpanelen
+    timeout: 15000
+- takeScreenshot: guestLibrary
+- tapOn:
+    id: picker-soffpanelen
+- extendedWaitUntil:
+    visible:
+      id: phone-game-countdown
+    timeout: 15000
+- takeScreenshot: guestCountdown
+- extendedWaitUntil:
+    visible:
+      id: soffpanelen-pick-0
+    timeout: 60000
+- takeScreenshot: guestChoices
+- tapOn:
+    id: soffpanelen-pick-0
+- extendedWaitUntil:
+    visible:
+      id: soffpanelen-change
+    timeout: 10000
+- tapOn:
+    id: soffpanelen-change
+- extendedWaitUntil:
+    visible:
+      id: soffpanelen-pick-1
+    timeout: 10000
+- tapOn:
+    id: soffpanelen-pick-1
+- extendedWaitUntil:
+    visible:
+      id: soffpanelen-guess-2
+    timeout: 10000
+- takeScreenshot: guestPrediction
+- tapOn:
+    id: soffpanelen-guess-2
+- extendedWaitUntil:
+    visible:
+      id: soffpanelen-result
+    timeout: 15000
+- assertVisible: Helt rätt!
+- assertVisible: Rätt svar var 2
+- assertNotVisible:
+    id: soffpanelen-next
+- takeScreenshot: guestResult

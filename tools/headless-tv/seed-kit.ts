@@ -54,14 +54,6 @@ async function seedTv(): Promise<SeedTv> {
   return { url, code, close: async () => {} };
 }
 
-export async function startWhenReady(host: Bot, tries = 120): Promise<boolean> {
-  for (let i = 0; i < tries; i++) {
-    if (await host.attempt('startGame', {})) return true;
-    await sleep(1000);
-  }
-  return false;
-}
-
 export function stateOf(bot: Bot): Record<string, unknown> | undefined {
   const running = bot.view('running');
   return running?.kind === 'running' ? (running.state as Record<string, unknown>) : undefined;

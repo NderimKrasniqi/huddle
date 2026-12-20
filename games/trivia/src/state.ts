@@ -6,7 +6,7 @@ export const INTRO_SECONDS = 3;
 
 export const QUESTION_SECONDS = 20;
 
-export const REVEAL_SECONDS = 30;
+export const REVEAL_SECONDS = 8;
 
 export function beatOf(state: TriviaState): string {
   return `${state.questionIndex}:${state.phase}`;

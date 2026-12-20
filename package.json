@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings=0",
     "audit:prod": "pnpm audit --prod",
     "verify:dependency-security": "node tools/verify-dependency-security.cjs",
+    "verify:release": "python3 tools/release/verify.py",
     "validate:packs": "node --import tsx games/trivia/src/content/validate-packs.ts",
     "verify:bundle-seam": "node tools/verify-client-bundle.cjs",
     "sim:status": "node tools/run-simulators.mjs status",
@@ -27,6 +28,7 @@
     "e2e:phone-starts": "tools/e2e-flow.sh e2e/phone-starts.yaml",
     "e2e:crowded-room": "tools/e2e-seeded.sh tools/headless-tv/seed-crowded-room.ts e2e/crowded-room.yaml",
     "e2e:host-handoff": "tools/e2e-seeded.sh tools/headless-tv/seed-crowded-room.ts e2e/host-handoff.yaml",
+    "e2e:soffpanelen": "tools/e2e-seeded.sh tools/headless-tv/seed-soffpanelen-room.ts e2e/soffpanelen.yaml",
     "e2e:trivia": "tools/e2e-seeded.sh tools/headless-tv/seed-trivia-room.ts e2e/trivia-answer.yaml",
     "e2e:seat-restore": "tools/e2e-seeded.sh tools/headless-tv/seed-two-rooms.ts e2e/seat-restore.yaml",
     "e2e:room-handoff": "tools/e2e-seeded.sh tools/headless-tv/seed-two-rooms.ts e2e/room-handoff.yaml"

@@ -20,7 +20,6 @@ export type PlayroomAvatarProps = {
   readonly avatarId: AvatarId;
   readonly size: number;
   readonly host?: boolean;
-  readonly ready?: boolean;
   readonly away?: boolean;
   readonly accessibilityLabel?: string;
   readonly style?: StyleProp<ViewStyle>;
@@ -31,7 +30,6 @@ export function PlayroomAvatar({
   avatarId,
   size,
   host = false,
-  ready = false,
   away = false,
   accessibilityLabel,
   style,
@@ -51,21 +49,6 @@ export function PlayroomAvatar({
       {host ? (
         <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.black }]}>
           <Image source={PLAYROOM_ARTWORK.props.crown} style={{ width: badge * 0.66, height: badge * 0.55 }} resizeMode="contain" accessible={false} />
-        </Animated.View>
-      ) : null}
-      {ready ? (
-        <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.accent }]}>
-          <View
-            style={{
-              width: badge * 0.26,
-              height: badge * 0.46,
-              marginTop: -badge * 0.08,
-              borderColor: playroomColors.black,
-              borderRightWidth: badge * 0.11,
-              borderBottomWidth: badge * 0.11,
-              transform: [{ rotate: '45deg' }],
-            }}
-          />
         </Animated.View>
       ) : null}
     </View>

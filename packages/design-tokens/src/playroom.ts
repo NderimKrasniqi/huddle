@@ -26,7 +26,7 @@ export const playroomColors = {
 
 export const playroomScrim = 'rgba(0, 0, 0, 0.65)';
 export const playroomButtonEdge = 'rgba(0, 0, 0, 0.18)';
-export const playroomCoverColors: Readonly<Record<string, string>> = { trivia: 'transparent' };
+export const playroomCoverColors: Readonly<Record<string, string>> = { trivia: 'transparent', soffpanelen: 'transparent' };
 export type PlayroomColor = keyof typeof playroomColors;
 
 export const playroomFonts = {

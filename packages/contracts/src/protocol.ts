@@ -10,7 +10,7 @@ import {
   type RateLimitRejection,
 } from './room-contracts';
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 6;
 
 const MAX_FRAME_LENGTH = 256 * 1024;
 
@@ -31,15 +31,9 @@ const COMMAND_ARGS = {
   leaveRoom: noArgs,
   transferHost: z.object({ playerId: id }),
   removePlayer: z.object({ playerId: id }),
-  browseGame: z.object({ index: z.number().int() }),
-  selectGame: z.object({ gameId: id, mode: mode.optional() }),
-  configureGame: z.object({ gameId: id.optional(), settings, mode: mode.optional() }),
+  suggestGame: z.object({ gameId: id.nullable() }),
+  configureGame: z.object({ gameId: id, mode, settings: settings.optional() }),
   setJoinExpanded: z.object({ expanded: z.boolean() }),
-  finalizeGameSetup: noArgs,
-  setGameReady: z.object({ ready: z.boolean() }),
-  reopenGameSetup: noArgs,
-  cancelGameSetup: noArgs,
-  startGame: z.object({ gameId: id.optional(), settings: settings.optional(), mode: mode.optional() }),
   startCountdown: noArgs,
   stopCountdown: noArgs,
   endGame: noArgs,
@@ -73,19 +67,17 @@ const availability = z.object({ full: z.boolean(), takenAvatarIds: z.array(avata
 const VIEW_VALUES = {
   session: session.nullable(),
   roster: z.array(
-    z.object({ playerId: id, nickname: z.string(), away: z.boolean(), host: z.boolean(), avatar }),
+    z.object({ playerId: id, nickname: z.string(), away: z.boolean(), host: z.boolean(), avatar, suggestion: id.optional() }),
   ),
   setup: z
     .object({
       gameId: id,
       settings,
       mode,
-      stage: z.enum(['configuring', 'ready', 'countdown']),
-      readyPlayerIds: z.array(id),
+      stage: z.enum(['configuring', 'countdown']),
       countdownRemainingMs: z.number().nonnegative().optional(),
     })
     .nullable(),
-  browsing: z.number().int().nullable(),
   running: z
     .discriminatedUnion('kind', [
       z.object({
@@ -113,7 +105,7 @@ const VIEW_VALUES = {
 export type ViewName = keyof typeof VIEW_VALUES;
 export type ViewValue<Name extends ViewName> = z.infer<(typeof VIEW_VALUES)[Name]>;
 
-export const PHONE_VIEWS: readonly ViewName[] = ['session', 'roster', 'setup', 'browsing', 'running', 'connection'];
+export const PHONE_VIEWS: readonly ViewName[] = ['session', 'roster', 'setup', 'running', 'connection'];
 
 const COMMAND_RESULTS = {
   joinAvailability: availability,

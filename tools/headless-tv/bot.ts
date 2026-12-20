@@ -98,16 +98,6 @@ export class Bot {
     });
   }
 
-  async attempt<Name extends CommandName>(name: Name, args: CommandArgs<Name>): Promise<boolean> {
-    try {
-      await this.command(name, args);
-      return true;
-    } catch (error) {
-      if (error instanceof BotRefusal) return false;
-      throw error;
-    }
-  }
-
   view<Name extends ViewName>(name: Name): ViewValue<Name> | undefined {
     return this.views.get(name) as ViewValue<Name> | undefined;
   }

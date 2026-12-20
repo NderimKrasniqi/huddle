@@ -1,13 +1,14 @@
+import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2/800ExtraBold';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
 import { DMSans_900Black } from '@expo-google-fonts/dm-sans/900Black';
 import { useFonts } from '@expo-google-fonts/dm-sans/useFonts';
-import { LibreBaskerville_400Regular } from '@expo-google-fonts/libre-baskerville/400Regular';
-import { LibreBaskerville_700Bold_Italic } from '@expo-google-fonts/libre-baskerville/700Bold_Italic';
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
+import { Shrikhand_400Regular } from '@expo-google-fonts/shrikhand/400Regular';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { StatusSurface } from '@huddle/ui/native';
 import { RoomClientProvider } from '../src/platform/room-client/native';
@@ -16,41 +17,19 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function TvLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    Baloo2_800ExtraBold,
     DMSans_500Medium,
     DMSans_700Bold,
     DMSans_800ExtraBold,
     DMSans_900Black,
-    LibreBaskerville_400Regular,
-    LibreBaskerville_700Bold_Italic,
+    BricolageGrotesque_800ExtraBold,
+    Shrikhand_400Regular,
   });
-  const [frameReady, setFrameReady] = useState(false);
-
-  const ready = (fontsLoaded || fontError !== null) && frameReady;
-
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setFrameReady(true);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    if (fontError) SplashScreen.hide();
+  }, [fontError]);
 
-  useEffect(() => {
-    if (!ready) return;
-    void SplashScreen.hideAsync();
-  }, [ready]);
-
-  if (!ready) {
-    return (
-      <StatusSurface
-        platform="tv"
-        variant={fontError ? 'error' : 'loading'}
-        systemFont={fontError !== null}
-        title={fontError ? "Huddle couldn't start" : 'Starting Huddle…'}
-        message={fontError ? 'Huddle could not load its typeface. Restart the app to try again.' : 'Getting things ready'}
-      />
-    );
-  }
-
+  if (!fontsLoaded && !fontError) return null;
   if (fontError) {
     return (
       <StatusSurface

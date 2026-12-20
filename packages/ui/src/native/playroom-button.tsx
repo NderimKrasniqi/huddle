@@ -32,6 +32,7 @@ export type PlayroomButtonProps = {
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly bursts?: boolean;
+  readonly prominent?: boolean;
   readonly accessibilityLabel?: string;
   readonly accessibilityHint?: string;
   readonly style?: StyleProp<ViewStyle>;
@@ -46,6 +47,7 @@ export function PlayroomButton({
   disabled = false,
   busy = false,
   bursts = false,
+  prominent = false,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -74,10 +76,10 @@ export function PlayroomButton({
       testID={testID}
       style={bursts ? null : style}
     >
-      <Animated.View style={[variant === 'link' ? styles.link : styles.button, tone.container, pressStyle]}>
+      <Animated.View style={[variant === 'link' ? styles.link : styles.button, prominent && (variant === 'primary' ? styles.hero : styles.large), tone.container, pressStyle]}>
         {icon && !busy ? <Image source={PLAYROOM_ARTWORK.props[icon]} accessible={false} resizeMode="contain"
           style={{ width: 22, height: 22, tintColor: playroomColors[tone.text] }} /> : null}
-        <PlayroomText color={tone.text} style={[variant === 'link' ? styles.linkText : styles.label, busy ? styles.hidden : null]}>
+        <PlayroomText color={tone.text} style={[variant === 'link' ? styles.linkText : styles.label, prominent && (variant === 'primary' ? styles.heroText : styles.largeText), busy ? styles.hidden : null]}>
           {label}
         </PlayroomText>
         {busy ? <ActivityIndicator color={playroomColors[tone.text]} style={styles.spinner} /> : null}
@@ -128,6 +130,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { flexShrink: 1, ...playroomPhone.type.label, fontSize: 18, fontFamily: playroomFonts.heading, textAlign: 'center' },
+  large: { minHeight: 69 },
+  hero: { minHeight: 82 },
+  largeText: { fontSize: 23, lineHeight: 30, fontFamily: playroomFonts.strong },
+  heroText: { fontSize: 27, lineHeight: 34 },
   linkText: { ...playroomPhone.type.label, textAlign: 'center' },
   hidden: { opacity: 0 },
   spinner: { position: 'absolute' },

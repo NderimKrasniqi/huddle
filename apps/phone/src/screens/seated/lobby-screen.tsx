@@ -1,5 +1,5 @@
-import { singleGame, roundSummary } from '@huddle/game-registry';
-import { ROOM_PLAYER_CAP } from '@huddle/domain';
+import { roundDetails } from '@huddle/game-registry';
+import { nameList, ROOM_PLAYER_CAP, type GameModule, type GameSettings, type GameSettingsMode } from '@huddle/domain';
 import { playroomColors, playroomEasing, playroomMotion, playroomPhone } from '@huddle/design-tokens';
 import {
   PlayroomAvatar,
@@ -9,10 +9,14 @@ import {
   PlayroomText,
   PlayroomPressable,
 } from '@huddle/ui/native';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
 
 import { rosterRowControls, type lobbyStanding, type RosterSeat } from '../../features/room';
+import type { SetupView } from '../../platform/room-client';
+import { PickerScreen } from './picker-screen';
+import { GameSettingsScreen } from './setup-screen';
 import type { PlayerSession } from '../../platform/session';
 import type { BusyAction } from '../use-room-action';
 import { InviteAction } from './invite';
@@ -20,70 +24,100 @@ import { PhoneFrame, PhoneNotice, PhoneTopBar } from './phone-frame';
 
 type LobbyScreenProps = {
   readonly session: PlayerSession;
-  readonly returned?: boolean;
-  readonly welcoming?: boolean;
+  readonly game: GameModule;
+  readonly setup?: SetupView | null;
+  readonly onConfigure: (gameId: string, mode: GameSettingsMode, settings: GameSettings) => Promise<boolean>;
+  readonly onSuggest: (gameId: string | null) => void;
   readonly roster: readonly RosterSeat[];
   readonly standing: ReturnType<typeof lobbyStanding>;
   readonly busy: BusyAction;
   readonly failure?: string;
   readonly success?: string;
   readonly onInvite?: () => void;
-  readonly onStandard?: () => void;
-  readonly onSetup: () => void;
+  readonly onStart: () => void;
   readonly onManage: (seat: RosterSeat) => void;
   readonly onLeave: () => void;
 };
 
-export function LobbyScreen(props: LobbyScreenProps) {
-  const { session, roster, standing, busy, failure, success, onSetup, onLeave, returned, welcoming } = props;
-  const me = roster.find((seat) => seat.playerId === session.playerId);
-  const avatarId = me?.avatar ?? session.avatar;
-  const you = { nickname: me?.nickname ?? session.nickname, avatarId };
+type Page = 'home' | 'games' | 'players' | { game: GameModule; from: 'games' | 'home' };
 
-  const game = singleGame?.metadata;
-  const host = standing.hostNickname ?? 'The host';
-  return (
-    <PhoneFrame
-      testID="phone-lobby"
-      footer={
-        <>
-          {standing.youAreHost ? (
-            <>
-              {game ? <PlayroomButton variant="raised" icon="tune" label="Settings" onPress={onSetup}
-                disabled={busy !== null} busy={busy === 'select'} testID="open-game-picker" /> : null}
-              <PlayroomButton
-                icon={game ? 'play' : undefined}
-                label={game ? (returned ? 'Play ' + game.title + ' again' : 'Start ' + game.title) : 'Choose a game'}
-                onPress={props.onStandard ?? onSetup}
-                busy={busy === 'browse' || busy === 'finalize'}
-                disabled={busy !== null}
-                testID={game ? 'standard-round' : 'open-game-picker'}
-              />
-            </>
-          ) : null}
-          <PlayroomButton label="Leave room" variant="link" onPress={onLeave} busy={busy === 'leave'} testID="leave-room" />
-        </>
-      }
-    >
-      <PhoneTopBar you={{ ...you, nickname: standing.youAreHost ? you.nickname + ' · Host' : you.nickname }} />
-      <InviteAction onPress={props.onInvite} />
-      <View style={styles.focus}>
-        {standing.youAreHost && singleGame ? (
+export function LobbyScreen(props: LobbyScreenProps) {
+  const { session, roster, standing, busy, failure, success, onLeave, game, setup } = props;
+  const [page, setPage] = useState<Page>('home');
+  const { height, width } = useWindowDimensions();
+  const me = roster.find(seat => seat.playerId === session.playerId);
+  const host = standing.youAreHost;
+  const nickname = me?.nickname ?? session.nickname;
+  const you = { nickname: host ? nickname + ' · Host' : nickname, avatarId: me?.avatar ?? session.avatar };
+  const home = () => setPage('home');
+  const players = () => setPage('players');
+  const settings = setup?.gameId === game.metadata.id ? setup.settings : undefined;
+  const details = roundDetails(game, settings);
+  const { min, max } = game.metadata.playerRange;
+  const needed = min - roster.length;
+  const away = roster.filter(seat => seat.away).map(seat => seat.nickname);
+  const full = roster.length === ROOM_PLAYER_CAP;
+  const tall = height >= 780;
+  if (page === 'games') {
+    return <PickerScreen you={you} host={host} hostName={standing.hostNickname} roster={roster} busy={busy} failure={failure}
+      selected={me?.suggestion} onPlayers={players} onClose={home} onSuggest={props.onSuggest}
+      onChoose={choice => setPage({ game: choice, from: 'games' })} />;
+  }
+  if (typeof page === 'object') {
+    const current = page.game.metadata.id === game.metadata.id;
+    return <GameSettingsScreen module={page.game} current={current} fromGames={page.from === 'games'}
+      setup={current ? setup : undefined} busy={busy} failure={failure} onBack={() => setPage(page.from)}
+      onApply={async (mode, draft) => {
+        if (await props.onConfigure(page.game.metadata.id, mode, draft)) home();
+      }} />;
+  }
+  if (page === 'home') {
+    return (
+      <PhoneFrame testID="phone-lobby" footer={
+        host ? (
           <>
-            <PlayroomGameCover gameId={singleGame.metadata.id} height={108} style={styles.poster} />
-            <PlayroomText style={playroomPhone.type.hero}>{singleGame.metadata.title}</PlayroomText>
-            <PlayroomText style={styles.detail} color="muted">{roundSummary(singleGame)}</PlayroomText>
+            <PlayroomButton prominent={tall} variant="raised" label="Change game" onPress={() => setPage('games')}
+              disabled={busy !== null} testID="open-game-picker" />
+            <PlayroomButton prominent={tall} variant="raised" icon="tune" label="Settings" testID="game-settings"
+              onPress={() => setPage({ game, from: 'home' })} disabled={busy !== null} />
+            <PlayroomButton prominent={tall} icon="play" label={'Start ' + game.metadata.title} onPress={props.onStart}
+              busy={busy === 'start'} disabled={busy !== null || needed > 0 || roster.length > max || away.length > 0} testID="standard-round" />
           </>
-        ) : (
-          <>
-            <View style={styles.guest}><PlayroomAvatar avatarId={avatarId} size={146} /></View>
-            <PlayroomText style={playroomPhone.type.heading}>{welcoming ? 'You’re in!' : you.nickname}</PlayroomText>
-            <PlayroomText style={styles.detail} color="muted" testID="guest-lobby-host">
-              {standing.youAreHost ? 'Choose a game for the room.' : host + ' is hosting. You can tap ready once the game is set.'}
+        ) : <PlayroomButton prominent={tall} label="Suggest a game" onPress={() => setPage('games')} testID="suggest-game" />
+      }>
+        <PhoneTopBar you={you} onPlayers={players} />
+        {host && (full ? <PlayroomText style={styles.full} color="accent">Room full</PlayroomText> : <InviteAction onPress={props.onInvite} />)}
+        <View style={styles.focus}>
+          <PlayroomGameCover gameId={game.metadata.id} height={Math.min(width * 0.34, height * 0.17, 162)} style={styles.poster} />
+          <PlayroomText numberOfLines={1} adjustsFontSizeToFit style={playroomPhone.type.hero}>{game.metadata.title}</PlayroomText>
+          <PlayroomText style={styles.summary} numberOfLines={1} adjustsFontSizeToFit>{details.main}</PlayroomText>
+          <PlayroomText style={styles.detail} color="muted">{details.extra || game.metadata.tagline}</PlayroomText>
+          {away.length > 0 ? (
+            <PlayroomText style={styles.detail} color="accent" accessibilityLiveRegion="polite">
+              {'Reconnecting: ' + nameList(away) + '.'}
             </PlayroomText>
-          </>
-        )}
-      </View>
+          ) : needed > 0 ? <PlayroomText style={styles.detail} color="accent">
+            {'Waiting for ' + needed + ' more ' + (needed === 1 ? 'player' : 'players')}
+          </PlayroomText> : null}
+          {!host ? (
+            <View style={styles.guestInfo}>
+              <PlayroomText color="muted" style={styles.center} testID="guest-lobby-host">
+                {(standing.hostNickname ?? 'The host') + ' is hosting.'}
+              </PlayroomText>
+              <PlayroomText style={styles.code}>{session.code}</PlayroomText>
+            </View>
+          ) : null}
+        </View>
+        {failure ? <PhoneNotice testID="phone-lifecycle-error">{failure}</PhoneNotice> : null}
+        {success ? <PlayroomPill tone="success" testID="phone-lifecycle-success">{success}</PlayroomPill> : null}
+      </PhoneFrame>
+    );
+  }
+  return (
+    <PhoneFrame testID="phone-room-options" footer={
+      <PlayroomButton label="Leave room" variant="link" onPress={onLeave} busy={busy === 'leave'} testID="leave-room" />
+    }>
+      <PhoneTopBar you={you} back={{ label: 'Room', onPress: home }} />
       <View style={styles.roomHeader} testID="phone-room-code-tiles">
         <PlayroomText style={playroomPhone.type.label} color="muted">{roster.length === ROOM_PLAYER_CAP ? 'Room full' : 'Room code'}</PlayroomText>
         <PlayroomText style={styles.code}>{session.code}</PlayroomText>
@@ -195,8 +229,10 @@ export function ManagePlayerScreen({ player, you, busy, onBack, onTransfer, onRe
 
 const styles = StyleSheet.create({
   focus: { justifyContent: 'center', alignItems: 'center', gap: 8, minHeight: 225, flexGrow: 1 },
-  detail: { ...playroomPhone.type.body, textAlign: 'center' },
-  guest: { backgroundColor: playroomColors.blue, borderRadius: 20, alignItems: 'center', width: '100%', paddingVertical: 10 },
+  detail: { ...playroomPhone.type.label, fontSize: 20, lineHeight: 27, textAlign: 'center' },
+  summary: { ...playroomPhone.type.title, textAlign: 'center' },
+  full: { ...playroomPhone.type.title, textAlign: 'center', paddingVertical: 15, borderColor: playroomColors.border, borderTopWidth: 1, borderBottomWidth: 1 },
+  guestInfo: { alignItems: 'center', gap: 7, marginTop: 16 },
   roomHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   code: { ...playroomPhone.type.title, letterSpacing: 3 },
   poster: { width: '100%' },

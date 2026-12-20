@@ -1,4 +1,4 @@
-import type { AvatarId, GameSettings, GameSetupMode, GameSetupStage } from '@huddle/domain';
+import type { AvatarId, GameSettings, GameSetupMode, RoomGameSetup } from '@huddle/domain';
 
 export type Seat = {
   readonly playerId: string;
@@ -8,6 +8,7 @@ export type Seat = {
   away: boolean;
   readonly avatar: AvatarId;
   readonly guestId?: string;
+  suggestion?: string;
 };
 
 export type SeatPreview = {
@@ -16,15 +17,6 @@ export type SeatPreview = {
   nickname: string;
   avatar: AvatarId;
   updatedAt: number;
-};
-
-export type Setup = {
-  readonly gameId: string;
-  readonly settings: GameSettings;
-  readonly mode: GameSetupMode;
-  readonly stage: GameSetupStage;
-  readonly readyPlayerIds: readonly string[];
-  readonly countdownEndsAt?: number;
 };
 
 export type StoredGame = {
@@ -45,9 +37,8 @@ export type RoomState = {
   readonly code: string;
   hostPlayerId?: string;
   joinExpandedBy?: string;
-  setup?: Setup;
+  setup?: RoomGameSetup;
   game?: StoredGame;
-  browsingGameIndex?: number;
   tvAway: boolean;
   tvAwaySince?: number;
   seats: Seat[];

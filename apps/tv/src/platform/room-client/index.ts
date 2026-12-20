@@ -1,5 +1,5 @@
 import type { ViewValue } from '@huddle/contracts/protocol';
-import type { LanJoin, RunningGameResponse } from '@huddle/domain';
+import type { LanJoin, RoomGameSetup, RunningGameResponse } from '@huddle/domain';
 
 export type OpenRoom = {
   readonly roomId: string;
@@ -11,19 +11,11 @@ export type OpenRoom = {
 export type RosterSeat = ViewValue<'roster'>[number];
 export type SeatArrival = ViewValue<'arrivals'>[number];
 
-export type TvSetupView = {
-  readonly gameId: string;
-  readonly settings: Readonly<Record<string, string>>;
-  readonly mode: 'quick' | 'standard' | 'custom';
-  readonly stage: 'configuring' | 'ready' | 'countdown';
-  readonly readyPlayerIds: readonly string[];
-  readonly countdownEndsAt?: number;
-};
+export type TvSetupView = RoomGameSetup;
 
 export type TvViews = {
   readonly roster: readonly RosterSeat[];
   readonly running: RunningGameResponse;
-  readonly browsing: number | null;
   readonly setup: TvSetupView | null;
   readonly joinExpanded: boolean;
   readonly arrivals: readonly SeatArrival[];

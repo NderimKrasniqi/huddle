@@ -15,6 +15,22 @@ apps/*/modules/*/android/.cxx/
 *.ipa
 *.apk
 *.aab
+*.xcarchive/
+*.xcresult/
+
+# Local release credentials
+credentials.json
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
 
 # Rust relay build output
 relay/target/
@@ -25,6 +41,10 @@ relay/target/
 # Local environment overrides
 .env.local
 .env*.local
+.env
+.env.production
+.pnpm-store/
+/convex/
 
 # Testing
 coverage/

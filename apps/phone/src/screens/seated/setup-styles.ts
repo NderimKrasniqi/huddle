@@ -4,10 +4,9 @@ import { StyleSheet } from 'react-native';
 const RING = 220;
 
 export const setupStyles = StyleSheet.create({
-  thumbSpacer: { flexGrow: 1, minHeight: 8 },
-  guest: { gap: 8, backgroundColor: playroomColors.blue, borderRadius: 20, paddingVertical: 14, alignItems: 'center' },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 55, paddingVertical: 8 },
-  summaryValue: { flexShrink: 1, textAlign: 'right', maxWidth: '55%' },
+  gameIcon: { width: 72 },
+  rowLabel: { ...playroomPhone.type.body, flex: 1, fontSize: 19, lineHeight: 25 },
+  summaryValue: { ...playroomPhone.type.label, fontSize: 20, lineHeight: 26, textAlign: 'right', maxWidth: '55%' },
   flex: {
     flex: 1,
   },
@@ -36,59 +35,14 @@ export const setupStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: playroomColors.border,
   },
-  settings: {
-    gap: 14,
-  },
-  block: {
-    gap: 8,
-  },
   blockHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 6,
-    borderRadius: playroomRadii.input,
-    backgroundColor: playroomColors.surface,
-    borderWidth: 1,
-    borderColor: playroomColors.border,
-  },
-  step: {
-    width: playroomPhone.minTarget,
-    height: playroomPhone.minTarget,
-    borderRadius: 14,
-    backgroundColor: playroomColors.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepOff: {
-    backgroundColor: playroomColors.disabled,
-  },
-  stepLabel: {
-    fontSize: 26,
-    lineHeight: 30,
-  },
-  stepValue: {
-    ...playroomPhone.type.title,
-    minWidth: 34,
-    textAlign: 'center',
-  },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: playroomPhone.minTarget + 8,
-    paddingHorizontal: 12,
-    borderRadius: playroomRadii.input,
-    backgroundColor: playroomColors.surface,
-    borderWidth: 1,
-    borderColor: playroomColors.border,
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 71, paddingVertical: 10,
+    borderBottomWidth: 1, borderColor: playroomColors.border,
   },
   chevron: {
     fontSize: 24,
@@ -129,19 +83,6 @@ export const setupStyles = StyleSheet.create({
     borderRightWidth: 2.5,
     borderBottomWidth: 2.5,
     transform: [{ rotate: '45deg' }],
-  },
-  readyContext: {
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 8,
-  },
-  summary: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: playroomRadii.input,
-    backgroundColor: playroomColors.surface,
-    borderWidth: 1,
-    borderColor: playroomColors.border,
   },
   countdown: {
     alignItems: 'stretch',

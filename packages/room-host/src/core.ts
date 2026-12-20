@@ -1,38 +1,27 @@
 import type { CommandArgs, CommandName, CommandResult } from '@huddle/contracts/protocol';
 import {
   AWAY_AFTER_MS,
+  COUNTDOWN_MS,
   type GameEvent,
-  type GameLogic,
   type GamePlayer,
-  type GameSettings,
-  type GameSetupMode,
+  type RoomGameSetup,
   generateRoomCode,
   generateSessionToken,
-  readiness,
   refusalToStart,
   ROOM_EXPIRY_MS,
   roomPhase,
-  settingsFrom,
-  settingsRefusal,
-  settingsRefusalForMode,
 } from '@huddle/domain';
-import { GAME_LOGIC_REGISTRY, gameLogicById } from '@huddle/game-registry/logic';
+import { gameLogicById } from '@huddle/game-registry/logic';
 
 import type { Connection, Connections } from './connections';
 import { advanceGame, decodeStoredRuntime, validatedDeadline } from './game-runtime';
 import type { CancelTimer, HostPorts } from './ports';
 import { RateLimiter } from './rate-limits';
 import { Refusal } from './refusal';
-import { withoutCountdown } from './setup';
+import { setupForGame, withoutCountdown } from './setup';
 import { type HostSnapshot, type RoomState, type Seat, SNAPSHOT_VERSION, type StoredGame } from './state';
 
 export type { Connection };
-
-type StartArgs = {
-  readonly gameId?: string;
-  readonly settings?: Record<string, string>;
-  readonly mode?: GameSetupMode;
-};
 
 export type CommandTable = {
   readonly [Name in CommandName]: (connection: Connection, args: CommandArgs<Name>) => CommandResult<Name>;
@@ -91,10 +80,8 @@ export class RoomCore {
     if (savedGameId !== undefined && gameLogicById(savedGameId) === undefined) {
       room.game = undefined;
       room.setup = undefined;
-      room.browsingGameIndex = undefined;
     }
     if (room.setup !== undefined) room.setup = withoutCountdown(room.setup);
-    else if (GAME_LOGIC_REGISTRY.length === 1) room.browsingGameIndex = undefined;
     const running = room.game;
     if (running !== undefined && running.deadlineAt !== undefined) {
       const { deadlineAt, deadlineBeat: _beat, deadlineEvent: _event, ...rest } = running;
@@ -120,7 +107,7 @@ export class RoomCore {
     this.room.game = this.pauseGameClock(this.room.game);
     this.room.tvAway = true;
     this.room.tvAwaySince = this.ports.now();
-    this.reconcileCountdown();
+    this.stopCountdown();
   }
 
   restoreTv(): void {
@@ -179,7 +166,7 @@ export class RoomCore {
 
   private markAway(seat: Seat): void {
     seat.away = true;
-    this.reconcileCountdown();
+    this.stopCountdown();
     this.handOverRoom(seat, false);
     this.pauseForDisconnectedPlayer();
   }
@@ -249,35 +236,24 @@ export class RoomCore {
     return target;
   }
 
-  dropReady(playerId: string): void {
+  startCountdown(): void {
     const setup = this.room.setup;
-    if (setup !== undefined) this.room.setup = { ...setup, readyPlayerIds: setup.readyPlayerIds.filter((id) => id !== playerId) };
-  }
-
-  private readyCheckComplete(): boolean {
-    const setup = this.room.setup;
-    if (setup === undefined || this.room.game !== undefined || this.room.tvAway) return false;
-    return readiness({
-      stage: setup.stage,
-      seats: this.room.seats.map((seat) => ({ playerId: seat.playerId, away: seat.away })),
-      readyPlayerIds: setup.readyPlayerIds,
-      playerRange: gameLogicById(setup.gameId)?.metadata.playerRange,
-    }).complete;
-  }
-
-  reconcileCountdown(): void {
-    const setup = this.room.setup;
-    if (setup?.stage !== 'countdown' || this.readyCheckComplete()) return;
-    this.cancelCountdownTimer();
-    this.room.setup = withoutCountdown(setup);
-  }
-
-  armCountdown(endsAt: number, afterMs: number): void {
-    this.cancelCountdownTimer();
-    this.countdownTimer = this.ports.setTimer(afterMs, () => {
+    if (setup?.stage === 'countdown') return;
+    if (!setup) throw new Refusal({ kind: 'setupNotFound' });
+    this.validatedStart(setup);
+    const endsAt = this.ports.now() + COUNTDOWN_MS;
+    this.room.setup = { ...setup, stage: 'countdown', countdownEndsAt: endsAt };
+    this.countdownTimer = this.ports.setTimer(COUNTDOWN_MS, () => {
       this.countdownTimer = undefined;
       this.change(() => this.launchCountdown(endsAt));
     });
+  }
+
+  stopCountdown(): void {
+    const setup = this.room.setup;
+    if (setup?.stage !== 'countdown') return;
+    this.cancelCountdownTimer();
+    this.room.setup = withoutCountdown(setup);
   }
 
   cancelCountdownTimer(): void {
@@ -288,46 +264,27 @@ export class RoomCore {
   private launchCountdown(endsAt: number): void {
     const setup = this.room.setup;
     if (setup?.stage !== 'countdown' || setup.countdownEndsAt !== endsAt) return;
-    if (!this.readyCheckComplete()) {
-      this.room.setup = withoutCountdown(setup);
-      return;
-    }
     try {
-      this.startFromSetup({});
+      this.startFromSetup(setup);
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       this.room.setup = withoutCountdown(setup);
     }
   }
 
-  validatedStart(args: StartArgs): { game: GameLogic; players: GamePlayer[]; requestedSettings: GameSettings | undefined } {
-    const setup = this.room.setup;
+  private validatedStart(setup: RoomGameSetup) {
     if (this.room.tvAway) throw new Refusal({ kind: 'tvUnavailable' });
-    const gameId = args.gameId ?? setup?.gameId;
-    if (gameId === undefined) throw new Refusal({ kind: 'setupNotFound' });
-    const game = gameLogicById(gameId);
-    if (game === undefined) throw new Refusal({ kind: 'gameNotInstalled', gameId });
+    const { game, settings } = setupForGame(setup.gameId, setup.mode, setup.settings);
     const players = this.gamePlayers();
-    if (setup?.stage !== 'ready' && setup?.stage !== 'countdown') throw new Refusal({ kind: 'setupNotReady' });
-    const away = players.filter((player) => player.away).map((player) => player.playerId);
+    const away = players.filter(player => player.away).map(player => player.playerId);
     if (away.length > 0) throw new Refusal({ kind: 'playersAway', playerIds: away });
-    const ready = new Set(setup.readyPlayerIds);
-    const unready = players.filter((player) => !ready.has(player.playerId)).map((player) => player.playerId);
-    if (unready.length > 0) throw new Refusal({ kind: 'playersNotReady', playerIds: unready });
-    const requestedSettings = { ...setup.settings, ...args.settings };
-    const mode = args.mode ?? setup.mode;
-    const refusal =
-      refusalToStart(roomPhase(this.room.game, setup), players.length, game.metadata.playerRange) ??
-      (mode !== undefined
-        ? settingsRefusalForMode(game.settingsSchema, game.settingsPresentation, requestedSettings, mode)
-        : settingsRefusal(game.settingsSchema, requestedSettings));
-    if (refusal !== null) throw new Refusal(refusal);
-    return { game, players, requestedSettings };
+    const refusal = refusalToStart(roomPhase(this.room.game, setup), players.length, game.metadata.playerRange);
+    if (refusal) throw new Refusal(refusal);
+    return { game, players, settings };
   }
 
-  startFromSetup(args: StartArgs): void {
-    const { game, players, requestedSettings } = this.validatedStart(args);
-    const settings = settingsFrom(game.settingsSchema, requestedSettings);
+  private startFromSetup(setup: RoomGameSetup): void {
+    const { game, players, settings } = this.validatedStart(setup);
     let state: unknown;
     try {
       state = game.decodeState(game.createInitialState({ players, settings, seed: Math.floor(this.ports.random() * 2 ** 31) }));
@@ -340,7 +297,7 @@ export class RoomCore {
       stateVersion: game.stateVersion,
       state,
       settings,
-      mode: args.mode ?? this.room.setup?.mode ?? 'standard',
+      mode: setup.mode,
     };
     const deadline = validatedDeadline(this.ports.log, this.room.roomId, running, game, state);
     if (!deadline.ok) throw new Refusal({ kind: 'gameUnavailable', gameId: game.metadata.id });

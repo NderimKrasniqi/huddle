@@ -1,82 +1,65 @@
 import type { PhoneSafeAreaInsets } from '@huddle/domain';
-import { useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useContext, useState, type ReactNode } from 'react';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { TRIVIA_ART } from './art';
-import { ink, Wordmark } from './table';
+import { easeOut, Motion, MotionEnabled } from './motion';
+import { ink } from './table';
 
-export function PressScale({
-  children,
-  onPress,
-  disabled = false,
-  reduceMotion,
-  accessibilityLabel,
-  accessibilityState,
-  testID,
-  style,
-}: {
-  readonly children: ReactNode;
-  readonly onPress: () => void;
-  readonly disabled?: boolean;
-  readonly reduceMotion: boolean | undefined;
-  readonly accessibilityLabel: string;
-  readonly accessibilityState?: { readonly disabled?: boolean; readonly selected?: boolean };
-  readonly testID?: string;
-  readonly style?: object;
+export function PressScale({ children, onPress, label, expanded, testID, style, slot }: {
+  children: ReactNode;
+  onPress: () => void;
+  label: string;
+  expanded?: boolean;
+  testID: string;
+  style?: StyleProp<ViewStyle>;
+  slot?: StyleProp<ViewStyle>;
 }) {
-  const scale = useState(() => new Animated.Value(1))[0];
+  const enabled = useContext(MotionEnabled);
+  const [pressed] = useState(() => new Animated.Value(0));
   const to = (value: number) => {
-    if (reduceMotion !== false) return;
-    Animated.timing(scale, {
-      toValue: value,
-      duration: value === 1 ? 150 : 90,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
+    Animated.timing(pressed, { toValue: value, duration: 120, easing: easeOut, useNativeDriver: true }).start();
   };
+  const transform = [
+    { translateY: pressed.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) },
+    { scale: pressed.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] }) },
+  ];
   return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => to(0.97)}
-      onPressOut={() => to(1)}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState ?? { disabled }}
-      testID={testID}
-      style={styles.pressable}
-    >
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    <Pressable onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }}
+      testID={testID} style={slot}>
+      <Animated.View style={[style, enabled ? { transform } : {
+        opacity: pressed.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }),
+      }]}>{children}</Animated.View>
     </Pressable>
   );
 }
 
-export function Surface({ insets, chromeTop, children, testID }: {
-  readonly insets: PhoneSafeAreaInsets;
-  readonly chromeTop: number;
-  readonly children: ReactNode;
-  readonly testID: string;
+export function Surface({ insets, chromeTop, chromeBottom, children, testID, page }: {
+  insets?: PhoneSafeAreaInsets;
+  chromeTop?: number;
+  chromeBottom?: number;
+  children: ReactNode;
+  testID: string;
+  page: string;
 }) {
   return (
     <View style={styles.screen} testID={testID}>
-      <Image source={TRIVIA_ART.controller} resizeMode="stretch" style={styles.backdrop} accessible={false} />
-      <ScrollView
-        contentContainerStyle={[styles.scroll, {
-          paddingLeft: insets.left + 28, paddingRight: insets.right + 28,
-          paddingTop: insets.top + chromeTop + 12, paddingBottom: insets.bottom + 26,
-        }]}
-        showsVerticalScrollIndicator={false}
-        testID="trivia-phone-scroll"
-      >
-        <Wordmark />
-        {children}
-      </ScrollView>
+      <Image source={TRIVIA_ART.controller} resizeMode="stretch" style={styles.backdrop} accessible={false} fadeDuration={0} />
+      <Motion>
+        <ScrollView key={page} contentContainerStyle={[styles.scroll, {
+          paddingLeft: (insets?.left ?? 0) + 22, paddingRight: (insets?.right ?? 0) + 22,
+          paddingTop: (insets?.top ?? 0) + (chromeTop ?? 0) + 12,
+          paddingBottom: (insets?.bottom ?? 0) + (chromeBottom ?? 0) + 16,
+        }]} showsVerticalScrollIndicator={false} testID="trivia-phone-scroll">
+          {children}
+        </ScrollView>
+      </Motion>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ink.deep },
+  screen: { flex: 1, backgroundColor: ink.stage },
   backdrop: { position: 'absolute', width: '100%', height: '100%' },
-  scroll: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: 560, gap: 16 },
-  pressable: { width: '100%' },
+  scroll: { flexGrow: 1, alignSelf: 'center', width: '100%', maxWidth: 520 },
 });

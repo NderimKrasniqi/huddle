@@ -10,44 +10,42 @@ const triviaQuestionSchema = z.strictObject({
   category: z.string().optional(),
 });
 
+const phase = z.enum(['intro', 'question', 'locked', 'solution', 'reveal', 'finished']);
+
 export const triviaStateSchema = z.strictObject({
   questions: z.array(triviaQuestionSchema).min(1),
   questionIndex: z.number().int().nonnegative(),
-  phase: z.enum(['intro', 'question', 'reveal', 'finished']),
+  phase,
   answers: z.record(playerIdSchema, z.number().int().min(0).max(3)),
   answerSeconds: z.record(playerIdSchema, z.number().finite().nonnegative()).optional(),
   participationCount: z.number().int().nonnegative().optional(),
   revealVerdicts: z.record(playerIdSchema, z.boolean()).optional(),
-  revealAnswered: z.record(playerIdSchema, z.boolean()).optional(),
   revealGains: z.record(playerIdSchema, z.number().finite()).optional(),
   questionSeconds: z.number().int().min(10).max(30).optional(),
   standings: z.array(
     z.strictObject({ playerId: playerIdSchema, score: z.number().finite() }),
   ),
+  revealClock: z.strictObject({
+    paused: z.boolean(),
+    remainingMs: z.number().finite().nonnegative(),
+  }).optional(),
   scoring: z.enum(['flat', 'speed']).optional(),
 });
 
-const triviaAnswerEventSchema = z.strictObject({
-  kind: z.literal('answer'),
+const eventFields = {
   playerId: playerIdSchema,
   questionIndex: z.number().int().nonnegative(),
-  optionIndex: z.number().int().min(0).max(3),
   msRemaining: z.number().finite().optional(),
   awayPlayerIds: awayPlayerIdsSchema.optional(),
   fromHost: z.boolean().optional(),
-});
-
-const triviaAdvanceEventSchema = z.strictObject({
-  kind: z.literal('advance'),
-  playerId: playerIdSchema.optional(),
-  questionIndex: z.number().int().nonnegative(),
-  phase: z.enum(['intro', 'question', 'reveal', 'finished']),
-  msRemaining: z.number().finite().optional(),
-  awayPlayerIds: awayPlayerIdsSchema.optional(),
-  fromHost: z.boolean().optional(),
-});
+};
 
 export const triviaEventSchema = z.union([
-  triviaAnswerEventSchema,
-  triviaAdvanceEventSchema,
+  z.strictObject({
+    ...eventFields,
+    kind: z.literal('answer'),
+    optionIndex: z.number().int().min(0).max(3),
+  }),
+  z.strictObject({ ...eventFields, kind: z.literal('advance'), playerId: playerIdSchema.optional(), phase }),
+  z.strictObject({ ...eventFields, kind: z.enum(['hold', 'resume']) }),
 ]);

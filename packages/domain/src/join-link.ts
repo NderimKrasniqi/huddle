@@ -1,6 +1,12 @@
 // Must match expo.scheme in both apps' app.json.
 export const JOIN_LINK_SCHEME = 'huddle';
 
+export function nativeRelayUrl(value: string | undefined, development: boolean): string | undefined {
+  if (!value) return undefined;
+  if (!value.startsWith('wss://') && !(development && value.startsWith('ws://'))) return undefined;
+  return value.replace(/\/+$/u, '');
+}
+
 export type LanJoin = {
   readonly hosts: readonly string[];
   readonly port: number;

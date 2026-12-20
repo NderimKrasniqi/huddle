@@ -75,8 +75,11 @@ jobs:
           pnpm --filter @huddle/tv exec expo export --platform ios --output-dir "$tv_export"
           pnpm verify:bundle-seam -- "$phone_export"
 
-      - name: Inspect Android TV prebuild metadata
-        run: pnpm --filter @huddle/tv prebuild --platform android --no-install
+      - name: Check production profiles and generated Android projects
+        run: |
+          pnpm --filter @huddle/phone prebuild --platform android --no-install
+          pnpm --filter @huddle/tv prebuild --platform android --no-install
+          pnpm verify:release --android
 
   relay:
     name: Relay

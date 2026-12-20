@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@huddle/contracts": "workspace:*",
+    "@huddle/game-soffpanelen": "workspace:*",
     "@huddle/game-trivia": "workspace:*"
   },
   "devDependencies": {

@@ -1,3 +1,4 @@
+import { nativeRelayUrl } from '@huddle/domain';
 import type { HostConnection, RelaySocket, RoomHost } from '@huddle/room-host';
 import * as Crypto from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
@@ -35,7 +36,7 @@ export function lanTvRoomClient(): TvRoomClient {
       // React Native's WebSocket has these members; its handler types name DOM events.
       openSocket: (url) => new WebSocket(url) as unknown as RelaySocket,
     },
-    process.env.EXPO_PUBLIC_HUDDLE_RELAY_URL,
+    nativeRelayUrl(process.env.EXPO_PUBLIC_HUDDLE_RELAY_URL, __DEV__),
   );
   const connections = new Map<number, HostConnection>();
   let port = LAN_PORT;

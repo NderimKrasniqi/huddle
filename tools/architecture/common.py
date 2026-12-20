@@ -53,19 +53,7 @@ PHONE_SCAN_RENDERER = Path("apps/phone/src/features/scan/scan-screen.tsx")
 
 TV_ROOM_RENDERER = Path("apps/tv/src/features/room/room-invitation-screen.tsx")
 
-TV_BOOT_RENDERER = Path("apps/tv/src/features/boot/tv-creating-room-screen.tsx")
-
-TV_RESTORE_RENDERER = Path("apps/tv/src/features/boot/tv-restoring-room-screen.tsx")
-
-TV_RESTORE_INDICATOR = Path("apps/tv/src/features/boot/tv-restore-indicator.tsx")
-
-TV_BOOT_RENDERERS = frozenset(
-    (TV_BOOT_RENDERER, TV_RESTORE_RENDERER, TV_RESTORE_INDICATOR)
-)
-
-TV_SVG_RENDERERS = frozenset(
-    (TV_ROOM_RENDERER, *TV_BOOT_RENDERERS)
-)
+TV_SVG_RENDERERS = frozenset((TV_ROOM_RENDERER,))
 
 TV_QR_DEPENDENCIES = {
     "react-native-qrcode-svg": "^6.3.59",
@@ -93,14 +81,32 @@ PLAYROOM_PALETTE = {
 
 NATIVE_BACKGROUND = PLAYROOM_PALETTE["blue"]
 
+SOFFPANELEN_PALETTE = {
+    "#401534", "#942148", "#5A1339", "#5C1741", "#9E1842", "#FFF8E6", "#FFD354",
+    "#C9FFBA", "#FFF8D9", "#E7AD55", "#FFE7B7", "#FFF0CC", "#390C2C", "#632044",
+    "#692047", "#705136", "#88EADC", "#269895", "#163949", "#FF9E86", "#D5554E",
+    "#541932", "#C6A9FF", "#805CC9", "#391854", "#FFDA5F", "#E8971C", "#54203B",
+}
+
 TRIVIA_PALETTE = {
-    "felt": "#053C33",
-    "deep": "#032D28",
-    "gold": "#F4CD7D",
-    "cream": "#FFF5DC",
-    "pale": "#C6DFCF",
-    "red": "#FFB6A1",
-    "mint": "#B3F5B4"
+    "deep": "#003731",
+    "stage": "#002120",
+    "gold": "#FFDA79",
+    "brass": "#CFA455",
+    "light": "#FFDF87",
+    "cream": "#FFF6D8",
+    "pale": "#FCEDC3",
+    "red": "#FFB390",
+    "mint": "#97F4C8",
+    "green": "#006757",
+    "coral": "#BA412F",
+    "purple": "#5144AB",
+    "blue": "#15629D",
+    "cabinet": "#002E28",
+    "winner": "#095746",
+    "rose": "#FF92AB",
+    "aqua": "#5DE7CA",
+    "lilac": "#AE9BFF",
 }
 
 ASSETS = json.loads((Path(__file__).with_name("assets.json")).read_text(encoding="utf-8"))

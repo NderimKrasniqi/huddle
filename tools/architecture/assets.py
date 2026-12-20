@@ -220,5 +220,7 @@ def validate_design_tokens(root: Path = ROOT) -> None:
             allowed = approved_hexes
             if path.is_relative_to(root / "games" / "trivia"):
                 allowed = approved_hexes | set(TRIVIA_PALETTE.values())
+            elif path.is_relative_to(root / "games" / "soffpanelen"):
+                allowed = approved_hexes | SOFFPANELEN_PALETTE
             if not literals.issubset(allowed):
                 fail(f"unapproved color literal in screen source: {relative(path, root)}")

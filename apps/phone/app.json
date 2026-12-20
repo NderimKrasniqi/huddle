@@ -3,13 +3,22 @@
     "name": "Huddle",
     "slug": "huddle-phone",
     "scheme": "huddle",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#2049ED",
     "newArchEnabled": true,
     "android": {
       "package": "tv.huddle.phone",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "icon": "../../packages/ui/assets/app-icons/huddle-android-legacy.png",
       "adaptiveIcon": {
         "foregroundImage": "../../packages/ui/assets/app-icons/huddle-android-adaptive-foreground.png",
@@ -33,11 +42,13 @@
     },
     "plugins": [
       "expo-router",
+      "../../tools/release/with-android-release.cjs",
       "./plugins/with-lan-cleartext",
       [
         "expo-camera",
         {
           "cameraPermission": "Allow Huddle to scan a room QR code",
+          "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }

@@ -1,20 +1,30 @@
-import { ROOM_PLAYER_CAP } from '@huddle/domain';
-import { playroomColors, playroomFonts } from '@huddle/design-tokens';
-import { gameModuleById, roundSummary, singleGame } from '@huddle/game-registry';
+import { ROOM_PLAYER_CAP, type RoomGameSetup } from '@huddle/domain';
+import { playroomColors, playroomEasing, playroomFonts, playroomMotion } from '@huddle/design-tokens';
+import { defaultGame, gameModuleById, roundSummary } from '@huddle/game-registry';
 import { PLAYROOM_ARTWORK, PlayroomText, type PlayroomTextProps, PlayroomTvStage, PlayroomWordmark, playroomGameArt } from '@huddle/ui/native';
 import QRCode from 'react-native-qrcode-svg';
 import { Image, StyleSheet, View } from 'react-native';
-import type { TvGameSetupProjection } from '../game-flow/native';
+import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
 import { Seat, type RoomInvitationPlayer } from './room-seats';
 
 export type { RoomInvitationPlayer };
+
+const unfold = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: 28 }, { scale: 0.96 }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: Easing.bezier(...playroomEasing.out) },
+}).duration(playroomMotion.entrance).reduceMotion(ReduceMotion.System);
+
+const tuck = new Keyframe({
+  0: { opacity: 0, transform: [{ translateX: -36 }, { scale: 1.04 }] },
+  100: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }], easing: Easing.bezier(...playroomEasing.out) },
+}).duration(playroomMotion.transition).reduceMotion(ReduceMotion.System);
 
 function TicketText(props: PlayroomTextProps) {
   return <PlayroomText {...props} maxFontSizeMultiplier={1} />;
 }
 
 export type RoomInvitationScreenProps = {
-  readonly setup?: TvGameSetupProjection | null;
+  readonly setup?: RoomGameSetup | null;
   readonly expanded?: boolean;
   readonly arriving?: readonly RoomInvitationPlayer[];
   readonly roomCode: string;
@@ -28,8 +38,8 @@ function Ticket({ roomCode, joinUrl, large }: {
   readonly large: boolean;
 }) {
   return (
-    <View style={[styles.ticket, large && styles.large]} testID="room-join-ticket">
-      <View style={styles.copy}>
+    <Animated.View entering={large ? unfold : tuck} style={[styles.ticket, large && styles.large]} testID="room-join-ticket">
+      <View style={[styles.copy, !large && styles.codePanel, large && styles.largeCode]}>
         <TicketText color="black" style={[styles.title, { fontSize: large ? 110 : 50 }]}>Scan to join</TicketText>
         <TicketText color="black" style={{ fontSize: large ? 50 : 34 }}>
           {large ? 'or enter this code in Huddle' : 'or enter code'}
@@ -43,7 +53,7 @@ function Ticket({ roomCode, joinUrl, large }: {
       <View style={[styles.square, large && styles.bigSquare]} testID="room-qr">
         <QRCode value={joinUrl} size={large ? 500 : 210} backgroundColor={playroomColors.white} color={playroomColors.black} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -53,11 +63,10 @@ export function RoomInvitationScreen({
   const joined = players.length;
   const left = ROOM_PLAYER_CAP - joined;
   const large = left > 0 && (expanded || (joined === 0 && !arriving.length));
-  const game = setup ? gameModuleById(setup.gameId) : singleGame;
+  const game = setup ? gameModuleById(setup.gameId) : defaultGame;
   const away = players.some((player) => player.away);
-  const ready = players.filter((player) => player.ready && !player.away).length;
   const count = large ? left + (left === 1 ? ' spot left' : ' spots left')
-    : setup?.stage === 'ready' ? ready + ' of ' + joined + ' ready' : joined + ' of ' + ROOM_PLAYER_CAP + ' players';
+    : joined + ' of ' + ROOM_PLAYER_CAP + ' players';
   const ticket = <Ticket roomCode={roomCode} joinUrl={joinUrl} large={large} />;
   return (
     <PlayroomTvStage wordmark={false} testID="room-invitation-stage">
@@ -124,14 +133,16 @@ const styles = StyleSheet.create({
     backgroundColor: playroomColors.white, borderColor: playroomColors.black, flexDirection: 'row', alignItems: 'center' },
   large: { width: 1608, height: 670, borderRadius: 58, borderWidth: 9, borderBottomWidth: 20 },
   copy: { flex: 1, alignItems: 'center', paddingHorizontal: 16 },
+  codePanel: { backgroundColor: playroomColors.accent, height: '100%', justifyContent: 'center', borderTopLeftRadius: 30, borderBottomLeftRadius: 26 },
+  largeCode: { backgroundColor: playroomColors.accent, height: '100%', justifyContent: 'center', borderTopLeftRadius: 48, borderBottomLeftRadius: 38 },
   title: { fontFamily: playroomFonts.heading, letterSpacing: -1 },
   perforation: { borderWidth: 2, borderStyle: 'dashed', borderColor: playroomColors.black, opacity: 0.26, height: '82%' },
   square: { width: 274, alignItems: 'center' },
   bigSquare: { width: 644 },
   grid: { marginHorizontal: 62, flexDirection: 'row', flexWrap: 'wrap' },
-  strip: { position: 'absolute', bottom: 0, width: '100%', height: 148, backgroundColor: playroomColors.black,
+  strip: { position: 'absolute', bottom: 0, width: '100%', height: 148, backgroundColor: playroomColors.canvas,
     paddingHorizontal: 90, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 48 },
-  cover: { width: 98, height: 98 },
-  game: { fontFamily: playroomFonts.heading, fontSize: 64 },
+  cover: { width: 108, height: 108 },
+  game: { fontFamily: playroomFonts.heading, fontSize: 55 },
   summary: { fontSize: 43, flexShrink: 1 },
 });

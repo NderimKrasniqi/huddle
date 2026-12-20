@@ -1,6 +1,6 @@
 export { AvatarPortrait, type AvatarPortraitProps } from './avatar-portrait';
 export { fontScaleCap } from './font-scale';
-export { useCountdownSeconds, useSystemReducedMotion } from './motion-preference';
+export { useCountdownSeconds, useCountdownUntil, useSystemReducedMotion } from './motion-preference';
 export {
   StatusSurface,
   type StatusSurfaceProps,
@@ -16,7 +16,6 @@ export {
 } from './playroom-artwork';
 export { PlayroomAvatar, type PlayroomAvatarProps } from './playroom-avatar';
 export { PlayroomGameCover } from './playroom-game-cover';
-export { useRoomMoments } from './use-room-moments';
 export {
   PlayroomButton,
   type PlayroomButtonProps,
@@ -32,6 +31,7 @@ export {
   type PlayroomStatusImageProps,
 } from './playroom-pieces';
 export { PlayroomSheet, type PlayroomSheetProps } from './playroom-sheet';
+export { PlayroomLaunch } from './playroom-launch';
 export { PlayroomTvStage, type PlayroomTvStageProps } from './playroom-stage';
 export {
   PlayroomBurst,

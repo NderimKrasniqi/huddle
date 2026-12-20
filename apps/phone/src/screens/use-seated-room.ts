@@ -1,5 +1,5 @@
-import { useRoomMoments, useSystemReducedMotion } from '@huddle/ui/native';
-import { GAME_REGISTRY, runningGameScreen } from '@huddle/game-registry';
+import { useSystemReducedMotion } from '@huddle/ui/native';
+import { defaultGame, gameModuleById, runningGameScreen } from '@huddle/game-registry';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -11,12 +11,11 @@ import {
 import { useHeartbeat } from '../platform/presence/native';
 import { useRoomClient } from '../platform/room-client/native';
 import { usePhoneSession, type PlayerSession } from '../platform/session';
-import { pickerVisibility } from './seated-phone-model';
 import { useGameActions } from './use-game-actions';
 import { useRoomAction } from './use-room-action';
 
 export function useSeatedRoom({
-  session,
+  session: initialSession,
   onSeatLost,
   onLeft,
 }: {
@@ -25,7 +24,7 @@ export function useSeatedRoom({
   readonly onLeft: () => void | Promise<void>;
 }) {
   useHeartbeat();
-  const { beginLeave, cancelLeave, sessionToken, joinWelcomeUntil } = usePhoneSession();
+  const { beginLeave, cancelLeave, sessionToken } = usePhoneSession();
   const reduceMotion = useSystemReducedMotion();
   const token = sessionToken;
   const room = useRoomClient();
@@ -34,10 +33,9 @@ export function useSeatedRoom({
   const running = room.useView('running', token);
   const connection = room.useView('connection', token);
   const seat = room.useView('session', token);
-  const browsingAt = room.useView('browsing', token);
-  const setupDraft = room.useView('setup', token);
+  const setup = room.useView('setup', token);
+  const session = seat ?? initialSession;
   const standing = lobbyStanding(roster, session.playerId);
-  const [pickerOpen, setPickerOpen] = useState(() => setupDraft !== null && setupDraft !== undefined);
   const action = useRoomAction(token);
   const { run, confirm, setFailure, setSuccess, dismissConfirmation } = action;
   const [managedPlayer, setManagedPlayer] = useState<RosterSeat>();
@@ -49,44 +47,8 @@ export function useSeatedRoom({
     onSeatLost(seatLossNotice(roster));
   }, [onSeatLost, roster, seat]);
 
-  const hostSeat = roster.find((candidate) => candidate.host);
-  const previousHostId = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const hostId = hostSeat === undefined ? undefined : String(hostSeat.playerId);
-    const before = previousHostId.current;
-    previousHostId.current = hostId;
-    if (before === undefined || hostId === undefined || before === hostId || hostSeat === undefined) return;
-    setSuccess(hostSeat.playerId === session.playerId ? 'You’re the host now.' : `${hostSeat.nickname} is now the host.`);
-  }, [hostSeat, session.playerId, setSuccess]);
-
-  const [pickerSource, setPickerSource] = useState({ browsingAt, setupDraft });
-  if (pickerSource.browsingAt !== browsingAt || pickerSource.setupDraft !== setupDraft) {
-    setPickerSource({ browsingAt, setupDraft });
-    if (setupDraft !== null && setupDraft !== undefined) setPickerOpen(true);
-    else if (browsingAt === null) setPickerOpen(false);
-  }
-
   const screen = runningGameScreen(running);
-  const playerIds = useMemo(() => rosterAnswer?.map((player) => String(player.playerId)), [rosterAnswer]);
-  const moments = useRoomMoments({ playerIds, runtime: screen.kind,
-    lobbyResolved: running !== undefined && screen.kind === 'lobby' && browsingAt === null && setupDraft === null,
-    browsing: browsingAt !== undefined && browsingAt !== null,
-  });
-  const installedOrSelectedModule = setupDraft === null || setupDraft === undefined
-    ? undefined
-    : GAME_REGISTRY.find((module) => module.metadata.id === setupDraft.gameId);
-  const hostPicker = standing.youAreHost && screen.kind === 'lobby' && pickerVisibility({
-    youAreHost: true,
-    pickerOpen,
-    browsingAt,
-    hasSetup: setupDraft !== null && setupDraft !== undefined,
-  });
-  const guestPicker = !standing.youAreHost && screen.kind === 'lobby' && pickerVisibility({
-    youAreHost: false,
-    pickerOpen: false,
-    browsingAt,
-    hasSetup: setupDraft !== null && setupDraft !== undefined,
-  });
+  const selectedGame = setup ? gameModuleById(setup.gameId) ?? defaultGame : defaultGame;
 
   function confirmLeave() {
     confirm({
@@ -154,13 +116,10 @@ export function useSeatedRoom({
 
   const game = useGameActions({
     token,
-    playerId: session.playerId,
     youAreHost: standing.youAreHost,
-    browsingAt,
-    setupDraft,
+    setup,
     finished: screen.kind === 'finished',
     action,
-    setPickerOpen,
   });
 
   function managePlayer(target: RosterSeat) {
@@ -175,19 +134,14 @@ export function useSeatedRoom({
     setExpanded: (expanded: boolean) => {
       if (token && standing.youAreHost) void run('invite', () => room.command('setJoinExpanded', token, { expanded }));
     },
-    returned: moments.returned,
-    welcoming: joinWelcomeUntil !== undefined,
     session,
     reduceMotion,
     roster,
     running,
-    browsingAt,
-    setupDraft,
+    setup,
     standing,
     screen,
-    installedOrSelectedModule,
-    hostPicker,
-    guestPicker,
+    selectedGame,
     busy: action.busy,
     failure: action.failure,
     success: action.success,

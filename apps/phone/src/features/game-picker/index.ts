@@ -1,5 +1,1 @@
-export {
-  type SettingsChoice,
-  settingsControls,
-  settingsToStart,
-} from './settings-choice';
+export { settingsControls, type SettingControl } from './settings-choice';

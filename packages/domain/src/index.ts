@@ -8,18 +8,12 @@ export {
   settingSummaryText,
   type SettingSummary,
 } from './game-settings';
-export { JOIN_LINK_SCHEME, type LanJoin, parseRoomJoinLink, roomJoinLink } from './join-link';
+export { JOIN_LINK_SCHEME, type LanJoin, nativeRelayUrl, parseRoomJoinLink, roomJoinLink } from './join-link';
 export { nameList, NICKNAME_MAX_LENGTH } from './nickname';
-export {
-  COUNTDOWN_MS,
-  readiness,
-  type Readiness,
-  type ReadinessInput,
-  type ReadinessSeat,
-} from './readiness';
 export { AWAY_AFTER_MS, HEARTBEAT_INTERVAL_MS } from './presence';
 export { ROOM_PLAYER_CAP } from './room-capacity';
 export {
+  COUNTDOWN_MS,
   type GameLifecycleIntent,
   phaseAfter,
   refusalToStart,
