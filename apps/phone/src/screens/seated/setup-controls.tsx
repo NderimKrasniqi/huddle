@@ -6,6 +6,7 @@ import {
   PlayroomText,
   PlayroomPressable,
 } from '@huddle/ui/native';
+import { Fragment } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -76,9 +77,10 @@ export function OptionSheet({
         <PlayroomText style={playroomPhone.type.heading}>{control.label}</PlayroomText>
       </View>
       <ScrollView style={styles.options} contentContainerStyle={styles.optionList}>
-        {control.options.map((option) => (
+        {control.options.map((option, i) => <Fragment key={option.value}>
+          {option.group && option.group !== control.options[i - 1]?.group &&
+            <PlayroomText accessibilityRole="header" style={playroomPhone.type.label}>{option.group}</PlayroomText>}
           <PlayroomPressable
-            key={option.value}
             onPress={() => onChoose(option.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: option.chosen }}
@@ -90,7 +92,7 @@ export function OptionSheet({
               {option.chosen ? <View style={styles.tick} /> : null}
             </View>
           </PlayroomPressable>
-        ))}
+        </Fragment>)}
       </ScrollView>
       <PlayroomButton label="Done" onPress={onClose} />
     </PlayroomSheet>

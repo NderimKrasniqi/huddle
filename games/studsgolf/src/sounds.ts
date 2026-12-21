@@ -5,6 +5,18 @@ import { Platform } from 'react-native';
 import { results, type State } from './state';
 
 const sounds: Record<string, number> = {
+  bang: require('../sounds/bang.wav'),
+  sky: require('../sounds/sky.wav'),
+  river: require('../sounds/river.wav'),
+  crack: require('../sounds/crack.wav'),
+  stress: require('../sounds/stress.wav'),
+  whale: require('../sounds/whale.wav'),
+  ice: require('../sounds/ice.wav'),
+  sand: require('../sounds/sand.wav'),
+  wipe: require('../sounds/wipe.wav'),
+  birdie: require('../sounds/birdie.wav'),
+  tick: require('../sounds/tick.wav'),
+  tap: require('../sounds/tap.wav'),
   lock: require('../sounds/lock.wav'),
   fire: require('../sounds/fire.wav'),
   cheer: require('../sounds/cheer.wav'),
@@ -41,7 +53,7 @@ export function useSounds(state: State, createSound?: Factory, phone = false) {
       if (Platform.OS === 'web') {
         // Replacing a pending media element interrupts playback on WebKit.
         for (const [key, file] of Object.entries(sounds)) {
-          const controller = key === 'snap' || key.startsWith('power');
+          const controller = key === 'tap' || key === 'snap' || key.startsWith('power');
           if (controller === phone || key === 'lock') bank.set(key, createSound(file));
         }
       } else {
@@ -80,7 +92,7 @@ export function useSounds(state: State, createSound?: Factory, phone = false) {
     if (prev.phase === 'aim' && state.seats.some((s, i) => s.ready && !prev.seats[i]?.ready)) play('lock');
     if (prev.phase !== state.phase) {
       if (state.phase === 'roll') play('fire');
-      if (results(state)) play('sink');
+      if (results(state) || results(prev)) play('wipe');
     }
   }, [state, play, phone]);
   return play;

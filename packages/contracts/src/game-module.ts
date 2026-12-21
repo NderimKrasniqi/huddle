@@ -56,6 +56,7 @@ export type GameMetadata = {
 export type GameSettingOption = {
   readonly value: string;
   readonly label: string;
+  readonly group?: string;
   readonly short?: string;
   readonly unit?: string;
 };

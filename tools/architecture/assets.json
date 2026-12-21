@@ -1138,7 +1138,7 @@
             1650
           ],
           "alpha": false,
-          "sha256": "b9aed86d653d636f09009140c4248d7d075f3fc5d8a3bff4956b9d52cd5dc6fd"
+          "sha256": "a804406bb05213dc93503734d9f73160f08057ea913573d43e07807b1f52b846"
         },
         "flag-0.png": {
           "size": [
@@ -1154,7 +1154,7 @@
             1650
           ],
           "alpha": false,
-          "sha256": "b526f7873592f918b20060aa54e8b503073a071c08325298ce07ddec7974db6c"
+          "sha256": "89f352169c9d9bb4415f3c682f721347bf42974aed4a546e772f28519d50630d"
         },
         "flag-1.png": {
           "size": [
@@ -1170,7 +1170,7 @@
             1650
           ],
           "alpha": false,
-          "sha256": "3dda6b501424cf737fca97053ac8bf52fae0bb2b41ab210376be6e00cb9a9ecd"
+          "sha256": "2620053c4605d42f550cdb05c93a3f37bf252069f73964c3f9dbfaa30e5ea0e5"
         },
         "flag-2.png": {
           "size": [
@@ -1387,6 +1387,502 @@
           ],
           "alpha": false,
           "sha256": "3af02712480897e68dd062adc9360b740e387a8cee688f6441ab9844d74d73dd"
+        },
+        "broken.png": {
+          "size": [
+            636,
+            356
+          ],
+          "alpha": true,
+          "sha256": "6f9ba9419160e992084f3e53f99eb2bf6e6650ead917493202cf1e057647485e"
+        },
+        "car.png": {
+          "size": [
+            208,
+            212
+          ],
+          "alpha": true,
+          "sha256": "a672244add6a38812c8284af4b55ac1fb8ac204ec098c5dc975308046201b338"
+        },
+        "dial-1.png": {
+          "size": [
+            750,
+            750
+          ],
+          "alpha": true,
+          "sha256": "1353b78cc399787c2dc2f58579e56113207af1d7f78b3ad99c897d2af25fc99a"
+        },
+        "dial-2.png": {
+          "size": [
+            750,
+            750
+          ],
+          "alpha": true,
+          "sha256": "39d62fb0c9a5e3d048b922068f7cfee1c87196353712ff4663155fd6fde6969c"
+        },
+        "felt-1.jpg": {
+          "size": [
+            880,
+            1800
+          ],
+          "alpha": false,
+          "sha256": "2e09140973d76a009a33ffd72e0ebf15f76e7f108be8707143175e6aee4cfdcd"
+        },
+        "felt-2.jpg": {
+          "size": [
+            880,
+            1800
+          ],
+          "alpha": false,
+          "sha256": "74e74657e44fd8cd1c0374c945e3f9df7b336534ea1fa4785c1022bfac60ee20"
+        },
+        "flag-10.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "294880ad00475e8361378ac9a33dbdd95704072e9a0d60e13f37337971fdc026"
+        },
+        "flag-11.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "0cab683eb5dc3f083fb91ca7886118b680c44485898de62647df47a6886d302a"
+        },
+        "flag-12.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "c3668e18ab456903ef4d1eb1a1a8bf608e9d8e2da389bcb0bfbe69ab1375bcd5"
+        },
+        "flag-13.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "ebe5733f0575e439ae8db875f0945a6305d08aabc9bbd11f105118c2153254ad"
+        },
+        "flag-14.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "8c9b2f1bc2f6d856930b7a826b40bb81140c8d8e0a78dfe5aef79c8fb539004d"
+        },
+        "flag-15.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "2814b13a2ab60fe0255aecc6485d3a4ec29c800c81a7c1cdb752ec0ce27a257c"
+        },
+        "flag-16.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "cb73846d0dc2e1fd443b844c446ae7c1413a198059c8ee17ab8bd43083376c04"
+        },
+        "flag-17.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "b873dbb0a8fcd387f41f1b7bc2f9bf3f4f91167c5ee5271b90f77f30d396a40d"
+        },
+        "flag-3.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "71d4bfa2ae24ef226f24ddc4631bed37d186194b8b3587c9c0c020dcc0f052fe"
+        },
+        "flag-4.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "b5cb910253a44acdefad23cea6ae241f45b865e8b989c7d2d85184c58e4356ee"
+        },
+        "flag-5.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "4ddd11acabd0227bc285d3b6dd604e85bea2d544e8f219d95c66e2cc5aeb7e11"
+        },
+        "flag-6.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "9305a877d79117f2f9d6dc2b5e6d1797b860c4af8429ed7e2c0150e951db9e21"
+        },
+        "flag-7.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "99f8ce09c546691cd39b4388d6c1d43b551b0af04aff9a401c16fae986db6137"
+        },
+        "flag-8.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "72224315019939adca647c54dd41c143bf81f9317c9d91a282964914fe04e55d"
+        },
+        "flag-9.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "227f675dda5fd097db8cd8c87a1fa6a7f1dfe1d3dd99f0b243c43e1fe4e01b1e"
+        },
+        "float.png": {
+          "size": [
+            324,
+            324
+          ],
+          "alpha": true,
+          "sha256": "86d2d8976c46a7153eb7d0021ebad78cb6d1d59b446e287a6c029f7e6e92ad64"
+        },
+        "floe.png": {
+          "size": [
+            660,
+            472
+          ],
+          "alpha": true,
+          "sha256": "531e53217763a5041ad988aacd4d80353a98f77bd5d6d4d4352e0ae7b371b561"
+        },
+        "gate-0.png": {
+          "size": [
+            432,
+            152
+          ],
+          "alpha": true,
+          "sha256": "2e5d255c2a609a079bdd9495f09903dfb89cda56d8aa2135155793da1fb2fd91"
+        },
+        "gate-1.png": {
+          "size": [
+            432,
+            152
+          ],
+          "alpha": true,
+          "sha256": "b5dc9fd35ec1a3257f88bed6aa9bd400637627cc644b11ee1cd259124969405f"
+        },
+        "gate-2.png": {
+          "size": [
+            432,
+            152
+          ],
+          "alpha": true,
+          "sha256": "e2c3465b198a32a35facc804320c7716a8285baf18b136d95cbbc338f04110c1"
+        },
+        "green.png": {
+          "size": [
+            148,
+            240
+          ],
+          "alpha": true,
+          "sha256": "9914d97662021be7c409c3a94bf20fd67271403d25767cdd84785415141e2d76"
+        },
+        "hole-10.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "4c0659accc36117d573f9aed3fa0f1e49bc4b5cf5f01093e82fbbb077dddaddd"
+        },
+        "hole-11.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "643deddbbba6486a4e8d767ba1f3b08016fa4c4ee7769c542988f8bd60a4f461"
+        },
+        "hole-12.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "bd1bb2328274c59a83bf0ae97ec38b8971fe866afa01c60a533543be01121d0d"
+        },
+        "hole-13.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "510c41368e5622a466ff801efd99f19deaaa7b03d9ffcf4360d12961fab5ab86"
+        },
+        "hole-14.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "a491019ad90384b44deb6259be87bff0fc273e2d2bb2fd8132427b0561e289d3"
+        },
+        "hole-15.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "4d1f8990de99ba2e224bde07248f8dc8e794f056548075a40385f28b3ef0d7eb"
+        },
+        "hole-16.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "ead2c45221f13fb4fc1cddc777cb8a67034dd08b0ac2a667f70669084acd82c7"
+        },
+        "hole-17.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "4a054fea2eb60e7d62295cd32f1ef8913a94ee3798dde38bf02b148a7a7d13df"
+        },
+        "hole-3.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "d8554724c4e4d0ad28d34b90d4d6906084c6563dab7bed08774ad8d14b98ad4a"
+        },
+        "hole-4.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "cfdb174786a719ac5f2d05f3dfe75384ec2bd83d46cd72280ee7f0bf5b4269f1"
+        },
+        "hole-5.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "dbc286c510d20ac135fcd244ec82a7e3ee2f166a02440d65cf42026eef951051"
+        },
+        "hole-6.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "c2642d96fba009ac94e93395f67334847fe5bea7b8f20ab7687d06e384e3cfea"
+        },
+        "hole-7.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "573b96e7082d58f201c86ffaeaa4db463a967f945a684d4e534dba241198237d"
+        },
+        "hole-8.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "f025ad2deab384d16bd65b836a69543e289e20a2d5c133791dea23fa0cfe6609"
+        },
+        "hole-9.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "354c4b47f9f62de9cd8c5992e42caba039dbdd9644be503528f701bfbaf03932"
+        },
+        "iceball.png": {
+          "size": [
+            324,
+            324
+          ],
+          "alpha": true,
+          "sha256": "576ececbf2a4a21ae6d9879789163e4f836a75b46678608dfc2c381df0628110"
+        },
+        "penguin.png": {
+          "size": [
+            324,
+            324
+          ],
+          "alpha": true,
+          "sha256": "e8fa651e9cd8bde2d51d0d2afd94cdb09463647c591befc1591af2cf609f3905"
+        },
+        "red.png": {
+          "size": [
+            148,
+            240
+          ],
+          "alpha": true,
+          "sha256": "d30a097ee667cb8fb4954cf795b96036ccfb1c285665f20636c82921d187f7cb"
+        },
+        "tee-10.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "0e73d34e1fe0761fdbf68fcd58fd40e11bbf29c86394ab79e2c0faf116cf5f91"
+        },
+        "tee-11.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "b841e36159008e84ef093960fcd914e3ef398b2d76107bb417a25e430759ab04"
+        },
+        "tee-12.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "e76f0d8c71adc7eac3b8cae4137367bcb5e72ace7911b014f6711e2926579610"
+        },
+        "tee-13.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "f534d09a25aa2843eb24ba886e56725ae57f90c0c2eeb25fcaa21f1cd65b06e9"
+        },
+        "tee-14.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "bdaa28f7a7d9500d782d187fc1cb2cf3b6de385b93070875e81d6c8e0f8abba5"
+        },
+        "tee-15.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "1a8898dddb770ee43fca1a46782a9384db65e4ddc8398575cde85b0660994f51"
+        },
+        "tee-3.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "cdb70eab125a957f17939e1ad1e5c3189e3b45014fc9aee1afb319d844fef378"
+        },
+        "tee-5.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "b9143ecc6d8ebabdec08786fbd5dc9717d2bc35a486c3c5dbde4d211508c0571"
+        },
+        "tee-6.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "6e3f5f8f45f7c4c65f42ece0364c7f59465d38bbbe87a47ff7de8d0c49ad7515"
+        },
+        "tee-7.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "3efc4cf90b952ae3d6ac034efc1e603e9cbac6970955db474fa7d3f3c870ca79"
+        },
+        "tee-9.png": {
+          "size": [
+            240,
+            240
+          ],
+          "alpha": true,
+          "sha256": "e21c7070280896e4b03c46afa87bb2d444e6d039620154e79f6a61a5a3666d56"
+        },
+        "train.png": {
+          "size": [
+            292,
+            350
+          ],
+          "alpha": true,
+          "sha256": "1cc7ff7c8be9540fd8f60778c05eed430f3c6caa21b650e94eaa305d11e3f764"
+        },
+        "weed.png": {
+          "size": [
+            324,
+            324
+          ],
+          "alpha": true,
+          "sha256": "4838f5ed3103951ed656f816afc805ecc74a33fdc3fb9d746eff75028499c136"
+        },
+        "whale.png": {
+          "size": [
+            828,
+            490
+          ],
+          "alpha": true,
+          "sha256": "c9b6e437dcd5195ebc0598d0151add95b0abb7846987240dceec90f54736ff59"
+        },
+        "world-0.jpg": {
+          "size": [
+            820,
+            235
+          ],
+          "alpha": false,
+          "sha256": "ba19d4c4c8a37c4ed6ea73d86d141eea94f74561c5890d6556b062d09dc79f27"
+        },
+        "world-1.jpg": {
+          "size": [
+            820,
+            235
+          ],
+          "alpha": false,
+          "sha256": "7c5e2cde438f694efbda392782cc4c868f9ee99d88d63dec9411e64fbf6ce3f4"
+        },
+        "world-2.jpg": {
+          "size": [
+            820,
+            235
+          ],
+          "alpha": false,
+          "sha256": "3ad3aba746916d0d5fc0b127952634cca2bfdde8b8cdc237c33273b4d7509901"
         }
       }
     },

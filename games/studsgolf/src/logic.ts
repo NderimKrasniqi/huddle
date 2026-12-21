@@ -1,24 +1,25 @@
 import type { GameLogic, GameSettings } from '@huddle/domain';
 
-import { bearing, clamp, tee } from './course';
+import { bearing, clamp, courses, holeIndex } from './course';
 import { riding, simulate } from './physics';
 import { metadata, settingsPresentation, settingsSchema } from './settings';
 import { beat, complete, duration, eventSchema, results, stateSchema, type Event, type Seat, type State } from './state';
 
-function start(round: number, players: { playerId: string; scores?: number[] }[]) {
-  const seats = players.map(({ playerId, scores }, i): Seat => {
-    const { x, y } = tee(players.length, i);
+function start(first: number, round: number, players: { playerId: string; scores?: number[] }[]) {
+  const course = courses[holeIndex({ first, round })]!;
+  const { x, y } = course.tee;
+  const seats = players.map(({ playerId, scores }): Seat => {
     return {
-      playerId, scores: scores ?? [], x, y, angle: bearing(round, x, y), power: 0,
+      playerId, scores: scores ?? [], x, y, angle: bearing(course, x, y), power: 0,
       ready: false, sunk: 0, wet: false, cheer: 0, cheerAt: -1,
     };
   });
-  return { phase: 'aim' as const, turn: 1, limit: 6, round, seats, time: 0, flightMs: 0, wide: false };
+  return { phase: 'aim' as const, turn: 1, limit: 6, first, round, seats, time: 0, flightMs: 0, wide: true };
 }
 
 function advanceTime(state: State, ms: number) {
   const time = state.time + ms / 1000;
-  return { ...state, time, seats: state.seats.map(s => ({ ...s, y: riding(state.round, s, state.time, time) })) };
+  return { ...state, time, seats: state.seats.map(s => ({ ...s, y: riding(holeIndex(state), s, state.time, time) })) };
 }
 
 function lock(state: State, elapsed: number): State {
@@ -31,9 +32,9 @@ function tick(state: State): State {
   switch (state.phase) {
     case 'aim': return lock(state, duration(state));
     case 'locked': {
-      const shot = advanceTime(state, duration(state));
-      const { flightMs, landing, landedAt } = simulate(shot);
-      return { ...shot, phase: 'roll', flightMs, landing, landedAt };
+      const { flightMs, landing, landedAt, cues } = simulate(state);
+      const seats = state.seats.map((s, i) => ({ ...s, cues: cues[i] }));
+      return { ...state, seats, phase: 'roll', flightMs, landing, landedAt };
     }
     case 'roll': {
       const limit = state.landing!.some(s => s.sunk) ? Math.min(state.limit, state.turn + 2) : state.limit;
@@ -51,7 +52,7 @@ function tick(state: State): State {
       }
       const next = advanceTime(state, duration(state));
       return { ...next, phase: 'aim', turn: state.turn + 1, seats: next.seats.map(s => ({
-        ...s, ready: false, angle: bearing(state.round, s.x, s.y), power: 0, wet: false,
+        ...s, ready: false, angle: bearing(courses[holeIndex(state)]!, s.x, s.y), power: 0, wet: false, broke: false,
       })) };
     }
     default: return state;
@@ -70,7 +71,7 @@ function reduce(state: State, event: Event): State {
   const seat = state.seats.find(s => s.playerId === event.playerId);
   if (!seat) return state;
   if (event.kind === 'next' && event.fromHost && state.phase === 'podium') {
-    return { ...state, ...start(state.round + 1, state.seats) };
+    return { ...state, ...start(state.first, state.round + 1, state.seats) };
   }
   const elapsed = clamp(duration(state) - (event.msRemaining ?? 0), 0, duration(state));
   const replace = (next: Seat) => state.seats.map(s => s === seat ? next : s);
@@ -90,12 +91,12 @@ function reduce(state: State, event: Event): State {
 }
 
 export const studsgolfGameLogic: GameLogic<State, Event, GameSettings> = {
-  metadata, settingsSchema, settingsPresentation, stateVersion: 1,
+  metadata, settingsSchema, settingsPresentation, stateVersion: 2,
   decodeEvent: value => eventSchema.parse(value),
   decodeState: value => stateSchema.parse(value),
   createInitialState: ({ players, match = 0, settings }) => stateSchema.parse({
-    match, rounds: Number(settings.rounds ?? 3), seconds: Number(settings.seconds ?? 30),
-    sound: settings.sound ?? 'all', ...start(0, players.map(({ playerId }) => ({ playerId }))),
+    match, rounds: Number(settings.rounds ?? courses.length), seconds: Number(settings.seconds ?? 30),
+    sound: settings.sound ?? 'all', ...start(Number(settings.start ?? 1) - 1, 0, players.map(({ playerId }) => ({ playerId }))),
   }),
   withoutPlayer: (state, id) => {
     const seats = state.seats.filter(seat => seat.playerId !== id);
@@ -110,7 +111,7 @@ export const studsgolfGameLogic: GameLogic<State, Event, GameSettings> = {
   redactStateFor: (state, viewer) => ({
     ...state, landing: undefined, landedAt: undefined,
     cameraBusy: viewer && state.phase === 'aim' ? state.seats.some(aiming) : undefined,
-    seats: viewer ? state.seats.map(s => s.playerId === viewer ? s : { ...s, angle: 0, power: 0 }) : state.seats,
+    seats: viewer ? state.seats.map(s => s.playerId === viewer ? s : { ...s, angle: 0, power: 0, cues: undefined }) : state.seats,
   }),
   isFinished: state => state.phase === 'finished',
 };

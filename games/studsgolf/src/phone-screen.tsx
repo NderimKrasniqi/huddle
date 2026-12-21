@@ -1,15 +1,44 @@
 import type { PhoneGameScreenProps } from '@huddle/domain';
 import { AvatarPortrait, useCountdownSeconds, useOncePerKey } from '@huddle/ui/game-kit';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { courses } from './course';
+import { courses, holeIndex, shotName } from './course';
 import { Dial } from './dial';
 import { useSounds } from './sounds';
-import { beat, complete, place, results, total, type Event, type State } from './state';
-import { Enter, ink, Label, Motion, Wipe } from './theme';
+import { beat, complete, place, results, total, type Cue, type Event, type State } from './state';
+import { Enter, ink, Label, Motion, regions, Wipe } from './theme';
 
 type Props = PhoneGameScreenProps<State, Event>;
 const colors = ['gula', 'rosa', 'blå', 'lila'];
+
+const reactions: Record<Cue['kind'], [string, string]> = {
+  bang: ['Dynamit!', 'En extra knuff framåt'],
+  sky: ['Stjärnhopp!', 'Följ landningen på TV:n'],
+  river: ['Med strömmen', 'Vattnet ger bollen fart'],
+  crack: ['Isen brast!', 'Tillbaka till förra läget'],
+  ice: ['Halka!', 'Bollen glider längre på isen'],
+  sand: ['Sand!', 'Bollen tappar fart'],
+  jump: ['Hopp!', 'Följ landningen på TV:n'],
+  pipe: ['Genväg!', 'Titta på tunnelns utgång'],
+  boost: ['Fartpil!', 'Bollen får extra fart'],
+};
+
+function useReaction({ state, clockRemainingMs, feedback }: Props, index: number) {
+  const [cue, setCue] = useState<Cue['kind']>();
+  const elapsed = state.flightMs - (clockRemainingMs ?? state.flightMs);
+  const cues = state.seats[index]?.cues;
+  const key = beat(state);
+  useEffect(() => {
+    if (!cues?.length) return;
+    const timers = cues.map(({ at, kind }) => setTimeout(() => {
+      setCue(kind);
+      if (at >= elapsed - 100) feedback?.(kind === 'crack' ? 'error' : 'select');
+    }, Math.max(0, at - elapsed)));
+    return () => timers.forEach(t => clearTimeout(t));
+  }, [key, cues, elapsed, feedback]);
+  return cue && reactions[cue];
+}
 
 function Button({ label, press, id, secondary }: { label: string; press: () => void; id: string; secondary?: boolean }) {
   return <Pressable testID={'studsgolf-' + id} accessibilityRole="button" onPress={press}
@@ -21,6 +50,8 @@ function Button({ label, press, id, secondary }: { label: string; press: () => v
 function Status({ props, index, width }: { props: Props; index: number; width: number }) {
   const { state, player, feedback, isHost, sendEvent, onReplay, onReturnToRoom, onLeaveRoom } = props;
   const { round, match, phase, turn, seats } = state;
+  const course = courses[holeIndex(state)]!;
+  const reaction = useReaction(props, index);
   const me = seats[index];
   const final = phase === 'finished';
   const end = results(state);
@@ -39,18 +70,18 @@ function Status({ props, index, width }: { props: Props; index: number; width: n
     note = 'Du är med i nästa spel';
   } else if (end) {
     title = final && rank === 1 ? tied ? 'Delad seger!' : 'Du vann!' : 'Plats ' + rank + ' av ' + seats.length;
-    note = me.sunk ? me.sunk + ' slag på hålet' : state.limit + ' slag + 1 straffslag';
-    caption = final ? total(me) + ' slag totalt' : 'Nästa bana är ' + courses[round + 1]!.name;
+    note = me.sunk ? me.sunk + ' slag · ' + shotName(course, me.sunk) : state.limit + ' slag + 1 straffslag';
+    caption = final ? total(me) + ' slag totalt' : 'Nästa bana är ' + courses[holeIndex({ first: state.first, round: round + 1 })]!.name;
   } else if (me.sunk) {
-    title = me.sunk === 1 ? 'Hole in one!' : 'I hål!';
-    note = me.sunk + ' slag på ' + courses[round]!.name;
+    title = shotName(course, me.sunk);
+    note = me.sunk + ' slag · Par ' + course.par;
     caption = !left ? 'Alla är i mål' : left === 1 ? 'En spelare kvar' : left + ' spelare kvar';
   } else if (phase === 'roll') {
-    title = 'Nu kör vi!';
+    title = reaction?.[0] ?? (me.power ? 'Nu kör vi!' : 'Tiden ute!');
     note = '';
-    caption = 'Följ din ' + colors[index] + ' boll på TV:n';
+    caption = reaction?.[1] ?? (me.power ? 'Följ din ' + colors[index] + ' boll på TV:n' : 'Slaget räknas. Bollen ligger kvar.');
   } else if (phase === 'stop') {
-    title = complete(state) ? 'Hålet klart!' : me.wet ? 'Plums!' : 'Nytt läge!';
+    title = complete(state) ? 'Hålet klart!' : me.broke ? 'Isen brast!' : me.wet ? course.world === 1 ? 'I ravinen!' : 'Plums!' : 'Nytt läge!';
     note = '';
     caption = complete(state) ? 'Dags att räkna slagen' : 'Gör dig redo för slag ' + (turn + 1);
   } else if (me.ready && phase === 'aim') {
@@ -62,7 +93,7 @@ function Status({ props, index, width }: { props: Props; index: number; width: n
         <AvatarPortrait avatarId={player.avatar} size={width * 0.34} displayName={player.nickname} />
         <Label script size={width * 0.102} style={{ marginTop: width * 0.048 }}>{title}</Label>
         {!!note && <Label size={width * 0.067} color={ink.gold}>{note}</Label>}
-        <Label size={width * 0.054} numberOfLines={2} color={ink.mint}>{caption}</Label>
+        <Label size={width * 0.054} numberOfLines={2} color={ink.cream}>{caption}</Label>
         {end && isHost && (!final || ready) && <Button id={final ? 'again' : 'next'} label={final ? 'Spela igen' : 'Nästa hål'}
           press={() => final ? onReplay?.() : send('next')} />}
         {end && !final && !isHost && <Label numberOfLines={2} size={width * 0.05}>{props.hostNickname ?? 'Värden'} startar nästa hål</Label>}
@@ -78,6 +109,8 @@ function Status({ props, index, width }: { props: Props; index: number; width: n
 function Controller(props: Props) {
   const { state, player, safeAreaInsets: insets, feedback } = props;
   const { round, match, phase, seats, turn, limit } = state;
+  const course = courses[holeIndex(state)]!;
+  const theme = regions[course.world];
   const screen = useWindowDimensions();
   const top = (insets?.top ?? 0) + (props.hostChromeInsetTop ?? 0);
   const bottom = (insets?.bottom ?? 0) + (props.hostChromeInsetBottom ?? 0);
@@ -93,23 +126,26 @@ function Controller(props: Props) {
   useOncePerKey(phase === 'roll' && !seat?.sunk ? beat(state) : undefined, () => feedback?.('select'));
   useOncePerKey(phase === 'stop' && seat?.wet ? beat(state) : undefined, () => feedback?.('error'));
   return <View style={styles.root} testID="studsgolf-phone">
-    <Image source={require('../assets/felt.jpg')} resizeMode="stretch" style={styles.felt} />
+    <Image source={theme.felt} resizeMode="stretch" style={styles.felt} />
     <ScrollView showsVerticalScrollIndicator={false} scrollEnabled={screen.height < 484 + top + bottom}
       contentContainerStyle={{ alignItems: 'center', paddingBottom: bottom }}>
-      <View style={[styles.header, { paddingTop: top, height: top + Math.min(height * 0.155, width * 0.33) }]}>
+      <View style={[styles.header, { backgroundColor: theme.base, borderBottomColor: theme.trim, paddingTop: top, height: top + Math.min(height * 0.155, width * 0.33) }]}>
         <View style={[styles.identity, { width: width * 0.89, gap: width * 0.034 }]}>
           <AvatarPortrait onOpenMenu={props.onOpenMenu} avatarId={player.avatar} displayName={player.nickname} size={width * 0.16} />
           <View style={{ flex: 1 }}>
             <Label align="left" size={width * 0.077}>{player.nickname}</Label>
-            <Label align="left" color={ink.mint} size={width * 0.047}>{courses[round]!.name}</Label>
+            <Label align="left" color={ink.cream} size={width * 0.047}>{course.name}</Label>
           </View>
-          <Label color={ink.honey} size={width * 0.063}>{end ? 'Hål ' + (round + 1) + '/' + state.rounds
-            : 'Slag ' + turn + '/' + limit}</Label>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Label color={ink.honey} size={width * 0.063}>{end ? 'Hål ' + (round + 1) + '/' + state.rounds
+              : 'Slag ' + turn + '/' + limit}</Label>
+            <Label size={width * 0.047}>Par {course.par}</Label>
+          </View>
         </View>
       </View>
       <View style={{ width, height: height - Math.min(height * 0.155, width * 0.33) }}>
         {active ? <Dial props={props} width={width} index={index} key={beat(state)} seconds={seconds} play={play} />
-          : <Status props={props} index={index} width={width} />}
+          : <Status key={beat(state)} props={props} index={index} width={width} />}
       </View>
     </ScrollView>
     {phase === 'stop' && complete(state) && <Wipe width={screen.width} closing />}

@@ -4,6 +4,7 @@ export type SettingControl = Pick<GameSetting, 'key' | 'label' | 'icon'> & {
   readonly options: readonly {
     readonly value: string;
     readonly label: string;
+    readonly group?: string;
     readonly chosen: boolean;
   }[];
 };
@@ -25,7 +26,7 @@ export function settingsControls(
         icon,
         options: options
           .filter(option => !allowed || allowed.includes(option.value))
-          .map(option => ({ value: option.value, label: option.label, chosen: selected === option.value })),
+          .map(option => ({ value: option.value, label: option.label, group: option.group, chosen: selected === option.value })),
       };
     });
 }

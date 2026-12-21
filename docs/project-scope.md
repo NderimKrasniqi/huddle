@@ -174,7 +174,9 @@ and 30, 60 or 90 seconds per round.
 
 ### Studsgolf
 
-Players pull back on their phone and release to lock their stroke. The TV
+Each player starts at the same tee. The wide view shows three landmarks.
+Players pull back on their phone and release to lock their stroke. They can
+also tap the dial to set direction and power, then tap its centre to lock. The TV
 shows each aim line, the matching ball and the player's name. The TV and active phones show time remaining
 per shot, highlighting the last five seconds. Players can toggle the shared
 overview while nobody is aiming. During a drag, the overview opens on the
@@ -182,10 +184,16 @@ requesting phone to keep the shared camera steady.
 The balls launch together once everyone locks or the shot clock expires.
 An unlocked ball stays still at launch and the missed turn counts.
 
-Fyrholmen has a bridge and a jump, Kvarnviken has a spinning mill and a
-tunnel, and Krabbskäret has a ferry and a moving crab. Balls can knock each
-other off course. A splash costs the stroke and returns the ball to its
-previous lie. The camera follows the group along the islands.
+The tour visits three worlds with six holes each. Skärgården has currents,
+a windmill, a ferry and a whale jump. Vilda västern has mine shortcuts,
+dynamite, sand and trains. Norrskenet has sliding and breakable ice,
+penguins and moving floes. The star ramp rewards a well-aimed, powerful
+shot with a longer jump. Some holes start towards the left.
+
+Balls separate freely from the shared tee and can knock each other off
+course after separating. Falling into the water or a ravine costs the
+stroke and returns the ball to its previous lie. The camera follows play
+in either direction. Reduced motion keeps the TV in the wide view.
 
 Each hole allows six strokes at most. When the first ball drops, the others
 get up to two more strokes within that limit. Players in the cup can cheer.
@@ -193,9 +201,11 @@ A player still outside the cup scores the hole's stroke limit plus one.
 The lowest total wins and ties share a place. The host advances the scorecard,
 replays the match or takes everyone back to the room.
 
-Standard uses all three holes and a 30-second shot clock. Quick uses one hole
-and 15 seconds. Custom offers one to three holes, 15, 30 or 45 seconds per
-stroke and sound on the TV, on all devices or off.
+Standard uses all 18 holes and a 30-second shot clock. Quick uses Fyrholmen
+and 15 seconds. Custom offers a starting hole grouped by world, 1–18 holes,
+15, 30 or 45 seconds per stroke and sound on the TV, on all devices or off.
+The tour wraps from Midnattssol to Fyrholmen. The flag shows the course
+number. The scorecard shows the current hole in the match and total strokes.
 
 ### Tornkampen
 

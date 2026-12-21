@@ -1,16 +1,25 @@
 import type { GameEvent } from '@huddle/domain';
 import { z } from 'zod';
 
+import { courses } from './course';
+
 const count = z.number().int().nonnegative();
+const hole = count.max(courses.length - 1);
+const cue = z.strictObject({
+  at: z.number().nonnegative(),
+  kind: z.enum(['sky', 'river', 'bang', 'crack', 'ice', 'sand', 'jump', 'pipe', 'boost']),
+});
+export type Cue = z.infer<typeof cue>;
 const phase = z.enum(['aim', 'locked', 'roll', 'stop', 'podium', 'finished']);
 const playerId = z.string().min(1);
 const shot = { angle: z.number().min(-Math.PI).max(Math.PI), power: z.number().min(0).max(1) };
 const seat = z.strictObject({
-  playerId, scores: z.array(count).max(3), x: z.number(), y: z.number(), sunk: count, wet: z.boolean(),
+  playerId, scores: z.array(count).max(courses.length), x: z.number(), y: z.number(), sunk: count, wet: z.boolean(),
+  broke: z.boolean().optional(), cues: z.array(cue).max(12).optional(),
   ready: z.boolean(), ...shot, cheer: count, cheerAt: z.number(),
 });
 export const stateSchema = z.strictObject({
-  phase, match: count, round: count.max(2), rounds: z.literal([1, 2, 3]), seconds: z.literal([15, 30, 45]),
+  phase, match: count, first: hole, round: hole, rounds: count.min(1).max(courses.length), seconds: z.literal([15, 30, 45]),
   sound: z.enum(['tv', 'all', 'off']), turn: count.min(1).max(6), limit: count.min(1).max(6),
   time: z.number().nonnegative(), wide: z.boolean(), cameraBusy: z.boolean().optional(), seats: z.array(seat).min(2).max(4),
   flightMs: count, landing: z.array(seat).max(4).optional(), landedAt: z.number().optional(),

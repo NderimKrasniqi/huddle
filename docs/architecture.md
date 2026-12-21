@@ -79,7 +79,9 @@ runs in the TV app and under Node (`pnpm headless-tv`, the e2e seeds).
 
 ### Room Protocol and transport
 
-Room Protocol 13 adds a host-only replayGame command for all six games.
+Room Protocol 14 adds Studsgolf's 18-hole selection and per-player shot cues.
+Both apps use the same course order. Protocol 13 introduced the host-only
+replayGame command for all six games.
 The room checks the finished match, game ID, current roster, presence and
 settings before creating a fresh match. Explicit departures update the
 game through its withoutPlayer hook or end it if too few players remain.
@@ -100,7 +102,9 @@ The release sends the final direction and power independently of those updates.
 The TV simulates all balls together at 144 steps per second. The room keeps the
 launch and landing states. Only the TV stage reconstructs animation frames
 from the launch using the same physics. Phones receive their own aim, public
-positions and the result when the stroke ends.
+positions, timed feedback for their ball and the result when the stroke ends.
+Studsgolf state version 2 tracks a starting course and the match-relative
+round separately. A shared course index drives physics, art and aiming.
 
 Ordjakten stores boards and their Swedish answer sets in the TV rules package.
 A phone receives the current board and its own word history. The TV validates

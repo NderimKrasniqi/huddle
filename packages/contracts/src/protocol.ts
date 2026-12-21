@@ -10,7 +10,7 @@ import {
   type RateLimitRejection,
 } from './room-contracts';
 
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 const MAX_FRAME_LENGTH = 256 * 1024;
 

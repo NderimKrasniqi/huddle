@@ -45,10 +45,10 @@ appId: tv.huddle.phone
     timeout: 60000
 - tapOn:
     id: studsgolf-overview
-- assertVisible: Tillbaka till bollen
+- assertVisible: Visa hela banan
 - tapOn:
     id: studsgolf-overview
-- assertVisible: Visa hela banan
+- assertVisible: Zooma in på bollen
 - swipe:
     start: 50%,52%
     end: 24%,52%

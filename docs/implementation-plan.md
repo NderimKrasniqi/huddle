@@ -2,7 +2,7 @@
 
 The TV app hosts the room (ADR-01 to ADR-04 in
 [`architecture.md`](architecture.md#architecture-decisions)), and Convex is
-gone. Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen share the game picker on Room Protocol 13. The project
+gone. Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen share the game picker on Room Protocol 14. The project
 keeps end-to-end tests only. Earlier plans and their evidence are in the git
 history.
 
@@ -213,6 +213,41 @@ Most recent first.
   In a six-player WebKit round, a drop at 44,849 ms landed at 45,239 ms
   and counted before measurement. Checked sound starts, the new ruler
   position, a 132 m tower and replay. The phone bundle check passed.
+
+### Studsgolf tour
+
+- Ported 18 courses in three worlds to the TV and phone. Standard plays
+  the tour, Quick plays the first hole and Custom can start anywhere.
+  Updated the four-player Maestro flow for the opening wide view.
+- Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow` and `git diff --check`. The first in-progress
+  game typecheck caught views still expecting three courses. The first
+  lint pass caught a synchronous reset in the phone feedback effect.
+  The controller now clears the reaction on each new shot phase.
+- Ran `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web` to separate temporary directories
+  with the existing local relay, then `pnpm verify:bundle-seam` on the phone
+  export. Played a full four-seat match in Chromium at 1920×1080 with a
+  390×844 guest controller, three bots and long names. Checked the full
+  tour through final totals. In a separate two-seat run, bots that aimed
+  from their current lie sank the ball on every course within six strokes.
+  Human difficulty still needs a party playthrough.
+- In WebKit, used a 320×568 host and reduced motion. Chose two holes
+  starting at Midnattssol, opened the private map while another seat
+  aimed and locked a shot by tapping the dial and then the centre.
+- `pnpm sim:status` needed simulator access outside the sandbox.
+  The iPhone 17 Release build passed with `xcodebuild -jobs 2`. Stopped
+  the simulator during a high-load boot. `xcrun simctl install` could
+  not run during shutdown. `pnpm e2e:studsgolf`, native phone visuals
+  and physical haptics remain unverified.
+- Used `pnpm dev:local` and `adb` with the Android TV emulator at double
+  text size. After the initial connection raced Metro, four bots played
+  Midnattssol, wrapped to Fyrholmen and replayed from Midnattssol. One
+  seat briefly reconnected under emulator load. Saw a frame with balls
+  before the course loaded. Added a hold on the wipe and loaded the next
+  course behind the scorecard. The native rerun timed out during startup,
+  then restored the previous paused match and refused the same bot names.
+  Stopped both simulators and the temporary Metro servers.
 
 ### Studsgolf
 

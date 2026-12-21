@@ -1,7 +1,9 @@
 import type { GameMetadata, GameSettingsPresentation, GameSettingsSchema } from '@huddle/domain';
 
+import { courses, worlds } from './course';
+
 export const metadata: GameMetadata = {
-  id: 'studsgolf', title: 'Studsgolf', category: 'Sports', estimatedMinutes: 5,
+  id: 'studsgolf', title: 'Studsgolf', category: 'Sports', estimatedMinutes: 30,
   playerRange: { min: 2, max: 4 },
   language: 'Swedish',
   tagline: 'Aim together. Fewest strokes wins.',
@@ -9,8 +11,14 @@ export const metadata: GameMetadata = {
 
 export const settingsSchema: GameSettingsSchema = [
   {
-    key: 'rounds', label: 'Holes', icon: 'count', defaultValue: '3',
-    options: ['1', '2', '3'].map(value => ({ value, label: value })),
+    key: 'rounds', label: 'Holes', icon: 'count', defaultValue: '18',
+    options: courses.map((_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+  },
+  {
+    key: 'start', label: 'Starting hole', icon: 'category', defaultValue: '1',
+    options: courses.map(({ name, world }, i) => ({
+      value: String(i + 1), label: (i + 1) + '. ' + name, group: worlds[world],
+    })),
   },
   {
     key: 'seconds', label: 'Time per shot', icon: 'timer', unit: 'shot', defaultValue: '30',
@@ -29,6 +37,6 @@ export const settingsSchema: GameSettingsSchema = [
 export const settingsPresentation: GameSettingsPresentation = {
   presets: [
     { mode: 'quick', label: 'Quick', settings: { rounds: '1', seconds: '15' } },
-    { mode: 'standard', label: 'Standard', settings: { rounds: '3', seconds: '30' } },
+    { mode: 'standard', label: 'Standard', settings: { rounds: '18', seconds: '30' } },
   ],
 };
