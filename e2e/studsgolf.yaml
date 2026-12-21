@@ -1,0 +1,60 @@
+appId: tv.huddle.phone
+---
+- runFlow:
+    when:
+      visible: Join a room
+    commands:
+      - tapOn: Join a room
+- openLink: huddle://join/${CODE}
+- extendedWaitUntil:
+    visible:
+      id: identity-screen|identity-room-handoff
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: identity-room-handoff
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identity-handoff-room-available
+          timeout: 20000
+      - tapOn:
+          id: identity-confirm-handoff
+- extendedWaitUntil:
+    visible:
+      id: identity-join
+    timeout: 20000
+- tapOn:
+    id: identity-join
+- extendedWaitUntil:
+    visible:
+      id: suggest-game
+    timeout: 60000
+- tapOn:
+    id: suggest-game
+- extendedWaitUntil:
+    visible:
+      id: picker-studsgolf
+    timeout: 15000
+- tapOn:
+    id: picker-studsgolf
+- extendedWaitUntil:
+    visible:
+      id: studsgolf-dial
+    timeout: 60000
+- tapOn:
+    id: studsgolf-overview
+- assertVisible: Tillbaka till bollen
+- tapOn:
+    id: studsgolf-overview
+- assertVisible: Visa hela banan
+- swipe:
+    start: 50%,52%
+    end: 24%,52%
+    duration: 450
+- extendedWaitUntil:
+    visible:
+      id: studsgolf-waiting
+    timeout: 8000
+- assertVisible: Låst!

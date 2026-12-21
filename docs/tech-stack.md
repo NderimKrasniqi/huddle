@@ -11,7 +11,7 @@ runtime boundaries belong in [`architecture.md`](./architecture.md).
 | Android Phone | Expo SDK 57 / React Native | Supported | physical QR, reconnect, and game traversal |
 | Android TV | Expo SDK 57 / `react-native-tvos` | Supported | physical remote/focus traversal |
 | tvOS | Expo / `react-native-tvos` | Supported (owner decision, TASK-17) | physical Apple TV traversal |
-| Web TV (Chromium) | Expo web export / `react-native-web` | Smoke-tested (TASK-23), not shipped | A Tizen or webOS shell |
+| Mac browser TV and phone browsers | Expo web exports / `react-native-web` | Local play with `pnpm play:web` | Physical iPhone and Android party check |
 
 The store targets are the two native apps. The TV displays the shared room
 and players control it from their phones. See the [open release
@@ -45,12 +45,13 @@ after installation and `pnpm audit:prod` for the registry audit.
 | Technology | Version | Use |
 |---|---:|---|
 | `@expo-google-fonts/dm-sans` | `0.4.2` | DM Sans 500/700/800/900 on Phone and TV |
-| `@expo-google-fonts/bricolage-grotesque` | `0.4.2` | Trivia questions and categories |
+| `@expo-google-fonts/bricolage-grotesque` | `0.4.2` | Trivia questions and categories, Nära! display type |
 | `@expo-google-fonts/shrikhand` | `0.4.1` | Both games’ wordmarks and Trivia answers and results |
 | `@expo-google-fonts/baloo-2` | `0.4.2` | Soffpanelen headings and numbers |
 | `qrcode` | `1.5.4` | Host phone invitation matrix |
 | React Native Reanimated | `4.5.1` | platform motion in both apps and `@huddle/ui` |
 | Expo Haptics | `~57.0.3` | Phone selection and countdown haptics |
+| Expo Audio | `~57.0.5` | Local Nära! sound effects on TV and Phone, playback only |
 | Expo Camera | `~57.0.6` | Phone QR scanning only |
 | React Native QR Code SVG | `^6.3.59` | TV Room Invitation QR only |
 | React Native SVG | `15.15.4` | TV ticket QR matrix |
@@ -61,8 +62,14 @@ after installation and `pnpm audit:prod` for the registry audit.
 | Expo SecureStore | `~57.0.4` | the phone's seat record (Session Token and TV address) |
 
 Both Expo layouts call `useFonts` for DM Sans, Bricolage Grotesque, Baloo 2 and Shrikhand. The
-native splash stays visible until the shared launch wordmark loads. The shared
-`@huddle/design-tokens` package exports the Playroom palette, type scales, spacing, radii, shadows, and motion timings. Shared
+native splash stays visible until the launch artwork loads. The phone matches
+the system launch image to the wordmark and characters in the join header.
+On iPhone, `UILaunchScreen` shows the static artwork. The phone’s Expo plugin
+animates the three characters on the matching native view as soon as iOS
+hands control to Huddle. Fonts, the saved seat and the header images load in
+parallel. Reanimated moves the group to the measured join header.
+The shared `@huddle/design-tokens` package exports the Playroom palette, type
+scales, spacing, radii, shadows, and motion timings. Shared
 `@huddle/ui/native` pieces use ordinary React Native style objects and retain
 accessible labels, disabled/busy state, and 48-point Phone targets.
 
@@ -82,9 +89,24 @@ positive focus, and D-pad handlers so the TV remains a passive stage.
 |---|---:|---|
 | Zod | `^4.6.7` | Room Protocol, wire and module decoding |
 
-The game registry lists Trivia and Soffpanelen. Each module owns its settings,
+The game registry lists Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen. Each module owns its settings,
 server rules, state/deadlines, redaction, Phone controller, TV presentation,
 and Back-to-lobby boundary. The TV's room host is the authority.
+
+Run `pnpm e2e:tornkampen` with a booted iPhone and the local Metro servers.
+It joins five bots, suggests the game, drops a floor and waits for the
+height measurement and guest results. If Bonjour discovery fails in the
+simulator, set `HEADLESS_TV_JOIN_HOST` to the Mac's private LAN address
+to include the test TV endpoint in this flow's join link.
+
+Run `pnpm e2e:studsgolf` with a booted iPhone and the local Metro servers.
+It seats three bots, joins as a guest, toggles the course overview and locks
+a stroke by swiping the dial.
+
+Ordjakten ships precomputed Swedish boards under `games/ordjakten/src/boards.json`.
+See [the word data notes](../games/ordjakten/README.md) for attribution and
+the offline generator. `pnpm e2e:ordjakten` joins nine bots as a guest and
+checks the 6×6 round and final screen.
 
 ## Local-first stack
 
@@ -102,8 +124,10 @@ The room runs on the TV (ADR-01 to ADR-04 in
 | `lan-discovery` Expo module | local | phone discovery of a typed code (Bonjour, `NsdManager`) |
 | `ws` | `8.23.4` | headless TV for the end-to-end flows |
 | Rust (stable, edition 2024) | `1.99.1` | `relay/huddle-relay`, the relay service (ADR-03) |
-| React DOM / React Native Web | `19.2.3` / `^0.21.4` | the web TV export (`apps/tv`, TASK-23) |
-| `EXPO_PUBLIC_HUDDLE_RELAY_URL` | env | relay base URL for both apps; unset means LAN only |
+| React DOM / React Native Web | `19.2.3` / `^0.21.4` | TV and phone browser exports |
+| `EXPO_PUBLIC_HUDDLE_RELAY_URL` | env | native relay and web TV relay base URL |
+| `EXPO_PUBLIC_HUDDLE_JOIN_URL` | env | browser controller origin for the web TV’s QR |
+| serve-static | `1.16.3` | locally serves the two Expo exports |
 | tokio / axum / tracing | `1.54` / `0.8` / `0.1` | relay runtime, WebSocket routes and logs |
 | cargo-deny | `0.20.2` | relay advisories, licenses and sources |
 | tokio-tungstenite | `0.29` | `relay/huddle-relay-load`, the relay load check |
@@ -126,6 +150,36 @@ TV uses a 1920×1080 design stage and a 5% overscan-safe frame, scaling down to
 300 ms: presses, entrances, card selection, badges and one pop
 per countdown number. Reduced-motion devices get immediate state changes or
 brief fades without losing status copy or accessibility semantics.
+
+## Browser play on a Mac
+
+Use a trusted home Wi-Fi network that lets devices reach each other. The Mac
+needs Node, pnpm and stable Rust with Cargo. After installing workspace
+dependencies, run this from the repository root.
+
+```sh
+pnpm play:web
+```
+
+The launcher exports the TV and phone apps in sequence and builds the local
+relay. The first build takes longer. It opens the TV in the default browser
+at `http://127.0.0.1:4173`. Click the TV once to enable game sounds. Keep
+that tab visible, the Mac awake and the terminal running.
+
+Scan the TV with each phone’s Camera app and open the link. Choose a name and
+avatar. The first player picks the game, settings and start time. If scanning
+is unavailable, open the printed phone address on the phone and type the
+four letters from the TV. Refresh the same tab to recover a seat.
+
+Allow incoming connections to Node on the Mac if prompted. Port 4174 on
+the selected private IPv4 address serves the controller. Ports 4173 and 8787
+stay local to the Mac. With several network adapters, set `HUDDLE_HOST` to
+the Mac’s Wi-Fi IPv4 address before running the command. Restart if that
+address changes. Guest networks with client isolation and mobile data will
+not work. The local session uses HTTP and WebSockets without encryption.
+
+Press Ctrl+C to stop the servers. Rerun after changing code. Use
+`pnpm play:web --no-open` to skip opening the browser automatically.
 
 ## Local development
 
@@ -216,7 +270,11 @@ integration suites. The Maestro flows live in `e2e/`; `pnpm e2e:trivia`
 seeds a headless TV through `tools/headless-tv/seed-trivia-room.ts` and plays the phone from
 join to the first answer on the iPhone simulator. `pnpm e2e:soffpanelen` joins
 three bots, suggests the game, waits for the countdown, changes a private
-choice and checks the guest’s result after a two-way tie. Use
+choice and checks the guest’s result after a two-way tie. `pnpm e2e:nara`
+joins three bots, suggests Nära!, adjusts and locks the guess, and checks
+the guest result. The headless fixture advertises loopback for local
+development builds. Use a private LAN address in a full join link for
+release simulator testing. Use
 `git diff --check` before handoff.
 
 For bundle proof, export the phone into a fresh directory and run the seam

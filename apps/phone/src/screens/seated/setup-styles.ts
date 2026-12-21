@@ -48,6 +48,8 @@ export const setupStyles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 26,
   },
+  options: { flexGrow: 0, flexShrink: 1 },
+  optionList: { gap: 12 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

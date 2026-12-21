@@ -1,0 +1,66 @@
+appId: tv.huddle.phone
+---
+- runFlow:
+    when:
+      visible: Join a room
+    commands:
+      - tapOn: Join a room
+- openLink: huddle://join/${CODE}
+# A phone still seated elsewhere first looks up its old room, then asks to
+# leave it once the new room answers; through the relay that takes seconds.
+- extendedWaitUntil:
+    visible:
+      id: identity-screen|identity-room-handoff
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: identity-room-handoff
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identity-handoff-room-available
+          timeout: 20000
+      - tapOn:
+          id: identity-confirm-handoff
+- extendedWaitUntil:
+    visible:
+      id: identity-join
+    timeout: 20000
+- tapOn:
+    id: identity-join
+- extendedWaitUntil:
+    visible:
+      id: suggest-game
+    timeout: 60000
+- tapOn:
+    id: suggest-game
+- extendedWaitUntil:
+    visible:
+      id: picker-nara
+    timeout: 15000
+- tapOn:
+    id: picker-nara
+- extendedWaitUntil:
+    visible:
+      id: nara-slider
+    timeout: 60000
+- takeScreenshot: nara-guest-guess
+- tapOn:
+    id: nara-plus
+    waitToSettleTimeoutMs: 300
+- assertVisible: "51"
+- tapOn:
+    id: nara-lock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: nara-answer
+    timeout: 30000
+- assertVisible:
+    id: nara-value
+- assertVisible: "51"
+- assertVisible: Rätt svar
+- assertNotVisible:
+    id: nara-next
+- takeScreenshot: nara-guest-result

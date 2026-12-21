@@ -18,6 +18,7 @@ CURRENT_MARKDOWN = {
     "docs/implementation-plan.md",
     "docs/project-scope.md",
     "docs/tech-stack.md",
+    "games/ordjakten/README.md",
     "packages/ui/assets/README.md",
 }
 GENERATED_MARKDOWN: set[str] = set()

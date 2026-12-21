@@ -1,0 +1,64 @@
+appId: tv.huddle.phone
+---
+- runFlow:
+    when:
+      visible: Join a room
+    commands:
+      - tapOn: Join a room
+- openLink: huddle://join/${CODE}
+- extendedWaitUntil:
+    visible:
+      id: identity-screen|identity-room-handoff
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: identity-room-handoff
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: identity-handoff-room-available
+          timeout: 20000
+      - tapOn:
+          id: identity-confirm-handoff
+- extendedWaitUntil:
+    visible:
+      id: identity-join
+    timeout: 20000
+- tapOn:
+    id: identity-join
+- extendedWaitUntil:
+    visible:
+      id: suggest-game
+    timeout: 60000
+- tapOn:
+    id: suggest-game
+- extendedWaitUntil:
+    visible:
+      id: phone-game-picker
+    timeout: 15000
+- swipe:
+    start: 50%,72%
+    end: 50%,30%
+    duration: 420
+- tapOn:
+    id: picker-tornkampen
+- extendedWaitUntil:
+    visible:
+      id: tornkampen-drop
+    timeout: 60000
+- tapOn:
+    id: tornkampen-drop
+- extendedWaitUntil:
+    visible:
+      id: tornkampen-played
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      id: tornkampen-measure
+    timeout: 52000
+- extendedWaitUntil:
+    visible: Väntar på värden
+    timeout: 65000
+- assertVisible:
+    id: tornkampen-exit

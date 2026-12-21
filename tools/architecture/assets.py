@@ -220,6 +220,14 @@ def validate_design_tokens(root: Path = ROOT) -> None:
             allowed = approved_hexes
             if path.is_relative_to(root / "games" / "trivia"):
                 allowed = approved_hexes | set(TRIVIA_PALETTE.values())
+            elif path.is_relative_to(root / "games" / "studsgolf"):
+                allowed = approved_hexes | STUDSGOLF_PALETTE
+            elif path.is_relative_to(root / "games" / "tornkampen"):
+                allowed = approved_hexes | TORNKAMPEN_PALETTE
+            elif path.is_relative_to(root / "games" / "ordjakten"):
+                allowed = approved_hexes | ORDJAKTEN_PALETTE
+            elif path.is_relative_to(root / "games" / "nara"):
+                allowed = approved_hexes | NARA_PALETTE
             elif path.is_relative_to(root / "games" / "soffpanelen"):
                 allowed = approved_hexes | SOFFPANELEN_PALETTE
             if not literals.issubset(allowed):

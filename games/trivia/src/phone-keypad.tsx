@@ -1,6 +1,6 @@
 import { GameText } from '@huddle/ui/game-kit';
 import { useState } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { TRIVIA_ART } from './art';
 import { Entrance } from './motion';
 import { PressScale } from './phone-frame';
@@ -26,21 +26,25 @@ export function Keypad({ question, progress, onChoose }: {
 }) {
   const [peek, setPeek] = useState(false);
   const { width, height } = useWindowDimensions();
+  const short = height < 670;
   const unit = Math.min(width, height * 0.5, 460);
+  const keyWidth = (Math.min(width, 520) - 44) * 0.48 - 14;
   const toggle = peek ? 'Hide question' : 'Show question';
   return (
     <>
-      <View style={styles.prompt}>
+      <View style={[styles.prompt, short && styles.compactPrompt]}>
         <Entrance key={String(peek)} lift={8}>
           {peek ? (
-            <GameText style={[styles.question, { fontSize: question.text.length > 58 ? 23 : 28 }]}
+            <GameText style={[styles.question, { fontSize: short ? 20 : question.text.length > 58 ? 23 : 28 }]}
               testID="trivia-phone-question" accessibilityLiveRegion="polite">
               {question.text}
             </GameText>
           ) : (
             <View style={styles.heading}>
               <TableText size={20} color={ink.gold}>{progress}</TableText>
-              <GameText style={styles.category} numberOfLines={2} adjustsFontSizeToFit>{question.category ?? 'Trivia'}</GameText>
+              <GameText style={[styles.category, short && styles.smallCategory]} numberOfLines={2} adjustsFontSizeToFit>
+                {question.category ?? 'Trivia'}
+              </GameText>
             </View>
           )}
         </Entrance>
@@ -49,15 +53,18 @@ export function Keypad({ question, progress, onChoose }: {
         {question.options.map((text, index) => {
           const small = text.length > 8;
           const size = text.length > 20 ? 19 : small ? 23 : text.length > 5 ? 26 : 31;
+          // Web has no adjustsFontSizeToFit. Reserve space for the longest word and allow wrapping.
+          const longest = Math.max(...text.split(' ').map(word => word.length));
+          const fontSize = Platform.OS === 'web' ? Math.min(size, Math.max(16, keyWidth / (longest * 0.59))) : size;
           return (
             <PressScale key={index} label={letter(index) + '. ' + text} testID={'trivia-answer-' + index}
               onPress={() => onChoose(index)} slot={styles.slot}
-              style={[styles.key, { minHeight: Math.max(130, unit * 0.43) }]}>
+              style={[styles.key, { minHeight: short ? 110 : Math.max(130, unit * 0.43) }]}>
               <Image source={TRIVIA_ART.key} resizeMode="stretch" accessible={false} fadeDuration={0} style={styles.keyFace} />
-              <View style={[styles.keyContent, { gap: small ? 7 : 14 }]}>
+              <View style={[styles.keyContent, { gap: small || short ? 7 : 14 }]}>
                 <Letter index={index} size={Math.round(unit * (small ? 0.13 : 0.16))} />
-                <GameText style={[styles.option, { fontSize: size }]} adjustsFontSizeToFit
-                  maxFontSizeMultiplier={1.3} numberOfLines={Math.min(4, text.split(' ').length)}>
+                <GameText style={[styles.option, { fontSize }]} adjustsFontSizeToFit
+                  maxFontSizeMultiplier={1.3} numberOfLines={Platform.OS === 'web' ? undefined : Math.min(4, text.split(' ').length)}>
                   {text}
                 </GameText>
               </View>
@@ -76,6 +83,8 @@ export function Keypad({ question, progress, onChoose }: {
 
 const styles = StyleSheet.create({
   prompt: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 18, minHeight: 125 },
+  compactPrompt: { paddingVertical: 8, minHeight: 80 },
+  smallCategory: { fontSize: 26 },
   heading: { alignItems: 'center', gap: 5 },
   category: { fontFamily: fonts.display, color: ink.cream, fontSize: 35, letterSpacing: -1, textAlign: 'center' },
   question: { fontFamily: fonts.display, color: ink.cream, letterSpacing: -0.5, textAlign: 'center' },

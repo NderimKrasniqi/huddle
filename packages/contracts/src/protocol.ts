@@ -10,7 +10,7 @@ import {
   type RateLimitRejection,
 } from './room-contracts';
 
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 13;
 
 const MAX_FRAME_LENGTH = 256 * 1024;
 
@@ -37,6 +37,7 @@ const COMMAND_ARGS = {
   startCountdown: noArgs,
   stopCountdown: noArgs,
   endGame: noArgs,
+  replayGame: z.object({ gameId: id }),
   continueAfterDisconnect: noArgs,
   sendEvent: z.object({ event: z.unknown() }),
 } as const;

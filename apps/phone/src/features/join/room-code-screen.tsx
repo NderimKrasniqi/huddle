@@ -1,11 +1,11 @@
 import { type AvatarId } from '@huddle/domain';
 import { playroomColors, playroomPhone, playroomRadii } from '@huddle/design-tokens';
-import { PLAYROOM_ARTWORK, PlayroomButton, PlayroomAvatar, PlayroomHeading, PlayroomPill, PlayroomText, PlayroomWordmark } from '@huddle/ui/native';
+import { PLAYROOM_ARTWORK, PlayroomButton, PlayroomHeading, PlayroomPill, PlayroomText } from '@huddle/ui/native';
 import { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PhoneFrame } from '../../ui/native';
+import { PhoneFrame, PhoneWelcomeArt } from '../../ui/native';
 import { activeCodeCell, codeEntry, isCodeComplete } from './join-entry';
 
 export type RoomCodeAvailability = {
@@ -31,6 +31,7 @@ export function RoomCodeScreen({
   onScanQr,
 }: RoomCodeScreenProps) {
   const insets = useSafeAreaInsets();
+  const short = useWindowDimensions().height < 640;
   const inputRef = useRef<TextInput>(null);
   const [code, setCode] = useState(() => codeEntry(initialCode));
   const [focused, setFocused] = useState(false);
@@ -51,7 +52,7 @@ export function RoomCodeScreen({
   return (
     <View style={styles.screen}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={insets.top}>
-        <PhoneFrame contentStyle={styles.content} footer={
+        <PhoneFrame animateEntrance={false} contentStyle={[styles.content, short && styles.compact]} footer={
           code.length > 0 ? (
             <PlayroomButton label={full ? 'Try another code' : 'Continue'}
               onPress={full ? () => updateCode('') : () => onContinue(code)}
@@ -59,14 +60,9 @@ export function RoomCodeScreen({
           ) : undefined
         }>
           {!focused ? (
-            <View style={styles.hero}>
+            <View style={[styles.hero, short && styles.shortHero]}>
               <Image source={PLAYROOM_ARTWORK.brand.phone} style={styles.print} resizeMode="cover" accessible={false} />
-              <PlayroomWordmark height={68} testID="huddle-heartbeat-mark" />
-              <View style={styles.characters}>
-                <PlayroomAvatar avatarId="green-alien" size={98} style={{ transform: [{ rotate: '-14deg' }] }} />
-                <PlayroomAvatar avatarId="fox" size={128} />
-                <PlayroomAvatar avatarId="pink-bunny" size={98} style={{ transform: [{ rotate: '12deg' }] }} />
-              </View>
+              <PhoneWelcomeArt />
             </View>
           ) : null}
           <View style={styles.join}>
@@ -152,10 +148,11 @@ const styles = StyleSheet.create({
   hero: { minHeight: 258, flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 20, marginHorizontal: -20,
     marginTop: -100, paddingTop: 116, paddingBottom: 24, overflow: 'hidden', backgroundColor: playroomColors.blue },
   print: { position: 'absolute', width: '100%', height: '100%', top: 0 },
-  characters: { flexDirection: 'row', alignItems: 'flex-end', gap: -10 },
   screen: { flex: 1, backgroundColor: playroomColors.canvas },
   flex: { flex: 1 },
   content: { justifyContent: 'center', gap: 22, paddingBottom: 8 },
+  compact: { gap: 12, paddingBottom: 0 },
+  shortHero: { paddingTop: 104, paddingBottom: 12 },
   join: { gap: 6 },
   manual: { gap: 14 },
   center: {

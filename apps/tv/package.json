@@ -25,6 +25,7 @@
     "@huddle/room-host": "workspace:*",
     "@huddle/ui": "workspace:*",
     "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
     "expo-constants": "~57.0.25",
     "expo-crypto": "~57.0.4",
     "expo-file-system": "~57.0.7",

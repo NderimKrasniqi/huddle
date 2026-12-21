@@ -7,7 +7,7 @@ Each game keeps its own artwork in its `assets/` folder.
 
 ## App identity resources
 
-`tools/generate-app-icons.py` generates the launcher, splash and TV images
+`tools/generate-app-icons.py` generates the launcher and TV images
 from the Huddle artwork. It uses blue (`#2049ED`) for opaque backgrounds
 and preserves transparency in both Android foreground files.
 
@@ -19,7 +19,8 @@ and preserves transparency in both Android foreground files.
 | `app-icons/huddle-android-tv-icon.png` | 1024×1024 | no | Android TV launcher |
 | `app-icons/huddle-android-adaptive-foreground.png` | 1024×1024 | yes | Android adaptive foreground, as supplied, inside the central 60% |
 | `app-icons/huddle-android-monochrome.png` | 1024×1024 | yes | Android monochrome foreground, as supplied |
-| `app-icons/huddle-splash.png` | 1024×1024 | no | Expo native splash image |
+| `app-icons/huddle-splash.png` | 1024×1024 | no | TV launch wordmark |
+| `app-icons/huddle-phone-splash.png` | 1024×1024 | no | Phone launch frame matching `PhoneWelcomeArt` on a 320-point square |
 | `app-icons/huddle-android-tv-banner.png` | 640×360 | no | Android TV banner |
 
 ### Apple TV identity (experimental)
@@ -42,7 +43,7 @@ at each required size. The TV app supplies them to the experimental
 
 Both apps load the shared artwork through `@huddle/ui/native`.
 
-- `avatars/` holds ten transparent characters keyed by stable `AvatarId`.
+- `avatars/` holds thirty transparent characters keyed by stable `AvatarId`.
   The status screens reuse those characters.
 - `brand/` holds the Huddle wordmark and the TV and phone backgrounds.
 - `games/` holds the Trivia cover used in the room and game picker.

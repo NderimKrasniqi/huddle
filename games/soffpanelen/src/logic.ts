@@ -1,21 +1,10 @@
-import type { GameLogic, GameSettings } from '@huddle/domain';
+import { questionOrder, type GameLogic, type GameSettings } from '@huddle/domain';
 
 import pack from './questions.json';
 import { metadata, settingsPresentation, settingsSchema } from './settings';
 import { eventSchema, questionSchema, revealDuration, stateSchema, tally, type Event, type State } from './state';
 
 const questions = pack.map(value => questionSchema.parse(value));
-
-function questionFor(seed: number, round: number) {
-  const available = [...questions];
-  let value = seed;
-  for (let i = 0; i <= round; i++) {
-    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
-    const index = i + Math.floor(value / 2 ** 32 * (available.length - i));
-    [available[i], available[index]] = [available[index]!, available[i]!];
-  }
-  return available[round]!;
-}
 
 function score(state: State): State {
   if (state.best !== undefined) return { ...state, phase: 'result' };
@@ -58,18 +47,11 @@ function reduce(state: State, event: Event): State {
   if (!event.fromHost) return state;
   if (event.kind === 'scores' && state.phase === 'result') return { ...state, phase: 'scores' };
   if (event.kind === 'replay' && state.phase === 'scores') return { ...state, phase: 'guesses' };
-  if (event.kind === 'again' && state.phase === 'finished' && me && !event.awayPlayerIds?.length) {
-    const seed = ((state.seed ?? 0) + 0x9e3779b9) >>> 0;
-    return {
-      ...state, seed, match: state.match + 1, round: 0, phase: 'intro', best: undefined,
-      question: questionFor(seed, 0), seats: state.seats.map(({ playerId }) => ({ playerId, score: 0 })),
-    };
-  }
   if (event.kind !== 'next' || (state.phase !== 'result' && state.phase !== 'scores')) return state;
   const round = state.round + 1;
   if (round === state.rounds) return { ...state, phase: 'finished' };
   return {
-    ...state, round, phase: 'voting', best: undefined, question: questionFor(state.seed ?? 0, round),
+    ...state, round, phase: 'voting', best: undefined, question: questions[(state.order ?? questionOrder(questions, state.seed ?? 0))[round]!]!,
     seats: state.seats.map(({ playerId, score }) => ({ playerId, score })),
   };
 }
@@ -99,10 +81,19 @@ export const soffpanelenGameLogic: GameLogic<State, Event, GameSettings> = {
   metadata, settingsSchema, settingsPresentation, stateVersion: 1,
   decodeEvent: value => eventSchema.parse(value),
   decodeState: value => stateSchema.parse(value),
-  createInitialState: ({ players, settings, seed = 0 }) => ({
-    phase: 'intro', match: 0, round: 0, seed, rounds: Number(settings.rounds ?? 5), seconds: Number(settings.seconds ?? 45),
-    question: questionFor(seed, 0), seats: players.map(({ playerId }) => ({ playerId, score: 0 })),
-  }),
+  createInitialState: ({ players, match = 0, settings, seed = 0, recentQuestions }) => {
+    const order = questionOrder(questions, seed, recentQuestions);
+    return stateSchema.parse({
+      phase: 'intro', match, round: 0, order, rounds: Number(settings.rounds ?? 5), seconds: Number(settings.seconds ?? 45),
+      question: questions[order[0]!]!, seats: players.map(({ playerId }) => ({ playerId, score: 0 })),
+    });
+  },
+  currentQuestion: state => state.phase === 'intro' ? undefined : state.question?.[0],
+  withoutPlayer: (state, id) => {
+    const seats = state.seats.filter(s => s.playerId !== id);
+    if (state.phase === 'voting' && seats.every(s => s.guess !== undefined)) return { ...state, seats, phase: 'guesses' };
+    return { ...state, seats };
+  },
   reduce,
   deadline: ({ phase, round, match, seats, seconds }) => {
     const durations = { intro: 4300, voting: seconds * 1000, guesses: 1250, reveal: revealDuration(seats.length) };

@@ -22,6 +22,8 @@ export type SeatPreview = {
 export type StoredGame = {
   readonly gameId: string;
   readonly stateVersion: number;
+  readonly match?: number;
+  readonly participants?: readonly string[];
   readonly state: unknown;
   readonly settings?: GameSettings;
   readonly mode?: GameSetupMode;
@@ -39,6 +41,7 @@ export type RoomState = {
   joinExpandedBy?: string;
   setup?: RoomGameSetup;
   game?: StoredGame;
+  recentQuestions?: Record<string, string[]>;
   tvAway: boolean;
   tvAwaySince?: number;
   seats: Seat[];

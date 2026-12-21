@@ -13,5 +13,14 @@
   ["Vad skulle du ta med till en öde ö?", ["books", "En boklåda"], ["cat", "En katt"], ["mic", "Karaoke"], ["duck", "En badanka"]],
   ["Vad får dig att glömma tiden?", ["books", "En bra bok"], ["phone", "Gruppchatten"], ["game", "Ett spel"], ["popcorn", "En film"]],
   ["Vad skulle du helst vinna en tävling i?", ["moon", "Sova längst"], ["pizza", "Äta snabbast"], ["mic", "Sjunga bäst"], ["game", "Spela bäst"]],
-  ["Du får en magisk knapp. Vad gör den?", ["clock", "Spolar tillbaka"], ["coins", "Dubblar lönen"], ["moon", "Ger sovmorgon"], ["remote", "Tystar allt"]]
+  ["Du får en magisk knapp. Vad gör den?", ["clock", "Spolar tillbaka"], ["coins", "Dubblar lönen"], ["moon", "Ger sovmorgon"], ["remote", "Tystar allt"]],
+  ["Du är först på festen. Vad gör du?", ["plate", "Hjälper till"], ["phone", "Sms:ar gänget"], ["mic", "Väljer musik"], ["cat", "Hittar katten"]],
+  ["Vad vill du helst slippa på en tågresa?", ["mic", "Höga samtal"], ["clock", "Förseningar"], ["phone", "Dött batteri"], ["pizza", "Matlukt"]],
+  ["Vilken roll tar du på en spelkväll?", ["books", "Läser regler"], ["game", "Går för vinst"], ["popcorn", "Fixar snacks"], ["mic", "Kommenterar"]],
+  ["Du får låna en tidsmaskin. Vart åker du?", ["moon", "Framtiden"], ["books", "Antiken"], ["mic", "En konsert"], ["clock", "Till i går"]],
+  ["Vad tar du först från en hotellfrukost?", ["coffee", "Kaffe"], ["plate", "Äggröra"], ["glass", "Juice"], ["pizza", "Bröd"]],
+  ["Vad gömmer sig i din skräplåda?", ["remote", "Batterier"], ["coins", "Småpengar"], ["phone", "Sladdar"], ["books", "Kvitton"]],
+  ["Vilket ljud vill du vakna till?", ["cat", "Spinnande"], ["mic", "Favoritlåten"], ["coffee", "Kaffebryggaren"], ["moon", "Tystnad"]],
+  ["En vän kommer en timme tidigt. Vad gör du?", ["broom", "Snabbstädar"], ["coffee", "Bjuder på fika"], ["game", "Startar spel"], ["moon", "Låtsas sova"]],
+  ["Vilken pryl skulle du sakna mest på semestern?", ["phone", "Mobilen"], ["books", "Boken"], ["game", "Kortleken"], ["duck", "Badleksaken"]]
 ]

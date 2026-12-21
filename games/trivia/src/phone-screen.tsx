@@ -1,6 +1,6 @@
 import type { GamePlayer, PhoneGameScreenProps } from '@huddle/domain';
 import { AvatarPortrait, GameText, useCountdownSeconds, useOncePerKey } from '@huddle/ui/game-kit';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { finishLabel, personalResult } from './answering';
 import { Entrance } from './motion';
 import { PressScale, Surface } from './phone-frame';
@@ -13,6 +13,7 @@ type Props = PhoneGameScreenProps<TriviaState, TriviaEvent>;
 
 export function TriviaPhoneScreen(props: Props) {
   const { state, player, feedback, sendEvent, clockRemainingMs } = props;
+  const short = useWindowDimensions().height < 680;
   const { phase, questionIndex, questions } = state;
   const result = personalResult(state, player.playerId);
   const question = questions[questionIndex];
@@ -32,22 +33,23 @@ export function TriviaPhoneScreen(props: Props) {
       page={questionIndex + ':' + page} testID={'trivia-phone-' + page}>
       {phase === 'finished' ? <FinalScore {...props} score={result?.score} /> : phase === 'intro' ? (
         <>
-          <Entrance style={styles.center}>
-            <Wordmark size={68} />
-            <AvatarPortrait avatarId={player.avatar} size={160} displayName={player.nickname} />
-            <Heading text={'Ready, ' + player.nickname + '?'} />
+          <Entrance style={[styles.center, short && styles.compact]}>
+            <Wordmark size={short ? 50 : 68} />
+            <AvatarPortrait onOpenMenu={props.onOpenMenu} outlineColor={ink.cream} avatarId={player.avatar} size={short ? 116 : 160} displayName={player.nickname} />
+            <Heading text={'Ready, ' + player.nickname + '?'} lines={3} />
             <TableText size={22} color={ink.pale}>Tap one answer per question.</TableText>
           </Entrance>
           <EyesUp />
         </>
       ) : !result || !question ? (
         <View style={styles.center}>
+          <AvatarPortrait avatarId={player.avatar} displayName={player.nickname} onOpenMenu={props.onOpenMenu} />
           <Heading text="Watch the TV" />
           <TableText size={21}>You’re in from the next game.</TableText>
         </View>
       ) : (
         <>
-          <Identity player={player} score={result.score} seconds={phase === 'question' ? seconds : undefined} />
+          <Identity onOpenMenu={props.onOpenMenu} player={player} score={result.score} seconds={phase === 'question' ? seconds : undefined} />
           {answering ? (
             <Keypad question={question} progress={'Question ' + (questionIndex + 1) + ' of ' + questions.length}
               onChoose={(optionIndex) => {
@@ -82,15 +84,16 @@ export function TriviaPhoneScreen(props: Props) {
   );
 }
 
-function Identity({ player, score, seconds }: { player: GamePlayer; score: number; seconds?: number }) {
+function Identity({ player, score, seconds, onOpenMenu }: { onOpenMenu?: () => void; player: GamePlayer; score: number; seconds?: number }) {
+  const compact = useWindowDimensions().width < 375;
   return (
     <View style={styles.identity}>
-      <AvatarPortrait avatarId={player.avatar} size={60} displayName={player.nickname} />
+      <AvatarPortrait onOpenMenu={onOpenMenu} outlineColor={ink.cream} avatarId={player.avatar} size={compact ? 44 : 60} displayName={player.nickname} />
       <View style={styles.user}>
         <GameText style={styles.name} numberOfLines={2} adjustsFontSizeToFit>{player.nickname}</GameText>
-        <TableText weight="bold" size={22} color={ink.gold} align="left">{score + ' pts'}</TableText>
+        <TableText weight="bold" size={compact ? 18 : 22} color={ink.gold} align="left">{score + ' pts'}</TableText>
       </View>
-      {seconds !== undefined && <Clock seconds={seconds} />}
+      {seconds !== undefined && <Clock seconds={seconds} compact={compact} />}
     </View>
   );
 }
@@ -123,27 +126,33 @@ function Controls({ state, isHost, sendEvent, player, seconds }: Props & { secon
   );
 }
 
-function FinalScore({ player, score, state, hostNickname, onReturnToRoom, onLeaveRoom }: Props & { score?: number }) {
+function FinalScore({ player, score, state, hostNickname, onReplay, onReturnToRoom, onLeaveRoom }: Props & { score?: number }) {
+  const short = useWindowDimensions().height < 680;
   const winner = score !== undefined && score > 0 && state.standings.length > 1 && score === state.standings[0]?.score;
   return (
     <>
-      <View style={styles.brand}><Wordmark size={68} /></View>
-      <Entrance lift={25} style={styles.center}>
+      <View style={styles.brand}><Wordmark size={short ? 48 : 68} /></View>
+      <Entrance lift={25} style={[styles.center, short && styles.compact]}>
         <View style={winner && styles.winner}>
           {winner && <View style={styles.crown}><Icon name="crown" size={80} /></View>}
-          <AvatarPortrait avatarId={player.avatar} size={158} displayName={player.nickname} />
+          <AvatarPortrait outlineColor={ink.cream} avatarId={player.avatar} size={short ? 112 : 158} displayName={player.nickname} />
         </View>
         <View testID="trivia-phone-place"><Heading text={score === undefined ? 'Final scores' : finishLabel(state, score)} /></View>
         {score !== undefined && <TableText size={26} color={ink.pale}>{score + ' points'}</TableText>}
       </Entrance>
+      {onReplay && (
+        <PressScale testID="trivia-again" onPress={onReplay} label="Play again" style={styles.primary}>
+          <TableText size={24} weight="bold" color={ink.deep}>Play again</TableText>
+        </PressScale>
+      )}
       {onReturnToRoom ? (
-        <PressScale testID="runtime-back-to-lobby" onPress={onReturnToRoom} label="Back to Huddle" style={styles.primary}>
-          <TableText size={24} weight="bold" color={ink.deep}>Back to Huddle</TableText>
+        <PressScale testID="runtime-back-to-lobby" onPress={onReturnToRoom} label="Back to Huddle" style={styles.secondary}>
+          <TableText size={21} weight="bold">Back to Huddle</TableText>
         </PressScale>
       ) : (
         <TableText size={20} color={ink.pale}>{(hostNickname ?? 'The host') + ' can bring everyone back to Huddle.'}</TableText>
       )}
-      {onLeaveRoom && (
+      {!onReturnToRoom && onLeaveRoom && (
         <PressScale testID="runtime-leave-room" onPress={onLeaveRoom} label="Leave room" style={styles.secondary}>
           <TableText size={19}>Leave room</TableText>
         </PressScale>
@@ -152,11 +161,13 @@ function FinalScore({ player, score, state, hostNickname, onReturnToRoom, onLeav
   );
 }
 
-function Heading({ text, color = ink.gold }: { text: string; color?: string }) {
+function Heading({ text, color = ink.gold, lines = 2 }: { text: string; color?: string; lines?: number }) {
+  const { width, height } = useWindowDimensions();
+  const fontSize = Math.min(50, width * 0.125, height * 0.068);
   return (
     <Entrance>
-      <GameText accessibilityLiveRegion="polite" numberOfLines={2} adjustsFontSizeToFit
-        style={[styles.title, { color }]}>{text}</GameText>
+      <GameText accessibilityLiveRegion="polite" numberOfLines={lines} adjustsFontSizeToFit
+        style={[styles.title, { color, fontSize }]}>{text}</GameText>
     </Entrance>
   );
 }
@@ -175,7 +186,8 @@ const styles = StyleSheet.create({
   user: { flex: 1 },
   name: { fontFamily: fonts.black, fontSize: 26, color: ink.cream, letterSpacing: -0.75 },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 24 },
-  title: { fontFamily: fonts.show, fontSize: 50, color: ink.gold, letterSpacing: -1.4, textAlign: 'center', paddingHorizontal: 5 },
+  compact: { gap: 12, paddingVertical: 10 },
+  title: { fontFamily: fonts.show, letterSpacing: -1.4, textAlign: 'center', paddingHorizontal: 5 },
   selection: { flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'center' },
   choice: { fontFamily: fonts.bold, fontSize: 31, flexShrink: 1, color: ink.cream, letterSpacing: -0.8, textAlign: 'center' },
   panel: { gap: 8, paddingBottom: 8 },
@@ -184,5 +196,5 @@ const styles = StyleSheet.create({
   secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 72, paddingVertical: 10 },
   brand: { alignItems: 'center', paddingTop: 16 },
   winner: { paddingTop: 50 },
-  crown: { position: 'absolute', top: -8, left: 36, transform: [{ rotate: '-12deg' }] },
+  crown: { position: 'absolute', top: -8, alignSelf: 'center', transform: [{ rotate: '-12deg' }] },
 });

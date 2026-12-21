@@ -1,11 +1,11 @@
 import { nameList, ROOM_PLAYER_CAP } from '@huddle/domain';
-import { PlayroomLaunch } from '@huddle/ui/native';
 
 import type { PlayerSession } from '../platform/session';
+import { PhoneLaunch } from '../ui/native';
 import { ConfirmationSheet } from './seated/confirmation-sheet';
 import { HostToast, useHostToast } from './seated/host-toast';
 import { InviteScreen } from './seated/invite';
-import { LobbyScreen, ManagePlayerScreen } from './seated/lobby-screen';
+import { LobbyScreen } from './seated/lobby-screen';
 import { PhoneRuntimeMount, PhoneRuntimeStatus } from './seated/runtime-screens';
 import { CountdownScreen } from './seated/countdown-screen';
 import { useSeatedRoom } from './use-seated-room';
@@ -32,7 +32,6 @@ export function SeatedPhone({
     failure,
     success,
     confirmation,
-    managedPlayer,
     reduceMotion,
   } = room;
   const hostToast = useHostToast(roster, session.playerId);
@@ -57,6 +56,7 @@ export function SeatedPhone({
           youAreHost={standing.youAreHost}
           onBackToLobby={room.end}
           onLeave={room.confirmLeave}
+          onReplay={() => room.replay(screen.module.metadata.id)}
           onEvent={room.event}
         />
         {sheet}
@@ -85,6 +85,7 @@ export function SeatedPhone({
           busy={busy}
           primary={disconnected ? { label: 'Continue without waiting', onPress: room.continueGame, action: 'continue' } : undefined}
           onBackToLobby={room.end}
+          onLeave={room.confirmLeave}
           you={you}
           hostNickname={hostSeat?.nickname}
         />
@@ -94,7 +95,7 @@ export function SeatedPhone({
   }
 
   if (running === undefined) {
-    return <PlayroomLaunch ready={false} status="Restoring your room…" />;
+    return <PhoneLaunch ready={false} status="Restoring your room…" />;
   }
 
   const invite = standing.youAreHost && roster.length < ROOM_PLAYER_CAP ? () => room.setExpanded(true) : undefined;
@@ -118,22 +119,6 @@ export function SeatedPhone({
     );
   }
 
-  if (managedPlayer !== undefined) {
-    return (
-      <>
-        <ManagePlayerScreen
-          player={managedPlayer}
-          you={you}
-          busy={busy}
-          onBack={room.dismissManagedPlayer}
-          onTransfer={room.confirmTransfer}
-          onRemove={room.confirmRemove}
-        />
-        {sheet}
-      </>
-    );
-  }
-
   return (
     <>
       <LobbyScreen
@@ -150,7 +135,8 @@ export function SeatedPhone({
         success={success}
         onInvite={invite}
         onStart={() => room.startRound(selectedGame)}
-        onManage={room.managePlayer}
+        onTransfer={room.confirmTransfer}
+        onRemove={room.confirmRemove}
         onLeave={room.confirmLeave}
       />
       {sheet}

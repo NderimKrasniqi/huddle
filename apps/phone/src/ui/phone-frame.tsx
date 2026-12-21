@@ -6,13 +6,14 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
@@ -21,12 +22,14 @@ export type PhoneFrameProps = {
   readonly avatarId?: AvatarId;
   readonly footer?: ReactNode;
   readonly contentStyle?: StyleProp<ViewStyle>;
+  readonly animateEntrance?: boolean;
   readonly backdrop?: ReactNode;
   readonly testID?: string;
 };
 
-export function PhoneFrame({ children, footer, contentStyle, backdrop, testID }: PhoneFrameProps) {
+export function PhoneFrame({ children, footer, contentStyle, backdrop, testID, animateEntrance = true }: PhoneFrameProps) {
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const moreBelow = useMoreBelow();
   return (
     <View style={styles.screen} testID={testID}>
@@ -42,7 +45,7 @@ export function PhoneFrame({ children, footer, contentStyle, backdrop, testID }:
         onContentSizeChange={(_width, height) => moreBelow.measure({ content: height })}
         onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => moreBelow.measure({ offset: event.nativeEvent.contentOffset.y })}
       >
-        <Animated.View entering={STEP_ENTER} style={[styles.stepBody, contentStyle]}>
+        <Animated.View style={[styles.stepBody, contentStyle, animateEntrance && !reduced && STEP_ENTER]}>
           {children}
         </Animated.View>
       </ScrollView>
@@ -68,12 +71,14 @@ function useMoreBelow() {
   return { value, measure };
 }
 
-const STEP_ENTER = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: playroomMotion.entranceTravel }] },
-  100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...playroomEasing.out) },
-})
-  .duration(playroomMotion.entrance)
-  .reduceMotion(ReduceMotion.System);
+const STEP_ENTER = {
+  animationName: {
+    '0%': { opacity: 0, transform: [{ translateY: playroomMotion.entranceTravel }] },
+    '100%': { opacity: 1, transform: [{ translateY: 0 }] },
+  },
+  animationDuration: playroomMotion.entrance,
+  animationTimingFunction: cubicBezier(...playroomEasing.out),
+};
 
 const FADE_STEPS = 8;
 const FADE_STEP_HEIGHT = 4;
@@ -89,12 +94,13 @@ function ScrollFade() {
 }
 
 export type PhoneTopBarProps = {
-  readonly onPlayers?: () => void;
   readonly back?: { readonly label: string; readonly onPress: () => void; readonly testID?: string };
   readonly you?: { readonly nickname: string; readonly avatarId: AvatarId; readonly roomCode?: string };
 };
 
-export function PhoneTopBar({ back, you, onPlayers }: PhoneTopBarProps) {
+export function PhoneTopBar({ back, you }: PhoneTopBarProps) {
+  const { width } = useWindowDimensions();
+  const compact = width < 375;
   return (
     <View style={styles.topBar}>
       {back ? (
@@ -106,30 +112,25 @@ export function PhoneTopBar({ back, you, onPlayers }: PhoneTopBarProps) {
           testID={back.testID}
           style={styles.back}
         >
-          <PlayroomText style={styles.backChevron}>‹</PlayroomText>
+          <View style={styles.backChevron} />
           <PlayroomText style={playroomPhone.type.label}>{back.label}</PlayroomText>
         </Pressable>
       ) : (
-        <PlayroomWordmark height={onPlayers ? 43 : 38} />
+        <PlayroomWordmark height={compact ? 30 : 43} />
       )}
-      {you && onPlayers ? (
-        <Pressable onPress={onPlayers} style={styles.you} accessibilityRole="button"
-          accessibilityLabel={you.nickname + ', players and room options'} testID="room-options" hitSlop={8}>
-          <PlayroomAvatar avatarId={you.avatarId} size={46} />
-          <PlayroomText adjustsFontSizeToFit numberOfLines={1} style={[playroomPhone.type.title, styles.player]}>{you.nickname}</PlayroomText>
-        </Pressable>
-      ) : you ? <YouChip nickname={you.nickname} avatarId={you.avatarId} roomCode={you.roomCode} /> : null}
+      {you ? <YouChip {...you} compact={compact || !!you.roomCode || !!back} /> : null}
     </View>
   );
 }
 
-function YouChip({ nickname, avatarId, roomCode }: { readonly nickname: string; readonly avatarId: AvatarId; readonly roomCode?: string }) {
+function YouChip({ nickname, avatarId, roomCode, compact }: NonNullable<PhoneTopBarProps['you']> & { compact: boolean }) {
   const room = roomCode ? ` in room ${roomCode.split('').join(' ')}` : '';
   return (
     <View style={styles.you} accessible accessibilityLabel={`You are ${nickname}${room}`} testID="phone-you-chip">
-      <PlayroomAvatar avatarId={avatarId} size={36} />
-      <PlayroomText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[playroomPhone.type.caption, styles.youName]}>
-        {roomCode ? `${roomCode} · ${nickname}` : nickname}
+      <PlayroomAvatar outlined avatarId={avatarId} size={compact ? 36 : 46} />
+      <PlayroomText numberOfLines={roomCode ? 3 : 2} adjustsFontSizeToFit minimumFontScale={0.75}
+        style={[compact ? playroomPhone.type.caption : styles.player, styles.youName]}>
+        {roomCode ? `${roomCode}\n${nickname}` : nickname}
       </PlayroomText>
     </View>
   );
@@ -196,18 +197,21 @@ const styles = StyleSheet.create({
   back: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     minHeight: 48,
-    paddingLeft: 10,
+    paddingLeft: 16,
     paddingRight: 16,
     borderRadius: playroomRadii.pill,
     backgroundColor: playroomColors.surface,
     ...playroomShadows.card,
   },
   backChevron: {
-    fontSize: 28,
-    lineHeight: 30,
-    marginTop: -2,
+    width: 10,
+    height: 10,
+    borderLeftWidth: 3,
+    borderBottomWidth: 3,
+    borderColor: playroomColors.ink,
+    transform: [{ rotate: '45deg' }],
   },
   you: {
     flexDirection: 'row',
@@ -216,9 +220,11 @@ const styles = StyleSheet.create({
     maxWidth: '54%',
     flexShrink: 1,
   },
-  player: { flexShrink: 1, fontSize: 20 },
+  player: { ...playroomPhone.type.title, fontSize: 20, lineHeight: 24 },
   youName: {
+    minWidth: 0,
     flexShrink: 1,
+    textAlign: 'right',
   },
   card: {
     borderRadius: playroomRadii.card,

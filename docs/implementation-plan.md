@@ -2,25 +2,64 @@
 
 The TV app hosts the room (ADR-01 to ADR-04 in
 [`architecture.md`](architecture.md#architecture-decisions)), and Convex is
-gone. Trivia and Soffpanelen share the game picker on Room Protocol 6. The project
+gone. Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen share the game picker on Room Protocol 13. The project
 keeps end-to-end tests only. Earlier plans and their evidence are in the git
 history.
 
 ## Open work
 
-Start with a coordinated native beta. The phone and TV builds currently
-require each other. Confirm the store review path before investing in
-listing artwork or public distribution.
+The native phone and TV builds require each other. Browser play runs
+independently on home Wi-Fi. Confirm the store review path before investing
+in listing artwork or public distribution.
 
 1. **Finish the physical party check.** Still to run: switching the iPhone's
    Wi-Fi off and on mid-game, an Android phone (including the release `ws://`
    setting), and a physical Apple TV.
 2. **Host the relay** (deferred by the owner on 2026-10-26). Needed only for
-   guest Wi-Fi that blocks devices, phones on mobile data, and web TVs. Run it
+   guest Wi-Fi that blocks devices, mobile data and remote TVs. Run it
    behind a host that terminates TLS with `HUDDLE_RELAY_TRUST_PROXY=1`, and
    build the apps with the production `EXPO_PUBLIC_HUDDLE_RELAY_URL` (`wss://`).
 3. **Web TVs (Samsung Tizen, LG webOS).** Mark the TV away when the page is hidden, and test on real TV
    browsers.
+
+### Party checks after the interaction review
+
+Use [browser play](tech-stack.md#browser-play-on-a-mac) on home Wi-Fi.
+Keep the TV tab visible and click it once for sound. Start with four
+players, ideally on a mix of iPhone and Android. Ask a first-time player
+to join first and host. Let the group find its own way before offering help.
+
+- [ ] **Join.** Start a timer when the QR code appears. Ask one guest to
+  use the printed address and code. Record time to four seated players
+  and any help needed. Aim for two minutes without coaching.
+- [ ] **Play with four.** Try a Quick hole of Studsgolf. While someone
+  aims, have another player open the map. Watch the TV camera and ask
+  what the shot clock means. Have the host open the exit menu and cancel.
+- [ ] **Change the group.** Back in the room, select Studsgolf before
+  player five joins. Can the host find a game for everyone in ten seconds?
+  Repeat with Tornkampen before player seven joins if the group grows.
+  Skip these checks if there are no extra players.
+- [ ] **Recover a seat.** In Trivia, lock one phone, then reopen the same
+  tab. On another phone, turn Wi-Fi off and back on. Check the avatar,
+  name and score each time. Switch hosts in the room, then end a game
+  early and check that everyone returns with the same settings.
+- [ ] **Watch a rematch.** Let the group pick a game and play a Quick
+  match. Watch how the host starts a rematch from the results screen.
+  Ask players to explain the winning score in Nära!, a tied vote in
+  Soffpanelen or when Ordjakten awards the unique-word bonus. Note who
+  asks for another round and where people look when the result appears.
+
+After play, ask each person which game they would play again and where
+they felt stuck. Record the device, browser, group size, action, observed
+result and whether the group recovered without help. Leave personal names
+and room links out of the notes.
+
+### Browser play
+
+- [x] Run `pnpm play:web` to serve the display on a Mac and join from
+  phone browsers over home Wi-Fi. See [setup](tech-stack.md#browser-play-on-a-mac).
+- [ ] Scan with physical iPhone and Android cameras, verify audio, background
+  and resume the browsers mid-game, and check a mixed group on home Wi-Fi.
 
 ### Release gates
 
@@ -107,9 +146,190 @@ dependencies are in `.workflow/tasks.json`.
 
 Most recent first.
 
+### Party flow and replay
+
+- Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm validate:packs` and `git diff --check`.
+  After the large-text adjustment, repeated `pnpm --filter @huddle/phone typecheck`
+  and `pnpm exec eslint apps/phone/src/screens/join-identity-screen.tsx --max-warnings=0`.
+- Ran `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web`. The fresh phone export passed
+  `pnpm verify:bundle-seam -- .expo/play-web/next-phone`.
+- Played all six games through results and replay with local browsers and
+  bots. Checked QR and manual join, small screens, reduced motion, suggestions,
+  host transfer, player limits, cancelling an exit and leaving during play.
+  Two standard Nära! matches in one room showed 28 distinct questions.
+  Opening the private Studsgolf map left the other player's aim on TV.
+- Used `pnpm dev:local`, `adb`, `xcodebuild` and `xcrun simctl`. Android TV
+  stopped responding during the emulator's cold boot. Relaunching after boot
+  worked with four, five and ten seats and a return from Nära! to the same room.
+  On iPhone 17 the largest text size pushed the avatar grid below the fold.
+  Rebuilt and verified both rows and the join button together.
+- Ran `tools/e2e-flow.sh` with `e2e/trivia-answer.yaml` on iPhone 17 with
+  the largest text size. Maestro missed the countdown on the first attempt.
+  The same flow passed with a local host waiting ten seconds in the lobby
+  before starting the normal five-second countdown. Physical checks remain open.
+
+### Tornkampen
+
+- Linked the new workspace using `pnpm install --offline --ignore-scripts`
+  with the existing pnpm store. No new external dependency was needed.
+  Corrected the new game's initial type and lint failures for a readonly
+  player list and an unused import.
+- Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:dependency-security` and
+  `git diff --check`. Exported both apps with
+  `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web`. Ran
+  `pnpm verify:bundle-seam -- .expo/play-web/phone` on the phone export.
+- Played through QR join, setup, drops, collapses, bonuses, height
+  measurement, standings and replay in Chromium and WebKit across the
+  two runs. Tested a host, a small guest controller, four bots and a long
+  name. The first QR capture ran before the lobby finished appearing.
+  Aligned the bot clock with the TV after observing late drops. WebKit
+  exposed slow image updates and blocked audio. Switched the moving
+  scenery to one web canvas and the browser sounds to Web Audio.
+- Ran `pnpm sim:status`, `pnpm dev:local` and `pnpm exec expo export:embed`
+  with Hermes for iOS. The first `pnpm e2e:tornkampen` attempt failed
+  during simulated Bonjour discovery. Used `tools/e2e-flow.sh` with the
+  test TV's LAN address in the join link. Added a swipe to bring the
+  last game above the fixed picker footer before tapping it.
+- The iPhone 17 showed the controller, a perfect drop, a bonus lamp and
+  final standings with five bots. Checked the largest text size. Maestro
+  initially ended its final assertion during measurement, so the results
+  wait now covers the full time since the drop. The Tornkampen seed accepts
+  `HEADLESS_TV_JOIN_HOST` to reproduce the direct join.
+  The final `pnpm e2e:tornkampen` run with this override passed on
+  iPhone 17, including the guest results and leave control.
+- Played a six-seat round on the Android TV emulator with double text
+  size. The first client connected before the TV had started listening.
+  The second attempt reached the final measurement and a shared win.
+  The debug emulator dropped frames. Switched sprite positioning to
+  transforms and moved the live metre count to the header to keep tower
+  labels clear.
+  Verify frame pacing and haptics on physical hardware.
+- Re-exported both web apps and checked two controllers with Turbo, a
+  fixed fake-out, five rounds selected, sound off and reduced motion.
+  In a six-player WebKit round, a drop at 44,849 ms landed at 45,239 ms
+  and counted before measurement. Checked sound starts, the new ruler
+  position, a 132 m tower and replay. The phone bundle check passed.
+
+### Studsgolf
+
+- Linked the new workspace using `pnpm install --offline --ignore-scripts`
+  with the existing pnpm store. The first sandboxed command pointed at a
+  different store and made no changes. Added a four-player guest flow for
+  `pnpm e2e:studsgolf`.
+- Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:dependency-security` and
+  `git diff --check`. Corrected an initial lint failure in the map marker
+  layout and a cleanup warning in the web sound bank. An early package
+  typecheck ran before the phone screen existed.
+- Exported fresh TV and phone bundles with `pnpm --filter @huddle/tv export:web`
+  and `pnpm --filter @huddle/phone export:web`. Ran `pnpm verify:bundle-seam`
+  on the phone export. Chromium covered two touch controllers, two bots,
+  a small guest screen, long names, overview, lock, all three holes, scores
+  and replay. Also checked two and three seats, reduced motion, shot timeout
+  and refusal to start with five players.
+- WebKit exposed interrupted audio on rapid collisions. Preloading individual
+  browser clips fixed it. Replayed a four-player stroke in WebKit with both
+  mobile layouts and verified the aim preview and audio playback through
+  the first hole in one. A tap without a drag left the dial active.
+- Ran `pnpm dev:local` and played all three holes through replay on the Android
+  TV emulator with four bots and double text size. Retried after the initial
+  connection raced app startup and the bot script duplicated a nickname.
+  Restored emulator settings and stopped the development servers.
+- `pnpm exec expo export:embed` and Hermes produced an iOS bundle. The iPhone
+  17 simulator put the Mac under heavy load, so it was shut down during
+  `xcrun simctl install` before Maestro started. Native iPhone play and
+  physical device haptics still need verification.
+
+### Ordjakten
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm verify:dependency-security` and `git diff --check` passed. Registered the
+  new word data attribution after `pnpm validate:workflow` flagged it.
+- Exported both apps with `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web`. `pnpm verify:bundle-seam` found
+  no TV boards in the fresh phone export.
+- Played on a 1920×1080 web TV with two Chromium touch controllers and eight
+  bots. Checked a 5×5 round, an isolated tap followed by a new swipe, repeated
+  words, score updates and bonus points. A recording action outlasted the
+  timer after the last word. The match reached the podium with 21 base points
+  and 7 extra for the one unique word.
+
+### Avatars and room controls
+
+- Exported both browser apps with `pnpm --filter @huddle/tv export:web`
+  and `pnpm --filter @huddle/phone export:web`. In three ten-player
+  Chromium rooms, all thirty characters took a turn wearing the crown.
+  Corrected a fractional-width ellipsis on a long name and checked both rows.
+- Chromium and WebKit covered the three picker pages, a taken avatar, a saved
+  choice on rejoin, the guest and host grids, cancelling a removal, returning
+  from player management and transferring the host role in both directions.
+  WebKit reached the first question of all three games with ten players.
+  Checked the updated Trivia symbol in the picker, lobby and TV strip.
+- With `pnpm dev:local`, Android TV displayed a full room and a host change
+  at 2× text size with animations disabled. Connections attempted during
+  Metro startup failed until the emulator opened its room port.
+- Built the iPhone 17 simulator app with `xcodebuild` in Release mode and
+  installed it with `xcrun simctl install`. Maestro rejected a temporary
+  flow's absolute screenshot path. Using the default output folder fixed
+  the run. The phone selected the cat and joined nine long-named players.
+  At maximum text size, long names split inside words and the footer was
+  clipped. The player grid now uses one column above 130% text size and
+  link labels use the available width. Changing the system text size
+  remounts this screen so iOS measures the header and footer again.
+  Kept the nine bots connected for this check to prevent a host handoff.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:bundle-seam` on the exported
+  phone app and `git diff --check` passed.
+
+### Local browser play
+
+- Ran `pnpm play:web --no-open` and `pnpm play:web` on macOS. Decoded the
+  initial and compact TV tickets, enlarged ticket and host phone ticket.
+  Chromium and WebKit opened the LAN link, joined as host and guest,
+  restored seats after phone and TV reloads and answered a Trivia question.
+- Ten independent Chromium phone browsers completed Trivia, Soffpanelen
+  and Nära! on the Mac display, including the halfway standings in a
+  14-question match.
+  Ten WebKit phones also completed Trivia. Checked host and guest views,
+  long names, reduced motion, an eleventh join, game suggestions, settings,
+  cancelled starts, results, host transfer, removal and leaving the room.
+- The browser review found clipped names and choices, an unscrollable
+  category list and frozen dimensions after resizing. Rechecked the
+  corrected screens at phone widths from 320 to 430 pixels. The two
+  ticket sizes still decoded in both browsers. Restoring a saved room
+  skipped the new two-second TV opening. Verified a mid-game TV reload,
+  automatic resumption when a phone returned, and the host continuing
+  with eight phones away.
+- An incomplete join URL previously returned a blank 404. Checked the
+  phone server on a separate local port with an incomplete code and an
+  overlong link. Both now provide a way to enter the correct code.
+- The first browser run blocked exported fonts under `.pnpm`. The launcher
+  now serves those paths. Follow-up runs verified the fonts, browser
+  navigation and label sizing. Physical camera and Wi-Fi checks remain open.
+- Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:dependency-security`,
+  `pnpm verify:bundle-seam -- .expo/play-web/phone` and `git diff --check`.
+  Expo exports for iOS phone and Android TV also passed, along with the
+  bundle check on the iOS export.
+
+### Nära! and the shared room
+
+- Ballonglyftet keeps up to ten named balloons in seat order. The phone
+  controller, answer reveal, sounds and flight follow the TV clock. Check
+  viewing distance and sound timing on physical TVs.
+- Both apps use the same registered game and TV-hosted rules. Ship the
+  updated phone and TV builds together. The phone slider, per-player score,
+  checkpoints and replay use the same seats as the rest of Huddle.
+- `pnpm e2e:nara` covers a guest suggestion, selecting a number, locking
+  the guess and showing the private result.
+
 ### Soffpanelen and the shared room
 
-- Both apps use Room Protocol 6. Huddle keeps the seats on the TV while
+- Room Protocol 6 introduced the two-game picker. Huddle keeps the seats on the TV while
   phones browse. Suggestions are tied to seats. The host applies a game
   and settings together. Starting from the room gives everyone five seconds
   to interrupt. Returning keeps the game and settings.
@@ -427,8 +647,8 @@ dependencies.
   room lifecycle, stable avatar IDs, or the `GameModule` seam.
 - The TV screen remains display-only and the Phone remains the controller.
   The TV app hosts the room but never gains controls or focus targets.
-- Do not add Invite Friend, a phone web client or fake settings. A web build
-  of the TV app exists only as the TASK-23 smoke test.
+- Browser play uses the existing TV and phone screens and the same game
+  catalog. Keep Invite Friend and unimplemented settings out of scope.
 - Keep private player choices, timing and unrevealed game content off the TV
   screen and out of other players' Phone projections.
 - Any change an older phone or TV would misread bumps `PROTOCOL_VERSION`.

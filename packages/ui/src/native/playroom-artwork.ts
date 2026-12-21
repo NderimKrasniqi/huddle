@@ -20,6 +20,26 @@ export const PLAYROOM_AVATARS: Readonly<Record<AvatarId, ImageSourcePropType>> =
   'teal-bear': nativeAsset(() => require('../../assets/playroom/avatars/teal-bear.png')),
   'mint-cat': nativeAsset(() => require('../../assets/playroom/avatars/mint-cat.png')),
   puppy: nativeAsset(() => require('../../assets/playroom/avatars/puppy.png')),
+  sun: nativeAsset(() => require('../../assets/playroom/avatars/sun.png')),
+  jelly: nativeAsset(() => require('../../assets/playroom/avatars/jelly.png')),
+  cat: nativeAsset(() => require('../../assets/playroom/avatars/cat.png')),
+  moon: nativeAsset(() => require('../../assets/playroom/avatars/moon.png')),
+  bolt: nativeAsset(() => require('../../assets/playroom/avatars/bolt.png')),
+  toast: nativeAsset(() => require('../../assets/playroom/avatars/toast.png')),
+  clover: nativeAsset(() => require('../../assets/playroom/avatars/clover.png')),
+  planet: nativeAsset(() => require('../../assets/playroom/avatars/planet.png')),
+  bow: nativeAsset(() => require('../../assets/playroom/avatars/bow.png')),
+  bear: nativeAsset(() => require('../../assets/playroom/avatars/bear.png')),
+  gamepad: nativeAsset(() => require('../../assets/playroom/avatars/gamepad.png')),
+  bunny: nativeAsset(() => require('../../assets/playroom/avatars/bunny.png')),
+  bell: nativeAsset(() => require('../../assets/playroom/avatars/bell.png')),
+  drop: nativeAsset(() => require('../../assets/playroom/avatars/drop.png')),
+  star: nativeAsset(() => require('../../assets/playroom/avatars/star.png')),
+  candy: nativeAsset(() => require('../../assets/playroom/avatars/candy.png')),
+  apple: nativeAsset(() => require('../../assets/playroom/avatars/apple.png')),
+  mushroom: nativeAsset(() => require('../../assets/playroom/avatars/mushroom.png')),
+  note: nativeAsset(() => require('../../assets/playroom/avatars/note.png')),
+  dice: nativeAsset(() => require('../../assets/playroom/avatars/dice.png')),
 };
 
 export const PLAYROOM_ARTWORK = {
@@ -60,6 +80,10 @@ export const PLAYROOM_SETTING_ICONS: Readonly<Record<GameSettingIcon, ImageSourc
 };
 
 const GAME_ART: Readonly<Record<string, ImageSourcePropType>> = {
+  tornkampen: nativeAsset(() => require('../../assets/playroom/games/tornkampen.png')),
+  studsgolf: nativeAsset(() => require('../../assets/playroom/games/studsgolf.png')),
+  ordjakten: nativeAsset(() => require('../../assets/playroom/games/ordjakten.png')),
+  nara: nativeAsset(() => require('../../assets/playroom/games/nara.png')),
   soffpanelen: nativeAsset(() => require('../../assets/playroom/games/soffpanelen.png')),
   trivia: nativeAsset(() => require('../../assets/playroom/games/trivia.png')),
 };

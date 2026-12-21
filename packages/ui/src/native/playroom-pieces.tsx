@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { AvatarImage } from './avatar-image';
 import {
   PLAYROOM_ARTWORK,
   PLAYROOM_SETTING_ICONS,
@@ -65,18 +66,20 @@ export function PlayroomSettingIcon({ icon, size, style }: PlayroomSettingIconPr
 
 export type PlayroomStatusImageProps = {
   readonly art: PlayroomStatusArt;
+  readonly outlined?: boolean;
   readonly width: number;
   readonly height: number;
   readonly style?: StyleProp<ImageStyle>;
 };
 
-export function PlayroomStatusImage({ art, width, height, style }: PlayroomStatusImageProps) {
+export function PlayroomStatusImage({ art, width, height, outlined, style }: PlayroomStatusImageProps) {
   return (
-    <Image
+    <AvatarImage
       source={PLAYROOM_ARTWORK.status[art]}
-      style={[{ width, height }, style]}
-      resizeMode="contain"
-      accessible={false}
+      width={width}
+      height={height}
+      outlineColor={outlined ? playroomColors.ink : undefined}
+      style={style}
     />
   );
 }

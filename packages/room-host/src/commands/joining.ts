@@ -101,12 +101,14 @@ export function joiningCommands(core: RoomCore): Pick<CommandTable, 'joinAvailab
       core.unseatConnections(seat.playerId, undefined);
       if (core.room.seats.length > 0) {
         core.stopCountdown();
+        core.leaveMatch(seat.playerId);
         core.resumeWhenEveryoneReturns();
         return null;
       }
       core.stopGameClock();
       core.cancelCountdownTimer();
       core.room.hostPlayerId = undefined;
+      core.room.recentQuestions = undefined;
       core.room.game = undefined;
       core.room.setup = undefined;
       return null;

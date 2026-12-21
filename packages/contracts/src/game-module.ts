@@ -49,6 +49,8 @@ export type GameMetadata = {
   readonly estimatedMinutes: number;
   readonly category: string;
   readonly tagline?: string;
+  readonly language?: string;
+  readonly roundOverheadSeconds?: number;
 };
 
 export type GameSettingOption = {
@@ -112,9 +114,19 @@ export type GameSetup<Settings> = {
   readonly players: readonly GamePlayer[];
   readonly settings: Settings;
   readonly seed?: number;
+  readonly match?: number;
+  readonly recentQuestions?: readonly string[];
+};
+
+type CreateGameSound = (asset: number) => {
+  play(): void;
+  pause(): void;
+  replace(asset: number): void;
+  remove(): void;
 };
 
 export type TvGameScreenProps<State> = {
+  readonly createSound?: CreateGameSound;
   readonly state: State;
   readonly players: readonly GamePlayer[];
   readonly clockRemainingMs?: number;
@@ -129,12 +141,15 @@ export type PhoneSafeAreaInsets = {
 };
 
 export type PhoneGameScreenProps<State, Event extends GameEvent> = {
+  readonly createSound?: CreateGameSound;
   readonly state: State;
   readonly player: GamePlayer;
-  readonly sendEvent: (event: Event) => void;
+  readonly sendEvent: (event: Event, delivery?: 'preview') => void;
   readonly safeAreaInsets?: PhoneSafeAreaInsets;
   readonly hostChromeInsetTop?: number;
   readonly hostChromeInsetBottom?: number;
+  readonly onReplay?: () => void;
+  readonly onOpenMenu?: () => void;
   readonly onReturnToRoom?: () => void;
   readonly onLeaveRoom?: () => void;
   readonly clockRemainingMs?: number;
@@ -159,6 +174,8 @@ export interface GameLogic<
   readonly settingsPresentation?: GameSettingsPresentation;
   createInitialState(setup: GameSetup<Settings>): State;
   reduce(state: State, event: Event): State;
+  currentQuestion?(state: State): string | undefined;
+  withoutPlayer?(state: State, playerId: GamePlayerId): State;
   deadline?(state: State): GameDeadline<Event> | undefined;
   redactStateFor(state: State, viewer: GamePlayerId | undefined): State;
   isFinished?(state: State): boolean;

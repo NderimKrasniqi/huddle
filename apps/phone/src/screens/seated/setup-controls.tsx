@@ -6,7 +6,7 @@ import {
   PlayroomText,
   PlayroomPressable,
 } from '@huddle/ui/native';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SettingControl } from '../../features/game-picker';
@@ -75,21 +75,23 @@ export function OptionSheet({
         <PlayroomSettingIcon icon={control.icon} size={34} />
         <PlayroomText style={playroomPhone.type.heading}>{control.label}</PlayroomText>
       </View>
-      {control.options.map((option) => (
-        <PlayroomPressable
-          key={option.value}
-          onPress={() => onChoose(option.value)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: option.chosen }}
-          testID={`setup-option-${control.key}-${option.value}`}
-          style={[styles.option, option.chosen ? styles.optionOn : null]}
-        >
-          <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{option.label}</PlayroomText>
-          <View style={[styles.check, option.chosen ? styles.checkOn : null]}>
-            {option.chosen ? <View style={styles.tick} /> : null}
-          </View>
-        </PlayroomPressable>
-      ))}
+      <ScrollView style={styles.options} contentContainerStyle={styles.optionList}>
+        {control.options.map((option) => (
+          <PlayroomPressable
+            key={option.value}
+            onPress={() => onChoose(option.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: option.chosen }}
+            testID={`setup-option-${control.key}-${option.value}`}
+            style={[styles.option, option.chosen ? styles.optionOn : null]}
+          >
+            <PlayroomText style={[playroomPhone.type.label, styles.flex]}>{option.label}</PlayroomText>
+            <View style={[styles.check, option.chosen ? styles.checkOn : null]}>
+              {option.chosen ? <View style={styles.tick} /> : null}
+            </View>
+          </PlayroomPressable>
+        ))}
+      </ScrollView>
       <PlayroomButton label="Done" onPress={onClose} />
     </PlayroomSheet>
   );

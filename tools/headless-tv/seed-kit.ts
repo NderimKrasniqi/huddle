@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import type { AvatarId } from '@huddle/domain';
+import { roomJoinLink, type AvatarId } from '@huddle/domain';
 
 import { Bot } from './bot';
 import { type HeadlessTv, startHeadlessTv } from './headless-tv';
@@ -18,7 +18,7 @@ export type Seed = {
   readonly finish: (exitCode: number) => Promise<never>;
 };
 
-export async function seedRoom(players: readonly (readonly [string, AvatarId])[]): Promise<Seed> {
+export async function seedRoom(players: readonly (readonly [string, AvatarId])[], joinHost?: string): Promise<Seed> {
   const codeFile = process.argv[2];
   const tv = await seedTv();
   const bots: Bot[] = [];
@@ -28,9 +28,13 @@ export async function seedRoom(players: readonly (readonly [string, AvatarId])[]
     bot.startBeating();
     bots.push(bot);
   }
-  if (codeFile !== undefined) fs.writeFileSync(codeFile, tv.code);
-  console.log(`Seeded room ${tv.code} on ${tv.url} with ${bots.map((bot) => bot.name).join(', ')}`);
   const host = bots[0]!;
+  const endpoint = joinHost && host.tvInstanceId
+    ? { hosts: [joinHost], port: Number(new URL(tv.url).port), tvInstanceId: host.tvInstanceId }
+    : undefined;
+  const query = endpoint ? new URL(roomJoinLink(tv.code, endpoint)).search : '';
+  if (codeFile !== undefined) fs.writeFileSync(codeFile, tv.code + query);
+  console.log(`Seeded room ${tv.code} on ${tv.url} with ${bots.map((bot) => bot.name).join(', ')}`);
   return {
     tv,
     bots,

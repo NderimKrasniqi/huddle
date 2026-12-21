@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
+import type { StyleProp, TextProps, TextStyle } from 'react-native';
 
+import { FittedText } from './fitted-text';
 import { textScaleCap } from './font-scale';
 
 export type GameTextProps = Omit<TextProps, 'style'> & {
@@ -12,9 +13,9 @@ export type GameTextProps = Omit<TextProps, 'style'> & {
 export function GameText({ children, align, style, maxFontSizeMultiplier, ...textProps }: GameTextProps) {
   const textStyle = [align === undefined ? null : { textAlign: align }, style];
   return (
-    <Text {...textProps} maxFontSizeMultiplier={textScaleCap(textStyle, maxFontSizeMultiplier)} style={textStyle}>
+    <FittedText {...textProps} maxFontSizeMultiplier={textScaleCap(textStyle, maxFontSizeMultiplier)} style={textStyle}>
       {children}
-    </Text>
+    </FittedText>
   );
 }
 

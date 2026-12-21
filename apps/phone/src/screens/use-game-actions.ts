@@ -47,9 +47,9 @@ export function useGameActions({
   function end() {
     if (hostToken === undefined) return;
     confirm({
-      title: 'Back to the room?',
-      message: finished ? 'Everyone goes back to the room to choose the next game.' : 'This ends the current game for everyone.',
-      confirmLabel: 'Back to room',
+      title: finished ? 'Back to the room?' : 'End the game for everyone?',
+      message: finished ? 'Everyone goes back to the room to choose the next game.' : 'This match will end. Everyone stays in the room with the same settings.',
+      confirmLabel: finished ? 'Back to room' : 'End game for everyone',
       destructive: !finished,
       action: 'end',
       onConfirm: () => {
@@ -62,15 +62,25 @@ export function useGameActions({
     });
   }
 
+  function replay(gameId: string) {
+    if (!hostToken || !finished) return;
+    void run('start', () => room.command('replayGame', hostToken, { gameId }));
+  }
+
   function continueGame() {
     if (hostToken === undefined) return;
     void run('continue', () => room.command('continueAfterDisconnect', hostToken, {}));
   }
 
-  function event(event: GameEvent) {
+  function event(event: GameEvent, delivery?: 'preview') {
     if (token === undefined || action.busy !== null) return;
+    if (delivery === 'preview') {
+      // A transient preview must never block the release that commits the move.
+      void room.command('sendEvent', token, { event }).catch(() => {});
+      return;
+    }
     void run('event', () => room.command('sendEvent', token, { event }));
   }
 
-  return { startRound, suggest, configure, stopCountdown, end, continueGame, event };
+  return { startRound, suggest, configure, stopCountdown, end, replay, continueGame, event };
 }

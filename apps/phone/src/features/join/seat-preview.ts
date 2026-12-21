@@ -1,8 +1,8 @@
 import type { AvatarId } from '@huddle/domain';
-import * as Crypto from 'expo-crypto';
 import { useEffect, useState } from 'react';
 
 import { useRoomClient } from '../../platform/room-client/native';
+import { createId } from '../../platform/storage/native';
 
 const PREVIEW_DEBOUNCE_MS = 300;
 const PREVIEW_REFRESH_MS = 10_000;
@@ -19,7 +19,7 @@ export function useSeatPreview({
   readonly active: boolean;
 }): void {
   const { previewSeat, clearSeatPreview } = useRoomClient();
-  const [previewKey] = useState(() => Crypto.randomUUID());
+  const [previewKey] = useState(createId);
 
   useEffect(() => {
     if (!active) return;

@@ -4,7 +4,8 @@ export const triviaMetadata: GameMetadata = {
   id: 'trivia',
   title: 'Trivia',
   playerRange: { min: 1, max: 10 },
-  estimatedMinutes: 15,
+  estimatedMinutes: 5,
   category: 'Quiz',
-  tagline: 'Pick one of four answers and see who knows the most.',
+  language: 'English', roundOverheadSeconds: 10,
+  tagline: 'Pick one of four answers. Most points wins.',
 };

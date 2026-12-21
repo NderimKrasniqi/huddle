@@ -9,6 +9,7 @@
     "android": "expo run:android --port 8082",
     "ios": "RCT_METRO_PORT=8082 LC_ALL=en_US.UTF-8 expo run:ios --port 8082",
     "prebuild": "LC_ALL=en_US.UTF-8 expo prebuild",
+    "export:web": "expo export --platform web",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@huddle/ui": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
     "expo-camera": "~57.0.6",
     "expo-constants": "~57.0.25",
     "expo-crypto": "~57.0.4",
@@ -34,10 +36,12 @@
     "expo-splash-screen": "~57.0.12",
     "qrcode": "1.5.4",
     "react": "19.2.3",
+    "react-dom": "19.2.3",
     "react-native": "npm:react-native-tvos@0.86.0-2",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.2",
+    "react-native-web": "^0.21.4",
     "react-native-worklets": "0.10.1"
   },
   "devDependencies": {

@@ -1,4 +1,5 @@
 export * from '@huddle/contracts';
+export { questionOrder, leastRecentlyPlayed } from './question-order';
 export {
   settingsFrom,
   settingsRefusal,

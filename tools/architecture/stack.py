@@ -109,8 +109,8 @@ def validate_stack(root: Path = ROOT) -> None:
         referenced = set(re.findall(r"huddle-[a-z0-9-]+\.png", encoded))
         if not referenced.issubset(set(NATIVE_ASSET_SPECS) | set(APPLE_TV_CONFIG_KEYS.values())):
             fail(f"{app} config references an undeclared native asset")
-        if "huddle-splash.png" not in referenced:
-            fail(f"{app} config must reference the splash asset")
+        if "huddle-phone-splash.png" in referenced and "huddle-splash.png" in referenced:
+            fail(f"{app} config must reference only its own launch artwork")
 
     if "expo-camera" not in phone_config_path.read_text(encoding="utf-8"):
         fail("Phone Expo Camera configuration must remain")

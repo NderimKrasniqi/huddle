@@ -3,16 +3,35 @@ import { playroomColors, playroomPhone } from '@huddle/design-tokens';
 import { PLAYROOM_ARTWORK, PlayroomButton, PlayroomPressable, PlayroomText } from '@huddle/ui/native';
 import { create } from 'qrcode';
 import { useMemo } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PhoneFrame, PhoneNotice, PhoneTopBar, type PhoneTopBarProps } from './phone-frame';
 
-export function InviteAction({ onPress }: { readonly onPress?: () => void }) {
-  if (!onPress) return null;
+export function RoomActions({ count, code, onPlayers, onInvite }: {
+  readonly count: number;
+  readonly code: string;
+  readonly onPlayers: () => void;
+  readonly onInvite?: () => void;
+}) {
   return (
-    <PlayroomPressable onPress={onPress} accessibilityRole="button" testID="expand-tv-code" style={styles.action}>
-      <Image source={PLAYROOM_ARTWORK.props.scan} style={styles.icon} resizeMode="contain" accessible={false} />
-      <PlayroomText color="accent" style={styles.enlarge} numberOfLines={1} adjustsFontSizeToFit>Enlarge QR on TV</PlayroomText>
-    </PlayroomPressable>
+    <View style={styles.actions}>
+      <PlayroomPressable onPress={onPlayers} accessibilityRole="button" testID="room-options" style={styles.action}
+        accessibilityLabel={`Players, ${count} of ${ROOM_PLAYER_CAP}, room options`}>
+        <Image source={PLAYROOM_ARTWORK.props.players} style={styles.icon} resizeMode="contain" accessible={false} />
+        <PlayroomText style={styles.label} numberOfLines={1} adjustsFontSizeToFit>{`Players ${count}/${ROOM_PLAYER_CAP}`}</PlayroomText>
+        <View style={styles.arrow} />
+      </PlayroomPressable>
+      {onInvite ? (
+        <PlayroomPressable onPress={onInvite} accessibilityRole="button" accessibilityLabel="Enlarge QR on TV"
+          testID="expand-tv-code" style={[styles.action, styles.end]}>
+          <Image source={PLAYROOM_ARTWORK.props.scan} style={[styles.icon, styles.scan]} resizeMode="contain" accessible={false} />
+          <PlayroomText color="accent" style={styles.label} numberOfLines={1} adjustsFontSizeToFit>Enlarge QR</PlayroomText>
+        </PlayroomPressable>
+      ) : (
+        <PlayroomText color="muted" style={styles.label} numberOfLines={1} adjustsFontSizeToFit>
+          {count === ROOM_PLAYER_CAP ? 'Room full' : `Room ${code}`}
+        </PlayroomText>
+      )}
+    </View>
   );
 }
 
@@ -49,13 +68,14 @@ export function InviteScreen({ code, address, count, onClose, failure, you }: {
   readonly onClose: () => void;
   readonly failure?: string;
 }) {
+  const controllerOrigin = Platform.OS === 'web' ? window.location.origin : undefined;
   const left = ROOM_PLAYER_CAP - count;
   return (
     <PhoneFrame testID="host-invite" footer={<PlayroomButton prominent label="Show players" onPress={onClose} testID="show-players" />}>
       <PhoneTopBar you={you} />
       <View style={styles.content}>
         <PlayroomText style={playroomPhone.type.heading}>Scan to join</PlayroomText>
-        <View style={styles.ticket}><JoinMatrix link={roomJoinLink(code, address)} /></View>
+        <View style={styles.ticket}><JoinMatrix link={roomJoinLink(code, address, controllerOrigin)} /></View>
         <PlayroomText color="accent" style={playroomPhone.type.display}>{code}</PlayroomText>
         <PlayroomText color="muted" style={styles.spots}>
           {(left === 1 ? '1 spot left' : left + ' spots left') + ' · Code enlarged on TV'}
@@ -67,10 +87,14 @@ export function InviteScreen({ code, address, count, onClose, failure, you }: {
 }
 
 const styles = StyleSheet.create({
-  enlarge: { ...playroomPhone.type.title, fontSize: 23, flexShrink: 1 },
-  action: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', minHeight: 64, gap: 12,
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
     borderTopWidth: 1, borderBottomWidth: 1, borderColor: playroomColors.border },
-  icon: { width: 25, height: 25, tintColor: playroomColors.accent },
+  action: { flexDirection: 'row', alignItems: 'center', minHeight: 56, flexShrink: 1, gap: 8 },
+  end: { justifyContent: 'flex-end' },
+  label: { ...playroomPhone.type.label, flexShrink: 1 },
+  icon: { width: 22, height: 22 },
+  scan: { tintColor: playroomColors.accent },
+  arrow: { width: 8, height: 8, borderTopWidth: 2, borderRightWidth: 2, borderColor: playroomColors.muted, transform: [{ rotate: '45deg' }] },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
   ticket: { backgroundColor: playroomColors.white, borderRadius: 22, padding: 5, alignItems: 'center' },
   spots: { ...playroomPhone.type.label, textAlign: 'center' },

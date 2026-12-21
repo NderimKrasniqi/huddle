@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import {
   Image,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type TextProps,
@@ -11,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { FittedText } from './fitted-text';
 import { textScaleCap } from './font-scale';
 import { PLAYROOM_ARTWORK } from './playroom-artwork';
 
@@ -23,9 +23,9 @@ export type PlayroomTextProps = Omit<TextProps, 'style'> & {
 export function PlayroomText({ children, color = 'ink', style, maxFontSizeMultiplier, ...textProps }: PlayroomTextProps) {
   const textStyle = [styles.text, { color: playroomColors[color] }, style];
   return (
-    <Text {...textProps} maxFontSizeMultiplier={textScaleCap(textStyle, maxFontSizeMultiplier)} style={textStyle}>
+    <FittedText {...textProps} maxFontSizeMultiplier={textScaleCap(textStyle, maxFontSizeMultiplier)} style={textStyle}>
       {children}
-    </Text>
+    </FittedText>
   );
 }
 

@@ -1,3 +1,5 @@
+import { leastRecentlyPlayed } from '@huddle/domain';
+
 import { CURATED_PACK } from './content/curated-pack';
 import { type Difficulty, type PackQuestion, RESERVED_CATEGORY } from './content/question-pack';
 
@@ -74,6 +76,7 @@ export function questionsFor(
   count: number,
   difficulty: 'easy' | 'medium' | 'hard' | 'mixed' = 'mixed',
   seed?: number,
+  recentQuestions: readonly string[] = [],
 ): readonly TriviaQuestion[] {
   const random = seed === undefined ? undefined : seededRandom(seed);
   const inCategory =
@@ -81,7 +84,8 @@ export function questionsFor(
       ? CURATED_PACK.questions
       : CURATED_PACK.questions.filter((question) => question.category === category);
 
-  const dealt = dealtByDifficulty(inCategory, difficulty, random).slice(0, count).map(asked);
+  const ordered = dealtByDifficulty(inCategory, difficulty, random);
+  const dealt = leastRecentlyPlayed(ordered, recentQuestions, q => q.text).slice(0, count).map(asked);
   return random ? dealt.map((question) => withOptionsShuffled(question, random)) : dealt;
 }
 

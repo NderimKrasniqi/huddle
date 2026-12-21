@@ -13,10 +13,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { PlayroomLaunch, StatusSurface, useSystemReducedMotion } from '@huddle/ui/native';
+import { StatusSurface, useSystemReducedMotion } from '@huddle/ui/native';
 import { RoomClientProvider } from '../src/platform/room-client/native';
 import { PhoneSessionProvider, usePhoneSession } from '../src/platform/session';
 import { phoneNavigationAnimations } from '../src/ui';
+import { PhoneLaunch } from '../src/ui/native';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -34,7 +35,6 @@ export default function PhoneLayout() {
     if (fontError) SplashScreen.hide();
   }, [fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
   if (fontError) {
     return (
       <StatusSurface
@@ -51,26 +51,29 @@ export default function PhoneLayout() {
       <SafeAreaProvider>
         <PhoneSessionProvider>
           <StatusBar barStyle="light-content" />
-          <PhoneStack />
+          <PhoneStack fontsLoaded={fontsLoaded} />
         </PhoneSessionProvider>
       </SafeAreaProvider>
     </RoomClientProvider>
   );
 }
 
-function PhoneStack() {
+function PhoneStack({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { session, restoringToken } = usePhoneSession();
   const navigation = phoneNavigationAnimations(useSystemReducedMotion());
   return (
-    <PlayroomLaunch
+    <PhoneLaunch
+      fontsLoaded={fontsLoaded}
       ready={session !== undefined}
       status={restoringToken ? 'Restoring your room…' : 'Starting Huddle…'}
       onPresent={SplashScreen.hide}
     >
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: playroomColors.canvas }, animation: navigation.root }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="scan" options={{ presentation: 'modal', animation: navigation.scan }} />
-      </Stack>
-    </PlayroomLaunch>
+      {fontsLoaded && (
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: playroomColors.canvas }, animation: navigation.root }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="scan" options={{ presentation: 'modal', animation: navigation.scan }} />
+        </Stack>
+      )}
+    </PhoneLaunch>
   );
 }

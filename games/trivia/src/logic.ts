@@ -223,11 +223,11 @@ export const triviaGameLogic: GameLogic<TriviaState, TriviaEvent, GameSettings> 
   metadata: triviaMetadata,
   settingsSchema: TRIVIA_SETTINGS_SCHEMA,
   settingsPresentation: TRIVIA_SETTINGS_PRESENTATION,
-  createInitialState: ({ players, settings, seed }) => {
+  createInitialState: ({ players, settings, seed, recentQuestions }) => {
     const chosen = triviaSettings(settings);
 
     return {
-      questions: questionsFor(chosen.category, chosen.questions, chosen.difficulty, seed),
+      questions: questionsFor(chosen.category, chosen.questions, chosen.difficulty, seed, recentQuestions),
       questionIndex: 0,
       questionSeconds: chosen.questionSeconds,
       phase: 'intro',
@@ -236,6 +236,16 @@ export const triviaGameLogic: GameLogic<TriviaState, TriviaEvent, GameSettings> 
       standings: players.map((player) => ({ playerId: player.playerId, score: 0 })),
       scoring: chosen.scoring,
     };
+  },
+  currentQuestion: state => state.phase === 'intro' ? undefined : state.questions[state.questionIndex]?.text,
+  withoutPlayer: (state, id) => {
+    const standings = state.standings.filter(s => s.playerId !== id);
+    const answers = { ...state.answers };
+    const answerSeconds = { ...state.answerSeconds };
+    delete answers[id];
+    delete answerSeconds[id];
+    const next = { ...state, standings, answers, answerSeconds };
+    return state.phase === 'question' && answersIn(next) === standings.length ? { ...next, phase: 'locked' } : next;
   },
   reduce: (state, event) => {
     switch (event.kind) {

@@ -5,6 +5,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Linking,
+  Platform,
   Pressable,
   StyleSheet,
   StatusBar,
@@ -14,7 +15,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { decodeJoinQr, roomJoinPath } from './scan-payload';
 
-export function ScanScreen() {
+export const ScanScreen = Platform.OS === 'web' ? BrowserScanHelp : NativeScanner;
+
+function BrowserScanHelp() {
+  const router = useRouter();
+  return (
+    <SafeAreaView style={[styles.root, styles.recoveryRoot]} testID="qr-scanner-screen">
+      <View style={styles.content}>
+        <View style={styles.introContent}>
+          <PlayroomStatusImage outlined art="waiting" width={220} height={220} />
+          <PlayroomText style={[playroomPhone.type.heading, styles.center]}>Scan with your phone’s camera</PlayroomText>
+          <PlayroomText color="muted" style={[playroomPhone.type.body, styles.center]}>
+            Open the Camera app, point it at the TV and tap the link to join.
+          </PlayroomText>
+          <PlayroomButton label="Enter code instead" onPress={() => router.dismissTo('/')} style={styles.recoveryAction} />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function NativeScanner() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
@@ -110,7 +131,7 @@ export function ScanScreen() {
         <View style={[styles.content, cameraSurface && !message ? styles.cameraContent : null]}>
           {cameraState === 'checking' ? (
             <View style={styles.introContent} testID="scanner-intro">
-              <PlayroomStatusImage art="waiting" width={220} height={220} />
+              <PlayroomStatusImage outlined art="waiting" width={220} height={220} />
               <PlayroomText style={[playroomPhone.type.heading, styles.center]}>Scan the code shown on the TV</PlayroomText>
               <PlayroomButton label="Allow camera"
                 onPress={tryRequestPermission}
@@ -128,7 +149,7 @@ export function ScanScreen() {
             </View>
           ) : cameraState === 'permission' ? (
             <View style={styles.recoveryContent} testID="scanner-permission-card">
-              <PlayroomStatusImage art="disconnected" width={190} height={190} />
+              <PlayroomStatusImage outlined art="disconnected" width={190} height={190} />
               <PlayroomText style={[playroomPhone.type.heading, styles.center]}>Camera access is off</PlayroomText>
               <PlayroomText style={[playroomPhone.type.body, styles.center, styles.recoveryMessage]}>Enable it in Settings or enter the room code.</PlayroomText>
               {permission?.canAskAgain ? (
@@ -140,7 +161,7 @@ export function ScanScreen() {
             </View>
           ) : cameraState === 'error' ? (
             <View style={styles.recoveryContent} testID="scanner-error-card">
-              <PlayroomStatusImage art="disconnected" width={190} height={190} />
+              <PlayroomStatusImage outlined art="disconnected" width={190} height={190} />
               <PlayroomText style={[playroomPhone.type.heading, styles.center]}>Camera isn’t available</PlayroomText>
               <PlayroomText style={[playroomPhone.type.body, styles.center, styles.recoveryMessage]}>You can still join with the code from the TV.</PlayroomText>
               <PlayroomButton label="Enter code manually" onPress={goBack} accessibilityLabel="Enter room code manually" testID="scanner-manual-fallback" style={styles.recoveryAction} />

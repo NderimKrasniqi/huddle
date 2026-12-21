@@ -56,12 +56,12 @@ export function Wordmark({ size }: { size: number }) {
   );
 }
 
-export function Clock({ seconds, tv = false }: { seconds: number; tv?: boolean }) {
+export function Clock({ seconds, tv = false, compact = false }: { seconds: number; tv?: boolean; compact?: boolean }) {
   const urgent = seconds <= 5;
   return (
     <View style={[styles.clock, { gap: tv ? 16 : 6 }]}>
-      <Icon name="clock" size={tv ? 68 : 28} color={urgent ? ink.red : ink.gold} />
-      <GameText style={[styles.time, { color: urgent ? ink.red : ink.cream, fontSize: tv ? 75 : 34 }]}
+      <Icon name="clock" size={tv ? 68 : compact ? 22 : 28} color={urgent ? ink.red : ink.gold} />
+      <GameText style={[styles.time, { color: urgent ? ink.red : ink.cream, fontSize: tv ? 75 : compact ? 26 : 34 }]}
         maxFontSizeMultiplier={1.12} testID={tv ? 'trivia-tv-clock' : 'trivia-phone-clock'}
         accessibilityLabel={seconds + ' seconds remaining'}>
         {Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')}

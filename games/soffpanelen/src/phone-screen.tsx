@@ -33,8 +33,8 @@ export function PhoneScreen(props: Props) {
           paddingRight: (insets?.right ?? 0) + 6 * unit,
         }]}>
           <View style={styles.identity}>
-            <AvatarPortrait avatarId={player.avatar} size={15.5 * unit} displayName={player.nickname} />
-            <Label size={7.4 * unit} align="left" style={styles.nickname}>{player.nickname}</Label>
+            <AvatarPortrait onOpenMenu={props.onOpenMenu} avatarId={player.avatar} size={15.5 * unit} displayName={player.nickname} />
+            <Label size={7.4 * unit} align="left" style={styles.nickname} numberOfLines={2}>{player.nickname}</Label>
             {playing && seconds <= 10 ? <Label color={ink.berry} size={6 * unit}>{seconds} s</Label> : null}
             {me ? <><Prop name="star" size={8 * unit} /><Label size={6.8 * unit}>{me.score} p</Label></> : null}
           </View>
@@ -47,7 +47,7 @@ export function PhoneScreen(props: Props) {
   );
 }
 
-function Controller({ me, unit, state, player, feedback, sendEvent, isHost, hostNickname, onLeaveRoom, onReturnToRoom, players }: Props & {
+function Controller({ me, unit, state, player, feedback, sendEvent, isHost, hostNickname, onLeaveRoom, onReturnToRoom, onReplay }: Props & {
   me?: Seat; unit: number;
 }) {
   const { match, round, phase, seats, question } = state;
@@ -57,7 +57,7 @@ function Controller({ me, unit, state, player, feedback, sendEvent, isHost, host
     feedback?.('select');
     sendEvent(event);
   };
-  const host = (kind: 'scores' | 'next' | 'replay' | 'again') => submit({ ...fields, kind, phase });
+  const host = (kind: 'scores' | 'next' | 'replay') => submit({ ...fields, kind, phase });
   const next = round + 1 === state.rounds ? 'Se finalen' : 'Nästa fråga';
   if (!me) {
     return (
@@ -87,7 +87,7 @@ function Controller({ me, unit, state, player, feedback, sendEvent, isHost, host
     return me.choice === undefined ? (
       <Choices options={options} unit={unit} onPick={choice => submit({ ...fields, kind: 'pick', choice })} />
     ) : (
-      <Keypad option={options[me.choice]!} choice={me.choice} count={count} unit={unit}
+      <Keypad first={round === 0} option={options[me.choice]!} choice={me.choice} count={count} unit={unit}
         onGuess={guess => submit({ ...fields, kind: 'guess', guess })} onChange={() => submit({ ...fields, kind: 'change' })} />
     );
   }
@@ -105,7 +105,6 @@ function Controller({ me, unit, state, player, feedback, sendEvent, isHost, host
   const rank = ranking(seats).find(seat => seat.playerId === player.playerId)!.rank;
   const verdict = me.guess === undefined ? 'Tiden är ute' : me.gain === 2 ? 'Helt rätt!' : me.gain === 1 ? 'Så nära!' : 'Oj då!';
   const placement = final && rank === 1 ? 'Du vann!' : 'Plats ' + rank;
-  const canRepeat = players?.length === count && seats.every(seat => players.some(p => p.playerId === seat.playerId && !p.away));
   return (
     <>
       <View style={styles.center} testID={'soffpanelen-' + phase}>
@@ -124,8 +123,8 @@ function Controller({ me, unit, state, player, feedback, sendEvent, isHost, host
       </View>
       {final ? (
         <>
-          {isHost && canRepeat ? <Button primary id="again" icon="again" label="Spela igen" onPress={() => host('again')} /> : null}
-          {onReturnToRoom ? <Button primary={!canRepeat} id="room" icon="back" label="Till Huddle" onPress={onReturnToRoom} />
+          {isHost && onReplay ? <Button primary id="again" icon="again" label="Spela igen" onPress={onReplay} /> : null}
+          {onReturnToRoom ? <Button primary={!onReplay} id="room" icon="back" label="Till Huddle" onPress={onReturnToRoom} />
             : onLeaveRoom ? <Button id="leave" label="Lämna rummet" onPress={onLeaveRoom} /> : null}
         </>
       ) : isHost ? (

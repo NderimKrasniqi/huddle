@@ -26,7 +26,7 @@ reach directly, or a TV that cannot listen, such as a web TV (ADR-03, ADR-04).
 ### Workspace and dependency direction
 
 ```text
-apps/phone ─┬─> @huddle/game-registry ─> games/trivia, games/soffpanelen
+apps/phone ─┬─> @huddle/game-registry ─> games/trivia, games/soffpanelen, games/nara, games/ordjakten, games/studsgolf, games/tornkampen
 apps/tv ────┤
             ├─> @huddle/ui ─> @huddle/design-tokens
             ├─> @huddle/domain ─> @huddle/contracts
@@ -42,7 +42,7 @@ tools/headless-tv ─> @huddle/room-host (the TV's room host under Node)
 - `@huddle/room-host` is the room's authority (see below). It may import only
   contracts, domain, the registry's `./logic` entry and zod, and no Node-only
   global; `tools/validate-architecture.py` enforces both.
-- `@huddle/game-registry` owns the catalog (Trivia and Soffpanelen)
+- `@huddle/game-registry` owns the catalog (Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen)
   and the separate rules-only `./logic` entry, which never imports a
   screen.
 - Each game owns its metadata, settings, content, state, deadlines, events,
@@ -79,10 +79,45 @@ runs in the TV app and under Node (`pnpm headless-tv`, the e2e seeds).
 
 ### Room Protocol and transport
 
-Room Protocol 6 adds guest game suggestions and replaces shared browsing
-and ready acknowledgements with one confirmed setup and a countdown.
-Both apps must use the same version and game catalog. Soffpanelen keeps its
-question pack and shuffle seed on the room host. Phones receive the current
+Room Protocol 13 adds a host-only replayGame command for all six games.
+The room checks the finished match, game ID, current roster, presence and
+settings before creating a fresh match. Explicit departures update the
+game through its withoutPlayer hook or end it if too few players remain.
+The room snapshot records participants and a per-game question history.
+The host supplies this history at setup and reads currentQuestion only
+from private rules state. Question order and history stay on the TV. Both apps must use the same
+version and game catalog. Guests suggest games on their phones. The host
+confirms the setup and starts the countdown.
+
+Tornkampen uses the TV deadline, round seed and a 90 Hz crane simulation
+to resolve each drop. The phone sends its match, round and drop number.
+Each seat stores its floors, cumulative score and latest impact timeline.
+The stage reconstructs movement locally. A final drop can settle after
+the clock expires, before the measurement and results phases.
+
+Studsgolf sends transient aim updates through the existing game event channel.
+The release sends the final direction and power independently of those updates.
+The TV simulates all balls together at 144 steps per second. The room keeps the
+launch and landing states. Only the TV stage reconstructs animation frames
+from the launch using the same physics. Phones receive their own aim, public
+positions and the result when the stroke ends.
+
+Ordjakten stores boards and their Swedish answer sets in the TV rules package.
+A phone receives the current board and its own word history. The TV validates
+tile paths against the room clock and board. Only scores are public during
+the race. At timeout the host counts distinct players per word, awards each
+unique word its base value again and projects one highlight to the TV.
+The seed and answer sets stay private.
+
+The TV holds the Nära! question pack, shuffled order and guesses. While guessing,
+phones receive the current prompt, unit and their own input. The TV gets
+completion flags through the lock phase, then the guesses in the pins phase
+and the answer in the sweep phase. Phones receive the answer and their score
+change together in the answer phase. Only the host advances or starts a replay.
+Both apps supply a sound player to game screens. Playback follows room phases
+and never drives the game clock.
+
+Soffpanelen keeps its question pack and shuffled order on the room host. Phones receive the current
 prompt and their own inputs. The shared screen sees completion flags while
 voting, then predictions, then choices. The room clock drives the reveal.
 Scoring happens once per round, including when the host replays a reveal.
@@ -112,7 +147,7 @@ suspends it within seconds), and restarts and re-advertises it on return.
 
 `hostThroughRelay` in `@huddle/room-host` hosts the room through the relay
 over one outgoing WebSocket; the shell passes the socket factory, so the same
-code runs in the TV app, the headless TV and a future web shell. The TV
+code runs in the TV app, the headless TV and the web shell. The TV
 registers its code with a secret it keeps (the same secret reclaims the code
 after a restart), and each phone the relay opens is a room-host connection
 like a LAN one. Codes are minted on the TV, so the relay may have one taken:
@@ -125,9 +160,24 @@ only the relay. Behind a proxy, `HUDDLE_RELAY_TRUST_PROXY=1` makes the relay
 limit clients by the last `X-Forwarded-For` entry; TLS (`wss://`) terminates at
 the host in front of it.
 
+### Local browser play
+
+`tools/play-web.mjs` serves independent Expo exports for the browser TV
+and phone. The TV and Rust relay listen on loopback. Only the controller
+site listens on the selected home network address. It forwards same-origin
+WebSocket upgrades for `/v1/join/CODE` to the relay. The browser TV runs
+the room host and saves snapshots in local storage. The relay forwards frames.
+
+The launcher supplies `EXPO_PUBLIC_HUDDLE_JOIN_URL` to the web TV. Both its
+ticket sizes and the host phone's ticket point at `/join/CODE` on the
+controller origin. The web server routes that path to the phone app on a
+fresh load. Browser controllers resolve codes through their own origin,
+ignore native connection hints and use per-tab session storage for the seat.
+The system camera handles scanning. The phone browser needs no camera access.
+
 ### Discovery and the phone client
 
-The TV advertises `Huddle-<code>` as `_huddle._tcp` with TXT entries `code`,
+The native TV advertises `Huddle-<code>` as `_huddle._tcp` with TXT entries `code`,
 `port` and `hosts` (IPv4, home-network ranges first). Its QR code carries the
 same, plus the relay URL while the relay holds the code:
 `huddle://join/CODE?hosts=…&port=…&tv=…&relay=…`, built and parsed by
@@ -203,7 +253,7 @@ private phone projection and shared TV projection.
 
 Samsung (Tizen) and LG (webOS) run TV apps as web apps that cannot accept
 incoming connections, so they need the relay and a web build of the TV app.
-The web build exists as a smoke test (TASK-23): `.web.ts` files in
+The Mac browser runs the same TV app. Platform-specific files in
 `apps/tv/src/platform` swap the LAN server, file snapshot and Keychain for
 relay-only hosting and `localStorage`. The validator checks the first three rules.
 
@@ -248,9 +298,9 @@ pnpm relay:check
 
 The project keeps end-to-end tests only: the Maestro flows in `e2e/` run
 against the headless TV with `pnpm dev:local` (see `AGENTS.md`). The bundle
-check scans a phone export for both games’ prompts. Still open: physical
+check scans a phone export for game question packs and Ordjakten boards. Still open: physical
 devices (QR scan, Local Network prompt, Wi-Fi that blocks devices, a real
-Apple TV), the relay transport and its load check, and the web TV smoke test.
+Apple TV and mixed phone browsers).
 
 ## Architecture Decisions
 
@@ -298,7 +348,7 @@ Apple TV), the relay transport and its load check, and the web TV smoke test.
 - **Decision (accepted):** Android TV and Apple TV ship; Samsung and LG are not
   built, but the portability rules apply to every change.
 - **Why:** Tizen and webOS apps cannot host a server.
-- **Consequences:** Native-only code stays in shells; a web shell will reuse
+- **Consequences:** Native-only code stays in shells; the Mac browser reuses
   the room host, protocol and TV screens.
 - **Rejected alternatives:** Build all four now, or ignore web TVs and port
   later.

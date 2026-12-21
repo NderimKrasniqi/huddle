@@ -23,6 +23,7 @@ export const stateSchema = z.strictObject({
   seats: z.array(seat).min(4).max(10),
   allPicked: z.boolean().optional(),
   question: questionSchema.optional(),
+  order: z.array(z.number().int().nonnegative()).optional(),
   seed: z.number().int().nonnegative().optional(),
   best: z.number().int().min(0).max(10).optional(),
 });
@@ -39,7 +40,7 @@ export const eventSchema = z.union([
   z.strictObject({ ...fields, kind: z.literal('change') }),
   z.strictObject({ ...fields, kind: z.literal('guess'), guess }),
   z.strictObject({ ...fields, kind: z.literal('tick'), phase, playerId: playerId.optional() }),
-  z.strictObject({ ...fields, kind: z.enum(['next', 'scores', 'replay', 'again']), phase }),
+  z.strictObject({ ...fields, kind: z.enum(['next', 'scores', 'replay']), phase }),
 ]);
 
 export type State = z.infer<typeof stateSchema>;

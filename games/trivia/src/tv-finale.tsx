@@ -50,7 +50,7 @@ function ScoreLine({ row, index, compact }: { row: FinalStanding; index: number;
               style={[styles.rank, first && styles.firstRank]}>{rank}</GameText>
           </View>
         </View>
-        {avatar && <AvatarPortrait avatarId={avatar} size={104} displayName={nickname} />}
+        {avatar && <AvatarPortrait outlineColor={ink.cream} avatarId={avatar} size={104} displayName={nickname} />}
         <GameText numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} textBreakStrategy="balanced"
           style={[styles.name, nickname.length > 12 && styles.longName, first && styles.dark]}>
           {nickname}

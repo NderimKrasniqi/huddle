@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   },
   link: {
     minHeight: playroomPhone.minTarget,
-    alignSelf: 'center',
+    alignSelf: 'stretch',
     paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',

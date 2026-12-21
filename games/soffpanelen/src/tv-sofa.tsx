@@ -1,5 +1,5 @@
 import type { GamePlayer } from '@huddle/domain';
-import { AvatarPortrait } from '@huddle/ui/game-kit';
+import { AvatarPortrait, nicknameLines } from '@huddle/ui/game-kit';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { Arrive, useSeatMotion } from './motion';
@@ -36,15 +36,6 @@ export function Sofa({ state, players, shown, options }: Props & { shown: Seat[]
   });
 }
 
-function wrapNickname(name: string): string {
-  const middle = name.length / 2;
-  let split = -1;
-  for (let i = 1; i < name.length - 1; i++) {
-    if (name[i] === ' ' && Math.abs(i - middle) < Math.abs(split - middle)) split = i;
-  }
-  return split < 0 ? name : name.slice(0, split).trimEnd() + '\n' + name.slice(split + 1).trimStart();
-}
-
 function Guest({ seat, player, size, gap, center, result, distance, bubble, choice, option }: {
   seat: Seat; player: GamePlayer; size: number; gap: number; center: number; result: boolean; distance: number;
   bubble?: string | number; choice?: number; option?: Option;
@@ -53,7 +44,7 @@ function Guest({ seat, player, size, gap, center, result, distance, bubble, choi
   const tone = choice === undefined ? undefined : tones[choice];
   const face = tone?.face ?? ink.cream;
   const width = Math.min(gap - 9, 133);
-  const wrapName = player.nickname.length > (gap < 170 ? 6 : gap < 220 ? 9 : 12);
+  const lines = nicknameLines(player.nickname, gap < 170 ? 6 : gap < 220 ? 9 : 12);
   return (
     <Animated.View style={[styles.seat, { width: gap, left: center - gap / 2 }, motion.move]}>
       {bubble !== undefined ? (
@@ -73,10 +64,12 @@ function Guest({ seat, player, size, gap, center, result, distance, bubble, choi
         ) : null}
       </Animated.View>
       <Animated.View style={[styles.name, motion.label, { maxWidth: gap - 7, paddingHorizontal: gap < 170 ? 7 : 12 }]}>
-        <Label color={ink.chalk} size={wrapName ? 34 : gap < 170 ? 44 : 49} numberOfLines={wrapName ? 2 : 1}
-          minimumFontScale={0.5} maxFontSizeMultiplier={1.1}>
-          {wrapName ? wrapNickname(player.nickname) : player.nickname}
-        </Label>
+        {lines.map((line, i) => (
+          <Label key={i} color={ink.chalk} size={lines.length > 1 ? 32 : gap < 170 ? 44 : 49}
+            minimumFontScale={0.45} maxFontSizeMultiplier={1.1} style={{ maxHeight: lines.length > 1 ? 41 : 78 }}>
+            {line}
+          </Label>
+        ))}
       </Animated.View>
     </Animated.View>
   );

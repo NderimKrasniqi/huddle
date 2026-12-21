@@ -14,6 +14,7 @@ const friends = [
   { id: 'fox', x: 0, lift: 0.18, tilt: '-4deg', size: 0.4 },
 ] as const;
 const stagger = 55;
+const tvIntroMs = 2000;
 const out = Easing.bezier(...playroomEasing.out);
 const pop = friends.map((_, i) => new Keyframe({
   0: { opacity: 0, transform: [{ translateY: '68%' }, { scale: 0.9 }] },
@@ -33,18 +34,21 @@ const wave = {
 type LaunchProps = {
   readonly tv?: boolean;
   readonly ready: boolean;
+  readonly restored?: boolean;
   readonly status: string;
   readonly onPresent?: () => void;
   readonly children?: ReactNode;
 };
 
-export function PlayroomLaunch({ tv = false, ready, status, onPresent, children }: LaunchProps) {
+export function PlayroomLaunch({ tv = false, ready, restored = false, status, onPresent, children }: LaunchProps) {
   const { width, height } = useWindowDimensions();
   const initialReduce = useReducedMotion();
   const reduce = useSystemReducedMotion() ?? initialReduce;
   const [presented, setPresented] = useState(false);
   const [arrived, setArrived] = useState(false);
   const [showStatus, setShowStatus] = useState(false);
+  const intro = !arrived && !reduce && !restored;
+  const waiting = !ready || (tv && intro);
   const size = tv ? Math.min(width * 0.45, height * 0.86) : Math.min(width * 0.71, height * 0.73, 380);
 
   useEffect(() => {
@@ -54,28 +58,29 @@ export function PlayroomLaunch({ tv = false, ready, status, onPresent, children 
 
   useEffect(() => {
     if (!presented || arrived) return;
-    const finish = setTimeout(() => setArrived(true), reduce ? 0 : playroomMotion.entrance + stagger * (friends.length - 1));
+    const duration = tv ? tvIntroMs : playroomMotion.entrance + stagger * (friends.length - 1);
+    const finish = setTimeout(() => setArrived(true), reduce || restored ? 0 : duration);
     return () => clearTimeout(finish);
-  }, [arrived, presented, reduce]);
+  }, [arrived, presented, reduce, restored, tv]);
 
   useEffect(() => {
-    if (ready) return;
+    if (!presented || !waiting) return;
     const timer = setTimeout(() => setShowStatus(true), playroomMotion.highlight);
     return () => clearTimeout(timer);
-  }, [ready]);
+  }, [presented, waiting]);
 
   const moving = presented && !reduce;
   return (
     <View style={styles.root}>
       {children}
-      {(!ready || !presented || !(arrived || reduce)) && (
+      {(!ready || !presented || intro) && (
         <Animated.View
           pointerEvents="none"
-          accessible={!ready}
+          accessible={waiting}
           accessibilityLabel={status}
           accessibilityLiveRegion="polite"
           testID="huddle-launch"
-          exiting={reduce ? undefined : reveal}
+          exiting={reduce || restored ? undefined : reveal}
           style={styles.screen}
         >
           {presented && (
@@ -92,7 +97,7 @@ export function PlayroomLaunch({ tv = false, ready, status, onPresent, children 
                 transform: [{ translateX: friend.x * size }, { translateY: -friend.lift * size }, { rotate: friend.tilt }],
               }]}>
                 <Animated.View entering={moving ? pop[i] : undefined}>
-                  <Animated.View style={moving && !ready ? {
+                  <Animated.View style={moving && waiting ? {
                     animationName: wave,
                     animationDuration: 1500,
                     animationDelay: 500 + i * 120,
@@ -125,7 +130,7 @@ export function PlayroomLaunch({ tv = false, ready, status, onPresent, children 
               </Animated.View>
             )}
           </View>
-          {!ready && showStatus && (
+          {waiting && showStatus && (
             <Animated.View entering={moving ? FadeIn.duration(150) : undefined} style={[styles.caption, { top: height / 2 + size * 0.36 }]}>
               <PlayroomText style={[tv ? playroomTv.type.label : playroomPhone.type.label, styles.center]}>{status}</PlayroomText>
             </Animated.View>

@@ -68,8 +68,8 @@ def validate_filename_conventions(app: Path, root: Path = ROOT) -> None:
     for path in source_files(src):
         if path.name.startswith("_") or not KEBAB_FILE.fullmatch(path.name):
             fail(f"authored filename must be kebab-case: {relative(path, root)}")
-        if ".web." in path.name and not path.is_relative_to(root / "apps" / "tv" / "src" / "platform"):
-            fail(f"a .web file belongs in the TV platform layer: {relative(path, root)}")
+        if ".web." in path.name and not path.is_relative_to(src / "platform"):
+            fail(f"a .web file belongs in the app platform layer: {relative(path, root)}")
 
 
 def validate_entrypoint_content(app: Path, root: Path = ROOT) -> None:

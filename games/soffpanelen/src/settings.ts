@@ -6,7 +6,8 @@ export const metadata: GameMetadata = {
   playerRange: { min: 4, max: 10 },
   estimatedMinutes: 5,
   category: 'Party',
-  tagline: '4–10 players · Swedish · Predict the vote.',
+  language: 'Swedish', roundOverheadSeconds: 15,
+  tagline: 'Vote in secret. Predict the most popular answer.',
 };
 
 export const settingsSchema: GameSettingsSchema = [

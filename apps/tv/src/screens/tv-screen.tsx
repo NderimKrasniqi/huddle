@@ -10,7 +10,8 @@ export default function TvScreen() {
     <PlayroomLaunch
       tv
       ready={opening.kind === 'open'}
-      status={opening.kind === 'reconnecting' ? 'Reconnecting to your room…' : 'Creating your room…'}
+      restored={opening.kind === 'open' && opening.room.restored}
+      status={opening.kind === 'reconnecting' ? 'Reconnecting to your room…' : 'Creating a room…'}
       onPresent={SplashScreen.hide}
     >
       {opening.kind === 'open' && (

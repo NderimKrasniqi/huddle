@@ -14,7 +14,11 @@ if (exportDirectory === undefined) {
 const packPath = path.join(root, 'games/trivia/src/packs/huddle-classics.json');
 const pack = JSON.parse(fs.readFileSync(packPath, 'utf8'));
 const panel = JSON.parse(fs.readFileSync(path.join(root, 'games/soffpanelen/src/questions.json'), 'utf8'));
+const nara = JSON.parse(fs.readFileSync(path.join(root, 'games/nara/src/questions.json'), 'utf8'));
+const boards = JSON.parse(fs.readFileSync(path.join(root, 'games/ordjakten/src/boards.json'), 'utf8'));
 const markers = [
+  ...Object.keys(boards).flatMap(grid => [grid, Buffer.from(grid, 'utf16le')]),
+  ...nara.flatMap(([prompt]) => [prompt, Buffer.from(prompt, 'utf16le')]),
   ...panel.flatMap(([prompt]) => [prompt, Buffer.from(prompt, 'utf16le')]),
   pack.id,
   pack.title,
@@ -54,4 +58,4 @@ if (matches.length > 0) {
   process.exit(1);
 }
 
-console.log(`Bundle seam passed: no Trivia or Soffpanelen questions found in ${directory}`);
+console.log(`Bundle seam passed: no TV question packs or Ordjakten boards found in ${directory}`);

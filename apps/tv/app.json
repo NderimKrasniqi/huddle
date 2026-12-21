@@ -40,6 +40,10 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-audio",
+        { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }
+      ],
       "./plugins/with-pnpm-pods",
       "../../tools/release/with-android-release.cjs",
       [

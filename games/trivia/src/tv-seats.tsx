@@ -45,7 +45,7 @@ export function SeatRow({ rows }: { rows: ScoreRow[] }) {
 
 function Character({ row, index, size, wide }: { row: ScoreRow; index: number; size: number; wide: boolean }) {
   const pose = { transform: [{ rotate: (lean[index] ?? 0) + 'deg' }] };
-  const face = row.avatar && <AvatarPortrait avatarId={row.avatar} displayName={row.nickname} size={size} style={pose} />;
+  const face = row.avatar && <AvatarPortrait outlineColor={ink.cream} avatarId={row.avatar} displayName={row.nickname} size={size} style={pose} />;
   return (
     <View style={!wide && styles.character}>
       {row.gain ? <Jump delay={index * 24} height={wide ? 15 : 32}>{face}</Jump> : face}

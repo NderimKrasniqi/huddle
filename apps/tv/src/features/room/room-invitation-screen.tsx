@@ -1,23 +1,13 @@
 import { ROOM_PLAYER_CAP, type RoomGameSetup } from '@huddle/domain';
-import { playroomColors, playroomEasing, playroomFonts, playroomMotion } from '@huddle/design-tokens';
+import { playroomColors, playroomFonts } from '@huddle/design-tokens';
 import { defaultGame, gameModuleById, roundSummary } from '@huddle/game-registry';
 import { PLAYROOM_ARTWORK, PlayroomText, type PlayroomTextProps, PlayroomTvStage, PlayroomWordmark, playroomGameArt } from '@huddle/ui/native';
 import QRCode from 'react-native-qrcode-svg';
 import { Image, StyleSheet, View } from 'react-native';
-import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
+import { StageEntrance } from '../../ui/native';
 import { Seat, type RoomInvitationPlayer } from './room-seats';
 
 export type { RoomInvitationPlayer };
-
-const unfold = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: 28 }, { scale: 0.96 }] },
-  100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: Easing.bezier(...playroomEasing.out) },
-}).duration(playroomMotion.entrance).reduceMotion(ReduceMotion.System);
-
-const tuck = new Keyframe({
-  0: { opacity: 0, transform: [{ translateX: -36 }, { scale: 1.04 }] },
-  100: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }], easing: Easing.bezier(...playroomEasing.out) },
-}).duration(playroomMotion.transition).reduceMotion(ReduceMotion.System);
 
 function TicketText(props: PlayroomTextProps) {
   return <PlayroomText {...props} maxFontSizeMultiplier={1} />;
@@ -37,23 +27,24 @@ function Ticket({ roomCode, joinUrl, large }: {
   readonly joinUrl: string;
   readonly large: boolean;
 }) {
+  const webAddress = joinUrl.match(/^(https?:\/\/[^/]+)\/join\//u)?.[1];
   return (
-    <Animated.View entering={large ? unfold : tuck} style={[styles.ticket, large && styles.large]} testID="room-join-ticket">
+    <StageEntrance motion={large ? 'unfold' : 'tuck'} style={[styles.ticket, large && styles.large]} testID="room-join-ticket">
       <View style={[styles.copy, !large && styles.codePanel, large && styles.largeCode]}>
         <TicketText color="black" style={[styles.title, { fontSize: large ? 110 : 50 }]}>Scan to join</TicketText>
-        <TicketText color="black" style={{ fontSize: large ? 50 : 34 }}>
-          {large ? 'or enter this code in Huddle' : 'or enter code'}
+        <TicketText color="black" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: large ? 50 : 34 }}>
+          {webAddress ? (large ? 'or go to ' : '') + webAddress : large ? 'or enter this code in Huddle' : 'or enter code'}
         </TicketText>
         <TicketText color="black" style={[styles.title, { fontSize: large ? 212 : 100, letterSpacing: large ? 8 : 3 }]}
           numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={roomCode.split('').join(' ')} testID="room-code">
           {roomCode}
         </TicketText>
       </View>
-      <View style={styles.perforation} />
+      <View style={[styles.divider, large && styles.largeDivider]} />
       <View style={[styles.square, large && styles.bigSquare]} testID="room-qr">
         <QRCode value={joinUrl} size={large ? 500 : 210} backgroundColor={playroomColors.white} color={playroomColors.black} />
       </View>
-    </Animated.View>
+    </StageEntrance>
   );
 }
 
@@ -64,6 +55,11 @@ export function RoomInvitationScreen({
   const left = ROOM_PLAYER_CAP - joined;
   const large = left > 0 && (expanded || (joined === 0 && !arriving.length));
   const game = setup ? gameModuleById(setup.gameId) : defaultGame;
+  const web = /^https?:/u.test(joinUrl);
+  const max = game?.metadata.playerRange.max;
+  const min = game?.metadata.playerRange.min;
+  const capacity = max && joined > max ? 'Up to ' + max + ' players · Host, choose another game'
+    : min && joined < min ? 'Waiting for ' + (min - joined) + ' more ' + (min - joined === 1 ? 'player' : 'players') : undefined;
   const away = players.some((player) => player.away);
   const count = large ? left + (left === 1 ? ' spot left' : ' spots left')
     : joined + ' of ' + ROOM_PLAYER_CAP + ' players';
@@ -87,9 +83,10 @@ export function RoomInvitationScreen({
         )}
       </View>
       {large ? (
-        <View style={styles.invitation}>
+        <View style={[styles.invitation, web && { gap: 20 }]}>
           {ticket}
-          <PlayroomText style={styles.cue}>
+          {web && <TicketText style={styles.cue}>Same Wi-Fi · Use your phone’s camera · No app needed</TicketText>}
+          <PlayroomText style={web ? styles.reconnect : styles.cue}>
             {joined ? 'The host can show the players again from their phone' : 'The first player to join hosts from their phone'}
           </PlayroomText>
         </View>
@@ -108,8 +105,8 @@ export function RoomInvitationScreen({
                   <Image source={playroomGameArt(game.metadata.id)} style={styles.cover} resizeMode="contain" />
                   <PlayroomText color="accent" maxFontSizeMultiplier={1.1} style={styles.game}>{game.metadata.title}</PlayroomText>
                 </View>
-                <PlayroomText style={styles.summary} numberOfLines={1} adjustsFontSizeToFit>
-                  {roundSummary(game, setup?.settings)}
+                <PlayroomText style={styles.summary} color={capacity ? 'accent' : 'white'} numberOfLines={1} adjustsFontSizeToFit>
+                  {capacity ?? roundSummary(game, setup?.settings)}
                 </PlayroomText>
               </>
             ) : <PlayroomText style={styles.summary}>Choose a game on the host’s phone</PlayroomText>}
@@ -136,7 +133,8 @@ const styles = StyleSheet.create({
   codePanel: { backgroundColor: playroomColors.accent, height: '100%', justifyContent: 'center', borderTopLeftRadius: 30, borderBottomLeftRadius: 26 },
   largeCode: { backgroundColor: playroomColors.accent, height: '100%', justifyContent: 'center', borderTopLeftRadius: 48, borderBottomLeftRadius: 38 },
   title: { fontFamily: playroomFonts.heading, letterSpacing: -1 },
-  perforation: { borderWidth: 2, borderStyle: 'dashed', borderColor: playroomColors.black, opacity: 0.26, height: '82%' },
+  divider: { alignSelf: 'stretch', width: 3, backgroundColor: playroomColors.black },
+  largeDivider: { width: 5 },
   square: { width: 274, alignItems: 'center' },
   bigSquare: { width: 644 },
   grid: { marginHorizontal: 62, flexDirection: 'row', flexWrap: 'wrap' },

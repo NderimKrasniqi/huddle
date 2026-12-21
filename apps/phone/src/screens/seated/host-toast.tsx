@@ -52,7 +52,7 @@ export function HostToast({ toast, reduceMotion }: { readonly toast: Toast | und
         accessibilityLabel={toast.text}
         testID="host-toast"
       >
-        <PlayroomAvatar avatarId={toast.seat.avatar} size={32} />
+        <PlayroomAvatar outlined avatarId={toast.seat.avatar} size={32} />
         <PlayroomText numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={1.5} style={[playroomPhone.type.label, styles.text]}>{toast.text}</PlayroomText>
       </Animated.View>
     </View>

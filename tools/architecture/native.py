@@ -15,6 +15,9 @@ def validate_native_assets(root: Path = ROOT) -> None:
         path = asset_root / name
         if not path.is_file():
             fail(f"Native identity asset missing: {relative(path, root)}")
+        digest = ASSETS["nativeSha256"].get(name)
+        if digest and hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            fail(f"Native identity asset differs from the launch artwork: {relative(path, root)}")
         actual_dimensions, has_alpha = png_dimensions_and_alpha(path, "Native identity", root)
         if actual_dimensions != dimensions:
             fail(
@@ -125,7 +128,6 @@ def validate_native_config(root: Path = ROOT) -> None:
         "android.adaptiveIcon.monochromeImage": asset_root / "huddle-android-monochrome.png",
         "ios.icon.light": asset_root / "huddle-app-icon-light.png",
         "ios.icon.dark": asset_root / "huddle-app-icon-dark.png",
-        "splash.image": asset_root / "huddle-splash.png",
     }
     for app_name in APP_NAMES:
         config_path = root / "apps" / app_name / "app.json"
@@ -168,7 +170,10 @@ def validate_native_config(root: Path = ROOT) -> None:
         require_config_asset(config_path, ios_icon.get("dark"), shared["ios.icon.dark"], root, f"{app_name} iOS dark icon")
 
         splash_options = splash_plugin_options(expo)
-        require_config_asset(config_path, splash_options.get("image"), shared["splash.image"], root, f"{app_name} splash image")
+        splash_name = "huddle-phone-splash.png" if app_name == "phone" else "huddle-splash.png"
+        require_config_asset(config_path, splash_options.get("image"), asset_root / splash_name, root, f"{app_name} splash image")
+        if app_name == "phone" and splash_options.get("ios", {}).get("imageWidth") != 320:
+            fail("Phone iOS launch artwork must match the 320-point join illustration")
         if splash_options.get("backgroundColor") != NATIVE_BACKGROUND:
             fail(f"{app_name} splash background must use the Huddle launch color")
 
@@ -252,7 +257,8 @@ def validate_native_generated_resources(root: Path = ROOT) -> None:
                     fail(f"{app_name} iOS icon is stale: {relative(icon, root)}")
             splash_root = image_root / "SplashScreenLogo.imageset"
             splash = splash_root / "image@3x.png"
-            if not splash.is_file() or png_dimensions_and_alpha(splash, f"{app_name} iOS", root)[0] != (480, 480) or not png_has_huddle_mark(splash, f"{app_name} iOS", root):
+            side = 960 if app_name == "phone" else 480
+            if not splash.is_file() or png_dimensions_and_alpha(splash, f"{app_name} iOS", root)[0] != (side, side) or not png_has_huddle_mark(splash, f"{app_name} iOS", root):
                 fail(f"{app_name} iOS splash logo is stale or missing: {relative(splash, root)}")
             validate_ios_launch_background(
                 image_root / "SplashScreenBackground.colorset" / "Contents.json",

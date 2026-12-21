@@ -1,4 +1,5 @@
 import { type LanJoin, type RoomGameSetup, ROOM_PLAYER_CAP, roomJoinLink } from '@huddle/domain';
+import { Platform } from 'react-native';
 
 import type { RosterSeat, SeatArrival } from '../../models';
 import { RoomInvitationScreen } from './room-invitation-screen';
@@ -18,6 +19,7 @@ export function RoomStage({
   readonly roster: readonly RosterSeat[];
   readonly arrivals?: readonly SeatArrival[];
 }) {
+  const controllerOrigin = Platform.OS === 'web' ? process.env.EXPO_PUBLIC_HUDDLE_JOIN_URL : undefined;
   const players = roster.slice(0, ROOM_PLAYER_CAP).map((seat) => ({
     id: String(seat.playerId),
     name: seat.nickname,
@@ -31,7 +33,7 @@ export function RoomStage({
       setup={setup}
       expanded={expanded}
       roomCode={roomCode}
-      joinUrl={roomJoinLink(roomCode, lan)}
+      joinUrl={roomJoinLink(roomCode, lan, controllerOrigin)}
       players={players}
       arriving={arrivals.map((arrival) => ({ id: String(arrival.previewId), name: arrival.nickname, avatarId: arrival.avatar }))}
     />

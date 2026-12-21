@@ -1,12 +1,11 @@
 import { AVATAR_IDS, type AvatarId, type GuestProfileV1, normalizeRoomCode, ROOM_CODE_ACCEPTED_ALPHABET, ROOM_CODE_LENGTH } from '@huddle/domain';
-import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useRoomClient } from '../platform/room-client/native';
 import { joinScreenState, usePhoneSession } from '../platform/session';
-import { phoneIdentityStore } from '../platform/storage/native';
+import { createId, phoneIdentityStore } from '../platform/storage/native';
 import { hostControlFailureMessage } from '../features/room';
 import { lanFromJoinParams } from '../features/scan';
 import { codeEntry, joinFailureMessage, loadGuestProfile, nicknameEntry, rememberProfile as persistProfile } from '../features/join';
@@ -57,7 +56,7 @@ export function useJoinIdentity() {
 
   useEffect(() => {
     let mounted = true;
-    void loadGuestProfile(phoneIdentityStore, Crypto.randomUUID)
+    void loadGuestProfile(phoneIdentityStore, createId)
       .then((loaded) => {
         if (!mounted) return;
         setProfile(loaded);
@@ -83,7 +82,7 @@ export function useJoinIdentity() {
 
   useFocusEffect(
     useCallback(() => {
-      if (shouldReturnToSeat) router.replace('/');
+      if (shouldReturnToSeat) router.dismissTo('/');
     }, [router, shouldReturnToSeat]),
   );
 
@@ -101,12 +100,6 @@ export function useJoinIdentity() {
     active: session === null && profile !== undefined && availability !== undefined && availability !== null && availability.full !== true && !selectedTaken && !isJoining,
   });
   const canChangeRooms = sessionToken !== undefined && availability !== undefined && availability !== null && availability.full !== true && !isChangingRooms;
-
-  const avatarLabels: Record<AvatarId, string> = {
-    fox: 'Lime star', 'green-alien': 'Pink flower', 'pink-bunny': 'Aqua ghost',
-    'blue-robot': 'Yellow diamond', 'purple-owl': 'White square', 'yellow-robot': 'Pink crown',
-    'red-robot': 'Lime heart', 'teal-bear': 'Aqua cloud', 'mint-cat': 'Yellow pixel', puppy: 'White butterfly',
-  };
 
   async function changeRooms() {
     if (routeState.kind !== 'handoff' || sessionToken === undefined || session === null || session === undefined || !canChangeRooms) return;
@@ -146,7 +139,6 @@ export function useJoinIdentity() {
       };
       await persistProfile(phoneIdentityStore, nextProfile);
       cacheProfile(nextProfile);
-      router.replace('/');
     } catch (joinError) {
       setError(joinFailureMessage(joinError));
     } finally {
@@ -155,5 +147,5 @@ export function useJoinIdentity() {
     }
   }
 
-  return { availability, avatarId, avatarLabels, canChangeRooms, canJoin, changeRooms, code, error, isChangingRooms, isJoining, leave, nickname, pending, problem, profile, room, roomUnavailable, routeState, router, selectedTaken, session, setAvatarId, setAvatarPicked, setError, setNickname, submit };
+  return { availability, avatarId, canChangeRooms, canJoin, changeRooms, code, error, isChangingRooms, isJoining, leave, nickname, pending, problem, profile, room, roomUnavailable, routeState, router, selectedTaken, session, setAvatarId, setAvatarPicked, setError, setNickname, submit };
 }

@@ -7,6 +7,7 @@ import {
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, Keyframe, ReduceMotion } from 'react-native-reanimated';
 
+import { AvatarImage } from './avatar-image';
 import { PLAYROOM_ARTWORK, PLAYROOM_AVATARS } from './playroom-artwork';
 
 const BADGE_POP = new Keyframe({
@@ -21,6 +22,7 @@ export type PlayroomAvatarProps = {
   readonly size: number;
   readonly host?: boolean;
   readonly away?: boolean;
+  readonly outlined?: boolean;
   readonly accessibilityLabel?: string;
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
@@ -31,6 +33,7 @@ export function PlayroomAvatar({
   size,
   host = false,
   away = false,
+  outlined = false,
   accessibilityLabel,
   style,
   testID,
@@ -45,7 +48,9 @@ export function PlayroomAvatar({
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <Image source={source} style={[{ width: size, height: size }, away && styles.away]} resizeMode="contain" accessible={false} />
+      <View style={away && styles.away}>
+        <AvatarImage source={source} width={size} height={size} outlineColor={outlined ? playroomColors.ink : undefined} />
+      </View>
       {host ? (
         <Animated.View entering={BADGE_POP} style={[styles.badge, badgeBox(badge, border), { backgroundColor: playroomColors.black }]}>
           <Image source={PLAYROOM_ARTWORK.props.crown} style={{ width: badge * 0.66, height: badge * 0.55 }} resizeMode="contain" accessible={false} />

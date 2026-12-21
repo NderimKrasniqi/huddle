@@ -42,8 +42,13 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-audio",
+        { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }
+      ],
       "../../tools/release/with-android-release.cjs",
       "./plugins/with-lan-cleartext",
+      "./plugins/with-ios-launch-screen",
       [
         "expo-camera",
         {
@@ -56,8 +61,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "../../packages/ui/assets/app-icons/huddle-splash.png",
+          "image": "../../packages/ui/assets/app-icons/huddle-phone-splash.png",
           "imageWidth": 160,
+          "ios": { "imageWidth": 320 },
           "resizeMode": "contain",
           "backgroundColor": "#2049ED"
         }

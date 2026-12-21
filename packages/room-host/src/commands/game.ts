@@ -1,18 +1,16 @@
 import type { CommandTable, RoomCore } from '../core';
 
-export function gameCommands(core: RoomCore): Pick<CommandTable, 'endGame' | 'continueAfterDisconnect' | 'sendEvent'> {
+export function gameCommands(core: RoomCore): Pick<CommandTable, 'endGame' | 'replayGame' | 'continueAfterDisconnect' | 'sendEvent'> {
   return {
     endGame: (connection) => {
       core.requireHost(connection, 'hostCommand');
-      core.stopGameClock();
-      core.cancelCountdownTimer();
-      const previous = core.room.game;
-      core.room.game = undefined;
-      for (const seat of core.room.seats) delete seat.suggestion;
-      core.room.setup = previous?.settings ? {
-        gameId: previous.gameId, settings: previous.settings, mode: previous.mode ?? 'standard',
-        stage: 'configuring',
-      } : undefined;
+      core.endGame();
+      return null;
+    },
+
+    replayGame: (connection, { gameId }) => {
+      core.requireHost(connection, 'hostCommand');
+      core.replayGame(gameId);
       return null;
     },
 

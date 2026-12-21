@@ -49,7 +49,7 @@ function Stage({ state, players, clockRemainingMs }: TvGameScreenProps<State>) {
   const totals = tally(shown);
   const winners = totals.flatMap((v, i) => v && v === state.best ? [i] : []);
   const winner = winners.length === 1 ? options?.[winners[0]!]?.[1] : undefined;
-  const heading = voting ? (state.allPicked ? 'Hur många röster får favoriten?' : question?.[0]) : phase === 'guesses' ? 'Era gissningar'
+  const heading = voting ? (state.allPicked ? 'Hur många röster får det populäraste svaret?' : question?.[0]) : phase === 'guesses' ? 'Era gissningar'
     : phase === 'reveal' ? 'Vem valde vad?' : !state.best ? 'Ingen röstade den här gången'
       : (winner ? '”' + winner + '” fick ' : 'Delad favorit med ') + state.best + (state.best === 1 ? ' röst!' : ' röster!');
   return (
@@ -57,7 +57,7 @@ function Stage({ state, players, clockRemainingMs }: TvGameScreenProps<State>) {
       {phase === 'intro' ? (
         <Arrive style={styles.intro}>
           <Logo size={151} />
-          <Label size={63}>Välj i hemlighet. Hur många väljer favoriten?</Label>
+          <Label size={63}>Rösta i hemlighet. Gissa högsta antalet röster.</Label>
           <Label size={50} color={ink.brand}>Exakt rätt ger 2 poäng. En ifrån ger 1 poäng.</Label>
         </Arrive>
       ) : (
@@ -66,7 +66,7 @@ function Stage({ state, players, clockRemainingMs }: TvGameScreenProps<State>) {
           {board ? <Board state={state} players={players} /> : (
             <>
               <Arrive key={heading} style={[styles.heading, !voting && styles.short]}>
-                <Label size={voting ? 109 : 106} face="title" numberOfLines={voting && (heading?.length ?? 0) > 36 ? 2 : 1}
+                <Label size={voting ? 98 : 100} face="title" numberOfLines={voting && (heading?.length ?? 0) > 36 ? 2 : 1}
                   style={voting ? styles.prompt : styles.verdict} textBreakStrategy="balanced" testID="soffpanelen-prompt">
                   {heading}
                 </Label>
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 13 },
   heading: { position: 'absolute', top: 134, height: 230, left: 144, right: 144, justifyContent: 'center' },
   short: { top: 146, height: 139 },
-  prompt: { lineHeight: 111, maxHeight: 230 },
-  verdict: { lineHeight: 116 },
+  prompt: { lineHeight: 119, maxHeight: 238 },
+  verdict: { lineHeight: 130 },
   options: { position: 'absolute', top: 369, left: 211, right: 211, flexDirection: 'row', gap: 20 },
   raised: { top: 287 },
   option: { flex: 1, alignItems: 'center' },

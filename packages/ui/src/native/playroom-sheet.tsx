@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
     backgroundColor: playroomScrim,
   },
   sheet: {
+    maxHeight: '92%',
     gap: 12,
     paddingHorizontal: playroomPhone.gutter,
     paddingTop: 12,

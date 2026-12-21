@@ -69,8 +69,8 @@ export function Choices({ options, unit, onPick }: {
   );
 }
 
-export function Keypad({ option, choice, count, unit, onGuess, onChange }: {
-  option: Option; choice: number; count: number; unit: number;
+export function Keypad({ option, choice, count, unit, first, onGuess, onChange }: {
+  option: Option; choice: number; count: number; unit: number; first: boolean;
   onGuess: (guess: number) => void; onChange: () => void;
 }) {
   const tone = tones[choice]!;
@@ -83,8 +83,8 @@ export function Keypad({ option, choice, count, unit, onGuess, onChange }: {
         <Label color={tone.text} size={7.2 * unit} style={styles.shrink}>{option[1]}</Label>
       </View>
       <View style={styles.guess}>
-        <Label size={10.45 * unit} face="title" numberOfLines={2} style={{ lineHeight: 13.5 * unit }}>Hur många röster får favoriten?</Label>
-        <Label size={6 * unit}>Av {count} spelare</Label>
+        <Label size={8.6 * unit} face="title" numberOfLines={2} style={{ lineHeight: 10 * unit }}>Hur många röster får det populäraste svaret?</Label>
+        <Label size={5.4 * unit}>{first ? 'Vid 2 mot 2 är svaret 2.' : 'Av ' + count + ' spelare'}</Label>
       </View>
       <View style={styles.grid}>
         {guesses.map(num => (

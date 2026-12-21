@@ -9,6 +9,7 @@ import {
   PlayroomText,
   PlayroomTvStage,
 } from '@huddle/ui/native';
+import { createAudioPlayer } from 'expo-audio';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -29,7 +30,7 @@ export function GameStage({
 }) {
   return (
     <StatusBoundary>
-      {module.screens.tv({ state, players, clockRemainingMs, hostNickname })}
+      {module.screens.tv({ state, players, clockRemainingMs, hostNickname, createSound: createAudioPlayer })}
     </StatusBoundary>
   );
 }
@@ -88,7 +89,9 @@ export function TvRuntimeStatus({
                   <View style={[styles.ring, missing.length > 5 ? styles.ringCompact : null]}>
                     <PlayroomAvatar avatarId={player.avatar} size={missing.length > 5 ? 96 : 140} />
                   </View>
-                  <PlayroomText numberOfLines={1} style={[playroomTv.type.label, styles.center]}>{player.nickname}</PlayroomText>
+                  <PlayroomText numberOfLines={2} adjustsFontSizeToFit style={[playroomTv.type.label, styles.center]}>
+                    {player.nickname}
+                  </PlayroomText>
                   <PlayroomText color="muted" style={[playroomTv.type.caption, styles.center]}>Reconnecting</PlayroomText>
                 </View>
               ))}

@@ -272,28 +272,77 @@ export class RoomCore {
     }
   }
 
-  private validatedStart(setup: RoomGameSetup) {
+  private validatedStart(setup: RoomGameSetup, replay = false) {
     if (this.room.tvAway) throw new Refusal({ kind: 'tvUnavailable' });
     const { game, settings } = setupForGame(setup.gameId, setup.mode, setup.settings);
     const players = this.gamePlayers();
     const away = players.filter(player => player.away).map(player => player.playerId);
     if (away.length > 0) throw new Refusal({ kind: 'playersAway', playerIds: away });
-    const refusal = refusalToStart(roomPhase(this.room.game, setup), players.length, game.metadata.playerRange);
+    const refusal = refusalToStart(roomPhase(replay ? undefined : this.room.game, setup), players.length, game.metadata.playerRange);
     if (refusal) throw new Refusal(refusal);
     return { game, players, settings };
   }
 
-  private startFromSetup(setup: RoomGameSetup): void {
-    const { game, players, settings } = this.validatedStart(setup);
+  endGame(): void {
+    this.stopGameClock();
+    this.cancelCountdownTimer();
+    const previous = this.room.game;
+    this.room.game = undefined;
+    for (const seat of this.room.seats) delete seat.suggestion;
+    this.room.setup = previous?.settings ? {
+      gameId: previous.gameId, settings: previous.settings, mode: previous.mode ?? 'standard', stage: 'configuring',
+    } : undefined;
+  }
+
+  replayGame(gameId: string): void {
+    const running = this.room.game;
+    if (!running?.settings || running.gameId !== gameId || running.playerPaused) return;
+    const runtime = decodeStoredRuntime(this.ports.log, this.room.roomId, running);
+    if (!runtime?.game.isFinished?.(runtime.state)) return;
+    this.startFromSetup({
+      gameId, settings: running.settings, mode: running.mode ?? 'standard', stage: 'configuring',
+    }, (running.match ?? 0) + 1);
+  }
+
+  leaveMatch(playerId: string): void {
+    const running = this.room.game;
+    if (!running || (running.participants && !running.participants.includes(playerId))) return;
+    const runtime = decodeStoredRuntime(this.ports.log, this.room.roomId, running);
+    if (!runtime || runtime.game.isFinished?.(runtime.state)) return;
+    const participants = running.participants?.filter(id => id !== playerId) ?? this.room.seats.map(s => s.playerId);
+    if (participants.length < runtime.game.metadata.playerRange.min || !runtime.game.withoutPlayer) {
+      this.endGame();
+      return;
+    }
+    const state = runtime.game.decodeState(runtime.game.withoutPlayer(runtime.state, playerId));
+    const updated = { ...running, participants, state };
+    const next = validatedDeadline(this.ports.log, this.room.roomId, updated, runtime.game, state);
+    if (!next.ok) return this.endGame();
+    this.room.game = running.deadlineBeat === next.deadline?.beat || running.playerPaused || this.room.tvAway
+      ? updated : this.windGameClock(updated, next.deadline);
+  }
+
+  private remember(gameId: string, key?: string): void {
+    if (!key) return;
+    const history = this.room.recentQuestions ??= {};
+    const previous = history[gameId] ?? [];
+    if (previous.at(-1) !== key) history[gameId] = [...previous.filter(item => item !== key), key];
+  }
+
+  private startFromSetup(setup: RoomGameSetup, match = 0): void {
+    const { game, players, settings } = this.validatedStart(setup, match > 0);
     let state: unknown;
     try {
-      state = game.decodeState(game.createInitialState({ players, settings, seed: Math.floor(this.ports.random() * 2 ** 31) }));
+      state = game.decodeState(game.createInitialState({
+        players, settings, match, seed: Math.floor(this.ports.random() * 2 ** 31),
+        recentQuestions: this.room.recentQuestions?.[setup.gameId],
+      }));
       if (state === undefined) throw new Error('initial state decoder returned undefined');
     } catch {
       throw new Refusal({ kind: 'gameUnavailable', gameId: game.metadata.id });
     }
     const running: StoredGame = {
-      gameId: game.metadata.id,
+      gameId: game.metadata.id, match, participants: players.map(player => player.playerId),
       stateVersion: game.stateVersion,
       state,
       settings,
@@ -302,6 +351,7 @@ export class RoomCore {
     const deadline = validatedDeadline(this.ports.log, this.room.roomId, running, game, state);
     if (!deadline.ok) throw new Refusal({ kind: 'gameUnavailable', gameId: game.metadata.id });
     this.cancelCountdownTimer();
+    this.remember(setup.gameId, game.currentQuestion?.(state));
     this.room.game = this.windGameClock(running, deadline.deadline);
     this.room.setup = undefined;
   }
@@ -361,6 +411,7 @@ export class RoomCore {
       fromHost: event.playerId !== undefined && event.playerId === this.room.hostPlayerId,
     });
     if (step === undefined) return;
+    this.remember(running.gameId, step.game.currentQuestion?.(step.state));
     const updated: StoredGame = { ...running, stateVersion: step.game.stateVersion, state: step.state };
     const sameBeat = running.deadlineAt !== undefined && this.deadlineTimer !== undefined && running.deadlineBeat === step.deadline?.beat;
     this.room.game = sameBeat ? updated : this.windGameClock(updated, step.deadline);

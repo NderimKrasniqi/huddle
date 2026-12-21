@@ -14,7 +14,8 @@ export type LanJoin = {
   readonly relay?: string;
 };
 
-export function roomJoinLink(code: string, lan?: LanJoin): string {
+export function roomJoinLink(code: string, lan?: LanJoin, controllerOrigin?: string): string {
+  if (controllerOrigin) return `${controllerOrigin.replace(/\/+$/u, '')}/join/${encodeURIComponent(code)}`;
   const base = `${JOIN_LINK_SCHEME}://join/${code}`;
   if (lan === undefined) return base;
   const query = [

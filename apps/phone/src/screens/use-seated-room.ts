@@ -1,6 +1,6 @@
 import { useSystemReducedMotion } from '@huddle/ui/native';
 import { defaultGame, gameModuleById, runningGameScreen } from '@huddle/game-registry';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import {
   hostControlFailureMessage,
@@ -37,8 +37,7 @@ export function useSeatedRoom({
   const session = seat ?? initialSession;
   const standing = lobbyStanding(roster, session.playerId);
   const action = useRoomAction(token);
-  const { run, confirm, setFailure, setSuccess, dismissConfirmation } = action;
-  const [managedPlayer, setManagedPlayer] = useState<RosterSeat>();
+  const { run, confirm, setSuccess, dismissConfirmation } = action;
   const seatLossReported = useRef(false);
 
   useEffect(() => {
@@ -51,9 +50,13 @@ export function useSeatedRoom({
   const selectedGame = setup ? gameModuleById(setup.gameId) ?? defaultGame : defaultGame;
 
   function confirmLeave() {
+    const active = screen.kind === 'game' ? screen.module : screen.kind === 'paused' ? gameModuleById(screen.gameId) : undefined;
+    const tooFew = active && roster.length <= active.metadata.playerRange.min;
     confirm({
       title: 'Leave the room?',
-      message: 'You can rejoin with the same code while the room is open.',
+      message: tooFew ? 'There will be too few players. Everyone else will return to the room.'
+        : active ? 'You will leave this match. The others can keep playing.'
+          : 'You can rejoin with the same code while the room is open.',
       confirmLabel: 'Leave',
       destructive: true,
       action: 'leave',
@@ -76,7 +79,6 @@ export function useSeatedRoom({
   }
 
   function confirmTransfer(target: RosterSeat) {
-    setManagedPlayer(undefined);
     confirm({
       title: `Make ${target.nickname} host?`,
       message: 'They will run the room from their phone.',
@@ -95,7 +97,6 @@ export function useSeatedRoom({
   }
 
   function confirmRemove(target: RosterSeat) {
-    setManagedPlayer(undefined);
     confirm({
       title: `Remove ${target.nickname}?`,
       message: 'They will leave this room and can rejoin with a new seat.',
@@ -122,12 +123,6 @@ export function useSeatedRoom({
     action,
   });
 
-  function managePlayer(target: RosterSeat) {
-    if (!standing.youAreHost || target.host) return;
-    setFailure(undefined);
-    setManagedPlayer(target);
-  }
-
   return {
     expanded: connection?.joinExpanded && standing.youAreHost,
     address: room.joinAddress(session.code),
@@ -146,13 +141,10 @@ export function useSeatedRoom({
     failure: action.failure,
     success: action.success,
     confirmation: action.confirmation,
-    managedPlayer,
     dismissConfirmation,
-    dismissManagedPlayer: () => setManagedPlayer(undefined),
     confirmLeave,
     confirmTransfer,
     confirmRemove,
     ...game,
-    managePlayer,
   };
 }
