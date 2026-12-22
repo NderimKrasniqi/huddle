@@ -1,117 +1,142 @@
 import type { GameLogic, GameSettings } from '@huddle/domain';
 
 import { bearing, clamp, courses, holeIndex } from './course';
-import { riding, simulate } from './physics';
+import { simulate } from './physics';
 import { metadata, settingsPresentation, settingsSchema } from './settings';
-import { beat, complete, duration, eventSchema, results, stateSchema, type Event, type Seat, type State } from './state';
+import { beat, duration, eventSchema, nextPlayer, results, stamp, stateSchema, type Event, type Seat, type State } from './state';
 
-function start(first: number, round: number, players: { playerId: string; scores?: number[] }[]) {
+function start(first: number, round: number, players: readonly { playerId: string; scores?: number[] }[], practice = false) {
   const course = courses[holeIndex({ first, round })]!;
   const { x, y } = course.tee;
-  const seats = players.map(({ playerId, scores }): Seat => {
-    return {
-      playerId, scores: scores ?? [], x, y, angle: bearing(course, x, y), power: 0,
-      ready: false, sunk: 0, wet: false, cheer: 0, cheerAt: -1,
-    };
-  });
-  return { phase: 'aim' as const, turn: 1, limit: 6, first, round, seats, time: 0, flightMs: 0, wide: true };
+  const seats = players.map(({ playerId, scores }): Seat => ({
+    playerId, scores: scores ?? [], x, y, angle: bearing(course, x, y), power: 0,
+    ready: false, sunk: 0, shots: 0, mask: 0, elapsed: 0, wet: false, broke: false, cheer: 0,
+  }));
+  return {
+    phase: 'aim' as const, turn: 1, limit: 6, first, round, seats, flightMs: 0, wide: false, practice,
+    active: round % seats.length, serial: 0, timedOut: false, resumedAt: 0, pausedAt: undefined, landing: undefined,
+  };
 }
 
-function advanceTime(state: State, ms: number) {
-  const time = state.time + ms / 1000;
-  return { ...state, time, seats: state.seats.map(s => ({ ...s, y: riding(holeIndex(state), s, state.time, time) })) };
+function update(s: State, index: number, patch: Partial<Seat>) {
+  return s.seats.map((p, i) => i === index ? { ...p, ...patch } : p);
 }
 
-function lock(state: State, elapsed: number): State {
-  const next = advanceTime(state, elapsed);
-  return { ...next, phase: 'locked', wide: false,
-    seats: next.seats.map(s => s.ready || s.sunk ? s : { ...s, power: 0, ready: true }) };
+function resetPractice(s: State): State {
+  const practice = s.seats.some(p => !p.ready);
+  const fresh = start(s.first, s.round, s.seats, practice);
+  if (practice) {
+    fresh.seats.forEach((p, i) => { p.ready = s.seats[i]!.ready; });
+    fresh.active = fresh.seats.findIndex(p => !p.ready);
+  }
+  return { ...s, ...fresh, serial: s.serial + 1 };
 }
 
-function tick(state: State): State {
-  switch (state.phase) {
-    case 'aim': return lock(state, duration(state));
-    case 'locked': {
-      const { flightMs, landing, landedAt, cues } = simulate(state);
-      const seats = state.seats.map((s, i) => ({ ...s, cues: cues[i] }));
-      return { ...state, seats, phase: 'roll', flightMs, landing, landedAt };
-    }
+function handoff(s: State): State {
+  if (s.practice) return resetPractice(s);
+  const active = nextPlayer(s);
+  const next = { ...s, serial: s.serial + 1, landing: undefined, resumedAt: 0, timedOut: false, wide: false };
+  if (active < 0) {
+    const seats = s.seats.map(p => ({ ...p, scores: [...p.scores, p.sunk || s.limit + 1] }));
+    return { ...next, seats, active: Math.max(0, s.active), wide: true,
+      phase: s.round + 1 === s.rounds ? 'finished' : 'podium' };
+  }
+  const p = s.seats[active]!;
+  const angle = bearing(courses[holeIndex(s)]!, p.x, p.y);
+  return { ...next, phase: 'aim', active, turn: p.shots + 1,
+    seats: update(s, active, { angle, power: 0, wet: false, broke: false, cues: undefined }) };
+}
+
+function tick(s: State): State {
+  const { active, turn } = s;
+  switch (s.phase) {
+    case 'aim':
+      return { ...s, phase: 'stop', resumedAt: 0, wide: false, timedOut: true,
+        seats: update(s, active, { shots: turn, power: 0 }) };
     case 'roll': {
-      const limit = state.landing!.some(s => s.sunk) ? Math.min(state.limit, state.turn + 2) : state.limit;
-      const seats = state.landing!.map((s, i) => ({
-        ...s, cheer: state.seats[i]!.cheer, cheerAt: state.seats[i]!.cheerAt,
-      }));
-      return {
-        ...state, seats, limit, phase: 'stop', time: state.landedAt!, landing: undefined, landedAt: undefined,
-      };
+      const limit = s.landing!.sunk && !s.practice ? Math.min(s.limit, turn + 2) : s.limit;
+      return { ...s, limit, phase: 'stop', resumedAt: 0, landing: undefined,
+        seats: update(s, active, { ...s.landing, power: 0, cues: undefined }) };
     }
-    case 'stop': {
-      if (complete(state)) {
-        const seats = state.seats.map(s => ({ ...s, scores: [...s.scores, s.sunk || state.limit + 1] }));
-        return { ...state, seats, phase: state.round + 1 === state.rounds ? 'finished' : 'podium' };
-      }
-      const next = advanceTime(state, duration(state));
-      return { ...next, phase: 'aim', turn: state.turn + 1, seats: next.seats.map(s => ({
-        ...s, ready: false, angle: bearing(courses[holeIndex(state)]!, s.x, s.y), power: 0, wet: false, broke: false,
-      })) };
-    }
-    default: return state;
+    case 'stop': return handoff(s);
+    default: return s;
   }
 }
 
-function aiming(seat: Seat) {
-  return !seat.ready && !seat.sunk && seat.power > 0;
-}
-
-function reduce(state: State, event: Event): State {
-  if (event.round !== state.round || event.match !== state.match || event.turn !== state.turn) return state;
-  if (event.kind === 'tick') {
-    return event.playerId === undefined && event.phase === state.phase ? tick(state) : state;
+function reduce(s: State, e: Event): State {
+  if (e.round !== s.round || e.match !== s.match || e.serial !== s.serial || e.phase !== s.phase) return s;
+  if (e.kind === 'tick') return e.playerId === undefined && s.pausedAt === undefined && duration(s) ? tick(s) : s;
+  const i = s.seats.findIndex(p => p.playerId === e.playerId);
+  const p = s.seats[i];
+  if (!p) return s;
+  if (e.kind === 'next' && e.fromHost && s.phase === 'podium') {
+    return { ...s, ...start(s.first, s.round + 1, s.seats) };
   }
-  const seat = state.seats.find(s => s.playerId === event.playerId);
-  if (!seat) return state;
-  if (event.kind === 'next' && event.fromHost && state.phase === 'podium') {
-    return { ...state, ...start(state.first, state.round + 1, state.seats) };
+  if (results(s)) return s;
+  const current = s.seats[s.active]!;
+  if (s.pausedAt !== undefined) {
+    if (!e.fromHost) return s;
+    const resumed = { ...s, pausedAt: undefined, resumedAt: s.pausedAt };
+    if (e.kind === 'resume') return resumed;
+    if (e.kind === 'clock') return { ...resumed, seconds: s.seconds ? 0 : 20,
+      resumedAt: s.phase === 'aim' ? 0 : resumed.resumedAt };
+    if (e.kind !== 'skip' || s.phase !== 'aim') return s;
+    if (s.practice) return resetPractice({ ...resumed, seats: s.seats.map(q => ({ ...q, ready: true })) });
+    return e.awayPlayerIds?.includes(current.playerId) ? tick(resumed) : s;
   }
-  const elapsed = clamp(duration(state) - (event.msRemaining ?? 0), 0, duration(state));
-  const replace = (next: Seat) => state.seats.map(s => s === seat ? next : s);
-  if (event.kind === 'cheer' && seat.sunk && !results(state) && !(state.phase === 'stop' && complete(state))) {
-    const time = state.time + elapsed / 1000;
-    if (time - seat.cheerAt < 0.45) return state;
-    return { ...state, seats: replace({ ...seat, cheer: seat.cheer + 1, cheerAt: time }) };
+  if (e.kind === 'pause' && e.fromHost) {
+    const ms = duration(s);
+    return { ...s, pausedAt: clamp(ms - (e.msRemaining ?? ms), s.resumedAt, Math.max(s.resumedAt, ms - 1)) };
   }
-  if (state.phase !== 'aim' || seat.sunk || seat.ready || (event.msRemaining ?? 0) <= 0) return state;
-  if (event.kind === 'overview') return state.seats.some(aiming) ? state : { ...state, wide: !state.wide };
-  if (event.kind !== 'aim' && event.kind !== 'strike') return state;
-  const ready = event.kind === 'strike';
-  if (ready && event.power < 0.055) return state;
-  const seats = replace({ ...seat, ready, angle: event.angle, power: event.power });
-  const next = { ...state, seats, wide: state.wide && (!ready || seats.some(aiming)) };
-  return seats.every(s => s.ready || s.sunk) ? lock(next, elapsed) : next;
+  if ((e.kind === 'cheer' || e.kind === 'applaud') && !s.practice && i !== s.active) {
+    return { ...s, seats: update(s, i, { cheer: p.cheer + 1, applause: e.kind === 'applaud' }) };
+  }
+  if (s.practice && e.kind === 'skip' && e.fromHost && p.ready && s.phase === 'aim') {
+    return resetPractice({ ...s, seats: s.seats.map(q => ({ ...q, ready: true })) });
+  }
+  if (s.practice && e.kind === 'ready' && !p.ready) {
+    const next = { ...s, seats: update(s, i, { ready: true, power: s.phase === 'roll' ? p.power : 0 }) };
+    if (next.seats.every(q => q.ready)) return resetPractice(next);
+    if (s.phase === 'aim' && s.active === i) next.active = next.seats.findIndex(q => !q.ready);
+    return next;
+  }
+  if (s.phase !== 'aim' || p.ready || (!s.practice && i !== s.active) || (e.msRemaining ?? 1) <= 0) return s;
+  if (e.kind === 'overview' && !s.practice) return { ...s, wide: !s.wide };
+  if (e.kind !== 'aim' && e.kind !== 'strike') return s;
+  const aimed = { ...s, active: i, seats: update(s, i, { angle: e.angle, power: e.power }) };
+  if (e.kind === 'aim') return aimed;
+  if (e.power < 0.055) return s;
+  const { flightMs, landing, cues } = simulate(aimed);
+  return { ...aimed, phase: 'roll', flightMs, landing, resumedAt: 0, wide: false,
+    seats: update(aimed, i, { shots: s.practice ? 0 : s.turn, cues }) };
 }
 
 export const studsgolfGameLogic: GameLogic<State, Event, GameSettings> = {
-  metadata, settingsSchema, settingsPresentation, stateVersion: 2,
+  metadata, settingsSchema, settingsPresentation, stateVersion: 4,
+  startSequence: { canCancel: s => s.practice },
   decodeEvent: value => eventSchema.parse(value),
   decodeState: value => stateSchema.parse(value),
   createInitialState: ({ players, match = 0, settings }) => stateSchema.parse({
-    match, rounds: Number(settings.rounds ?? courses.length), seconds: Number(settings.seconds ?? 30),
-    sound: settings.sound ?? 'all', ...start(Number(settings.start ?? 1) - 1, 0, players.map(({ playerId }) => ({ playerId }))),
+    match, rounds: Number(settings.rounds ?? courses.length), seconds: Number(settings.seconds ?? 0),
+    sound: settings.sound ?? 'all', ...start(Number(settings.start ?? 19) - 1, 0, players, match === 0),
   }),
-  withoutPlayer: (state, id) => {
-    const seats = state.seats.filter(seat => seat.playerId !== id);
-    const next = { ...state, seats, landing: state.landing?.filter(seat => seat.playerId !== id) };
-    return state.phase === 'aim' && seats.every(s => s.ready || s.sunk) ? { ...next, phase: 'locked', wide: false } : next;
+  withoutPlayer: (s, id) => {
+    const i = s.seats.findIndex(p => p.playerId === id);
+    if (i < 0) return s;
+    const seats = s.seats.filter(p => p.playerId !== id);
+    const next = { ...s, seats, active: s.active - Number(i < s.active) };
+    if (results(s)) return { ...next, active: Math.min(next.active, seats.length - 1) };
+    if (s.practice && (i === s.active || seats.every(p => p.ready))) return resetPractice(next);
+    if (i !== s.active) return next;
+    return handoff({ ...next, active: i - 1, pausedAt: undefined });
   },
   reduce,
-  deadline: state => results(state) ? undefined : {
-    afterMs: duration(state), beat: beat(state),
-    event: { kind: 'tick', match: state.match, round: state.round, turn: state.turn, phase: state.phase },
+  deadline: s => !duration(s) || s.pausedAt !== undefined ? undefined : {
+    afterMs: duration(s) - s.resumedAt, beat: beat(s), event: { kind: 'tick', ...stamp(s) },
   },
-  redactStateFor: (state, viewer) => ({
-    ...state, landing: undefined, landedAt: undefined,
-    cameraBusy: viewer && state.phase === 'aim' ? state.seats.some(aiming) : undefined,
-    seats: viewer ? state.seats.map(s => s.playerId === viewer ? s : { ...s, angle: 0, power: 0, cues: undefined }) : state.seats,
+  redactStateFor: (s, viewer) => ({
+    ...s, landing: undefined,
+    seats: viewer ? s.seats.map(p => p.playerId === viewer ? p : { ...p, angle: 0, power: 0, cues: undefined }) : s.seats,
   }),
-  isFinished: state => state.phase === 'finished',
+  isFinished: s => s.phase === 'finished',
 };

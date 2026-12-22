@@ -23,6 +23,9 @@ export function PhoneRuntimeMount({
   onLeave,
   onEvent,
   onReplay,
+  onChangeGame,
+  onEndGame,
+  onCancelStart,
 }: {
   readonly onLeave: () => void;
   readonly screen: Extract<RunningGameScreen, { kind: 'game' | 'finished' }>;
@@ -32,6 +35,9 @@ export function PhoneRuntimeMount({
   readonly busy: BusyAction;
   readonly youAreHost: boolean;
   readonly onBackToLobby: () => void;
+  readonly onEndGame: () => void;
+  readonly onCancelStart: () => void;
+  readonly onChangeGame: () => void;
   readonly onReplay: () => void;
   readonly onEvent: (event: GameEvent, delivery?: 'preview') => void;
 }) {
@@ -53,6 +59,9 @@ export function PhoneRuntimeMount({
         sendEvent: onEvent,
         safeAreaInsets: insets,
         onOpenMenu: finished ? undefined : youAreHost ? onBackToLobby : onLeave,
+        onEndGame: youAreHost ? onEndGame : undefined,
+        onCancelStart,
+        onChangeGame: finished && youAreHost ? onChangeGame : undefined,
         onReplay: canReplay ? onReplay : undefined,
         onReturnToRoom: finished && youAreHost ? onBackToLobby : undefined,
         onLeaveRoom: finished ? onLeave : undefined,

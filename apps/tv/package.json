@@ -14,7 +14,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo-google-fonts/baloo-2": "0.4.2",
     "@expo-google-fonts/bricolage-grotesque": "0.4.2",
     "@expo-google-fonts/dm-sans": "0.4.2",
     "@expo-google-fonts/shrikhand": "0.4.1",

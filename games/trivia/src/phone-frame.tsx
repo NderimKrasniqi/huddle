@@ -5,11 +5,13 @@ import { TRIVIA_ART } from './art';
 import { easeOut, Motion, MotionEnabled } from './motion';
 import { ink } from './table';
 
-export function PressScale({ children, onPress, label, expanded, testID, style, slot }: {
+export function PressScale({ children, onPress, label, expanded, testID, style, slot, disabled, selected }: {
   children: ReactNode;
   onPress: () => void;
   label: string;
   expanded?: boolean;
+  disabled?: boolean;
+  selected?: boolean;
   testID: string;
   style?: StyleProp<ViewStyle>;
   slot?: StyleProp<ViewStyle>;
@@ -24,8 +26,8 @@ export function PressScale({ children, onPress, label, expanded, testID, style, 
     { scale: pressed.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] }) },
   ];
   return (
-    <Pressable onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)}
-      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }}
+    <Pressable disabled={disabled} onPress={onPress} onPressIn={() => to(1)} onPressOut={() => to(0)}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded, disabled, selected }}
       testID={testID} style={slot}>
       <Animated.View style={[style, enabled ? { transform } : {
         opacity: pressed.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }),
@@ -34,22 +36,21 @@ export function PressScale({ children, onPress, label, expanded, testID, style, 
   );
 }
 
-export function Surface({ insets, chromeTop, chromeBottom, children, testID, page }: {
+export function Surface({ insets, chromeTop, chromeBottom, children, testID }: {
   insets?: PhoneSafeAreaInsets;
   chromeTop?: number;
   chromeBottom?: number;
   children: ReactNode;
   testID: string;
-  page: string;
 }) {
   return (
     <View style={styles.screen} testID={testID}>
       <Image source={TRIVIA_ART.controller} resizeMode="stretch" style={styles.backdrop} accessible={false} fadeDuration={0} />
       <Motion>
-        <ScrollView key={page} contentContainerStyle={[styles.scroll, {
-          paddingLeft: (insets?.left ?? 0) + 22, paddingRight: (insets?.right ?? 0) + 22,
-          paddingTop: (insets?.top ?? 0) + (chromeTop ?? 0) + 12,
-          paddingBottom: (insets?.bottom ?? 0) + (chromeBottom ?? 0) + 16,
+        <ScrollView contentContainerStyle={[styles.scroll, {
+          paddingLeft: (insets?.left ?? 0) + 21, paddingRight: (insets?.right ?? 0) + 21,
+          paddingTop: (insets?.top ?? 0) + (chromeTop ?? 0) + 10,
+          paddingBottom: (insets?.bottom ?? 0) + (chromeBottom ?? 0) + 14,
         }]} showsVerticalScrollIndicator={false} testID="trivia-phone-scroll">
           {children}
         </ScrollView>

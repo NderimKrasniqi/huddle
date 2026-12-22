@@ -29,6 +29,13 @@ appId: tv.huddle.phone
     timeout: 20000
 - tapOn:
     id: identity-join
+- runFlow:
+    when:
+      visible:
+        id: identity-join
+    commands:
+      - tapOn:
+          id: identity-join
 - extendedWaitUntil:
     visible:
       id: suggest-game
@@ -41,18 +48,44 @@ appId: tv.huddle.phone
     timeout: 15000
 - tapOn:
     id: picker-nara
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: nara-slider
+      id: nara-key-5
     timeout: 60000
+- tapOn:
+    id: nara-key-5
+    waitToSettleTimeoutMs: 0
+    retryTapIfNoChange: false
+- tapOn:
+    id: nara-key-7
+    waitToSettleTimeoutMs: 0
+    retryTapIfNoChange: false
+- tapOn:
+    id: nara-lock
+    waitToSettleTimeoutMs: 0
+- assertVisible:
+    id: nara-trial
+- tapOn:
+    id: nara-ready
+    waitToSettleTimeoutMs: 0
+- extendedWaitUntil:
+    visible:
+      id: nara-key-5
+    timeout: 30000
 - takeScreenshot: nara-guest-guess
 - tapOn:
-    id: nara-plus
-    waitToSettleTimeoutMs: 300
+    id: nara-key-5
+    waitToSettleTimeoutMs: 0
+    retryTapIfNoChange: false
+- tapOn:
+    id: nara-key-1
+    waitToSettleTimeoutMs: 0
+    retryTapIfNoChange: false
 - assertVisible: "51"
 - tapOn:
     id: nara-lock
-    waitToSettleTimeoutMs: 300
+    waitToSettleTimeoutMs: 0
 - extendedWaitUntil:
     visible:
       id: nara-answer

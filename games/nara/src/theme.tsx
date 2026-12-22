@@ -1,10 +1,10 @@
 import { GameText, useSystemReducedMotion, type GameTextProps } from '@huddle/ui/game-kit';
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 export const ink = {
   navy: '#112B50', question: '#10294D', cream: '#FFFAF0', gold: '#FFDD46', amber: '#DD8228',
-  sky: '#99E3FE', muted: '#345277', stripe: '#236698', deep: '#13375C', glow: '#FFF9CB',
+  sealed: '#72F4D0', tile: '#2C5079', bevel: '#D6CFBA', sky: '#99E3FE', muted: '#345277', stripe: '#236698', deep: '#13375C', glow: '#FFF9CB',
   yellow: '#FFEF85', orange: '#D29132', red: '#FC5B45', blue: '#097CC3', mint: '#208864', pink: '#FC72A6',
 };
 
@@ -68,8 +68,8 @@ export function Arrive({ children, style, delay = 0, pop }: PropsWithChildren<{
   style?: StyleProp<ViewStyle>; delay?: number; pop?: boolean;
 }>) {
   const progress = useTravel(1, pop ? 320 : 240, delay, 0);
-  const transform = pop ? [{ scale: progress.interpolate({ inputRange: [0, 0.65, 1], outputRange: [0.88, 1.09, 1] }) }]
-    : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }];
+  const transform = pop ? [{ scale: progress.interpolate({ inputRange: [0, 0.65, 1], outputRange: [0.91, 0.99, 1] }) }]
+    : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }];
   return <Animated.View style={[style, { transform, opacity: progress }]}>{children}</Animated.View>;
 }
 
@@ -104,3 +104,11 @@ const styles = StyleSheet.create({
   sky: { ...StyleSheet.absoluteFill, overflow: 'hidden', backgroundColor: ink.sky },
   art: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
 });
+
+export function Shutter() {
+  const { width, height } = useWindowDimensions();
+  const size = width * (width > height ? 0.34 : 0.74);
+  return <View style={{ flex: 1, backgroundColor: ink.deep, alignItems: 'center', justifyContent: 'center' }}>
+    <Image source={require('../assets/wordmark.png')} style={{ width: size, height: size / 2 }} resizeMode="contain" fadeDuration={0} />
+  </View>;
+}

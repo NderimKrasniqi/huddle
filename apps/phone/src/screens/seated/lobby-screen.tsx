@@ -34,6 +34,7 @@ type LobbyScreenProps = {
   readonly failure?: string;
   readonly success?: string;
   readonly onInvite?: () => void;
+  readonly initialPicker: boolean;
   readonly onStart: () => void;
   readonly onTransfer: (seat: RosterSeat) => void;
   readonly onRemove: (seat: RosterSeat) => void;
@@ -44,7 +45,7 @@ type Page = 'home' | 'games' | 'players' | { playerId: RosterSeat['playerId'] } 
 
 export function LobbyScreen(props: LobbyScreenProps) {
   const { session, roster, standing, busy, failure, success, onLeave, game, setup } = props;
-  const [page, setPage] = useState<Page>('home');
+  const [page, setPage] = useState<Page>(props.initialPicker ? 'games' : 'home');
   const { height, width, fontScale } = useWindowDimensions();
   const me = roster.find(seat => seat.playerId === session.playerId);
   const host = standing.youAreHost;

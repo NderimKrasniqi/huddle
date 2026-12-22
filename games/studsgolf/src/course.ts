@@ -21,6 +21,7 @@ export type Course = {
   sky?: [x: number, y: number, targetX: number, targetY: number, minimumSpeed: number];
   flow?: [...Patch, number][];
   pipes?: [x: number, y: number, exitX: number, exitY: number, angle: number][];
+  mechanism?: 'lock' | 'bank' | 'glass';
   mill?: boolean;
   crab?: [number, number, number];
   actors?: Actor[];
@@ -418,8 +419,79 @@ export const courses: Course[] = [
     thin: [[1689, 528, 80, 89]],
     actors: [['penguin', 1107, 350, 77, 1.52]],
   },
+  {
+    name: 'Slussviken',
+    world: 0,
+    mechanism: 'lock',
+    par: 3,
+    hint: 'Träffa knappen för att öppna bommen.',
+    tee: {x: 259, y: 512},
+    cup: [2377, 350],
+    aim: [690, 416],
+    landmarks: [[680, 'Knapp'], [1295, 'Sluss'], [2110, 'Ström']],
+    parts: [
+      [
+        [104, 395], [237, 240], [430, 265], [659, 314], [882, 245], [1040, 156], [1180, 184],
+        [1180, 539], [1040, 736], [882, 752], [659, 620], [430, 730], [237, 724], [104, 605],
+      ],
+      [
+        [1485, 122], [1750, 60], [1956, 225], [2190, 156], [2420, 134], [2574, 263], [2574, 458],
+        [2420, 547], [2190, 665], [1956, 746], [1750, 604], [1485, 551],
+      ],
+    ],
+    spans: [{kind: 'bridge', left: 1180, right: 1485, y: 302}],
+    pads: [[469, 659, 34], [1008, 237, 33], [1856, 343, 39], [2196, 588, 34]],
+    pipes: [[966, 612, 1682, 450, 0.19]],
+    flow: [[2028, 517, 172, 78, -0.46]],
+  },
+  {
+    name: 'Guldvallen',
+    world: 1,
+    mechanism: 'bank',
+    par: 3,
+    hint: 'Valla mot guldräcket och in i gruvan.',
+    tee: {x: 260, y: 556},
+    cup: [2380, 228],
+    aim: [896, 235],
+    landmarks: [[786, 'Guldvall'], [1472, 'Gruva'], [2150, 'Mål']],
+    parts: [
+      [
+        [110, 438], [284, 277], [521, 251], [790, 84], [1107, 100], [1418, 254], [1728, 190],
+        [1869, 285], [2144, 152], [2330, 23], [2573, 147], [2573, 332], [2330, 506], [2144, 533],
+        [1869, 717], [1728, 686], [1418, 765], [1107, 753], [790, 669], [521, 721], [284, 776],
+        [110, 669],
+      ],
+    ],
+    pads: [[469, 345, 29], [1527, 696, 34], [2131, 246, 36]],
+    pipes: [[1449, 459, 1930, 478, -0.479]],
+    isles: [[1106, 518, 218, 101]],
+    sand: [[683, 553, 134, 66], [1697, 582, 132, 68]],
+    pots: [[750, 397, 42], [1644, 354, 44], [2316, 423, 34]],
+  },
+  {
+    name: 'Klangisen',
+    world: 2,
+    mechanism: 'glass',
+    par: 3,
+    hint: 'Slå hårt genom glasisen eller ta kurvan.',
+    tee: {x: 260, y: 403},
+    cup: [2412, 330],
+    aim: [896, 381],
+    landmarks: [[738, 'Glasis'], [1356, 'Isränna'], [2260, 'Flagga']],
+    parts: [
+      [
+        [104, 318], [252, 212], [498, 165], [789, 171], [1158, 87], [1464, 114], [1736, 202],
+        [1965, 146], [2130, 186], [2420, 72], [2571, 241], [2571, 436], [2420, 540], [2130, 665],
+        [1965, 737], [1736, 689], [1464, 654], [1158, 757], [789, 770], [498, 679], [252, 605],
+        [104, 505],
+      ],
+    ],
+    pads: [[585, 634, 31], [1136, 194, 41], [1759, 576, 31], [2191, 259, 34]],
+    ice: [[550, 392, 198, 103], [1116, 374, 207, 112], [1612, 361, 186, 115], [2118, 513, 171, 84]],
+  },
 ];
 
+export const panes = [[870, 182, 506], [1420, 138, 492]] as const;
 export const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 export function holeIndex({ first, round }: { first: number; round: number }) {
   return (first + round) % courses.length;

@@ -1,11 +1,11 @@
 import { memo, useContext, useMemo } from 'react';
 import { View } from 'react-native';
 
-import { clamp, courses, holeIndex, width } from './course';
+import { clamp, courses, holeIndex, panes, width } from './course';
 import { guide, riding, type Frame, type Hit } from './physics';
 import { Scenery } from './scenery';
 import type { Seat, State } from './state';
-import { Art, balls, hues, ink, Label, Reduced, teams, tips } from './theme';
+import { Art, balls, hues, ink, Reduced, tips } from './theme';
 
 type Ball = Frame['balls'][number];
 const Aim = memo(function Aim({ seat, index, hole, time }: {
@@ -15,8 +15,8 @@ const Aim = memo(function Aim({ seat, index, hole, time }: {
   const tip = points[points.length - 1]!;
   const marker = !!seat.power && stop;
   const r = stop?.done ? 41 : 20;
-  const size = seat.ready ? 12 : 15;
-  return <View style={{ position: 'absolute', width, height: 810, opacity: seat.ready ? 0.78 : 1 }}>
+  const size = 15;
+  return <View style={{ position: 'absolute', width, height: 810 }}>
     {points.map(({ x, y }, i) => (!marker || Math.hypot(marker.x - x, marker.y - y) > r + 4) && <View key={i} style={{ position: 'absolute', left: x - size / 2,
       top: y - size / 2, width: size, height: size, borderRadius: size, borderWidth: 2,
       borderColor: ink.pine, backgroundColor: hues[index] }} />)}
@@ -67,9 +67,9 @@ function GolfBall({ b, index, hits, at, frames, ring }: {
 
 function Burst({ hit, age, hole }: { hit: Hit; age: number; hole: number }) {
   const exit = hit.kind === 'pipe' && courses[hole]!.pipes?.find(([x]) => x === hit.x);
-  const fire = hit.kind === 'bang';
+  const fire = hit.kind === 'bang' || hit.kind === 'bank' || hit.kind === 'gate';
   const party = hit.kind === 'sink';
-  const splash = hit.kind === 'splash' || hit.kind === 'crack' || hit.kind === 'river';
+  const splash = hit.kind.startsWith('glass') || hit.kind === 'splash' || hit.kind === 'crack' || hit.kind === 'river';
   const duration = party ? 1450 : fire || splash ? 580 : 345;
   if (age > duration || hit.kind === 'close') return null;
   const t = age / 1000;
@@ -93,44 +93,57 @@ function Burst({ hit, age, hole }: { hit: Hit; age: number; hole: number }) {
   </>;
 }
 
+const lock = [
+  require('../assets/lock-0.png'), require('../assets/lock-1.png'), require('../assets/lock-2.png'),
+  require('../assets/lock-3.png'), require('../assets/lock-4.png'), require('../assets/lock-5.png'),
+  require('../assets/lock-6.png'), require('../assets/lock-7.png'), require('../assets/lock-8.png'),
+];
+const glass = [
+  [require('../assets/pane-0-0.png'), require('../assets/pane-0-1.png')],
+  [require('../assets/pane-1-0.png'), require('../assets/pane-1-1.png')],
+];
+
+function Mechanism({ hole, mask, hits, at }: { hole: number; mask: number; hits: Hit[]; at: number }) {
+  const reduced = useContext(Reduced);
+  const kind = courses[hole]!.mechanism;
+  if (kind === 'lock') {
+    const trigger = hits.find(h => h.kind === 'gate');
+    const step = !mask ? 0 : trigger && !reduced ? Math.min(8, 1 + Math.floor((at - trigger.at) / 32.5)) : 8;
+    const pulse = at % 1600 / 1600;
+    const r = 69 + 27 * pulse;
+    return <>
+      <Art source={lock[step]} x={920} y={340} w={652} h={354} />
+      {!mask && !reduced && <View style={{ position: 'absolute', left: 690 - r, top: 412 - r, width: r * 2,
+        height: r * 2, opacity: (1 - pulse) * 0.85, borderRadius: r, borderWidth: 4, borderColor: ink.cream }} />}
+    </>;
+  }
+  if (kind !== 'glass') return null;
+  return <>{panes.map(([x, y, z], i) => <Art key={x} x={x} y={(y + z) / 2} w={90} h={z - y + 60}
+    source={glass[i]![(mask >> i) & 1]} />)}</>;
+}
+
 export function Fairway({ state, frame, history, hits, at }: {
   state: State; frame: Frame; history: Frame[]; hits: Hit[]; at: number;
 }) {
   const reduced = useContext(Reduced);
-  const aiming = state.phase === 'aim' || state.phase === 'locked';
+  const aiming = state.phase === 'aim';
   const hole = holeIndex(state);
-  const { tee, spans, mill, actors, gates, crab, world } = courses[hole]!;
-  const mask = frame.balls.reduce((bits, b, i) => !b.done && !b.wet && b.x === tee.x && b.y === tee.y
-    ? bits | (1 << i) : bits, 0);
-  const team = teams[mask];
-  const active = state.seats.some(s => !s.sunk && s.power);
-  const ferry = spans?.some(s => s.kind === 'ferry');
-  const moving = mill || actors || gates || crab;
-  const sample = Math.floor(frame.time * 12) / 12;
+  const { tee } = courses[hole]!;
+  const index = state.active;
+  const seat = state.seats[index]!;
+  const ball = frame.balls[index]!;
+  const splash = ball.wet && hits.find(h => h.kind === 'splash');
   return <>
-    <Scenery hole={hole} time={frame.time} hits={hits} at={at} />
-    {aiming && state.seats.map((s, i) => {
-      if (s.sunk || (!s.power && team && (mask & (1 << i)) && (active || (mask & ((1 << i) - 1))))) return null;
-      const time = ferry || (moving && s.power && !s.ready) ? sample : state.time;
-      const y = riding(hole, s, state.time, time);
-      return <Aim key={i} seat={y === s.y ? s : { ...s, y }} index={i} hole={hole} time={time} />;
+    <Scenery hole={hole} round={state.round} time={frame.time} hits={hits} at={at} />
+    <Mechanism hole={hole} mask={ball.mask} hits={hits} at={at} />
+    {!state.practice && frame.balls.map((b, i) => {
+      if (i === index || b.done || (b.x === tee.x && b.y === tee.y) || Math.hypot(ball.x - b.x, ball.y - b.y) < 51) return null;
+      return <Art key={i} source={balls[i]} x={b.x} y={b.y} w={45} opacity={0.72} />;
     })}
-    {frame.balls.map((b, i) => {
-      if (team && (mask & (1 << i))) return null;
-      const seat = state.seats[i]!;
-      const splash = b.wet && hits.find(h => h.index === i && h.kind === 'splash');
-      if (b.wet && (!splash || at - splash.at >= 450)) {
-        const y = riding(hole, seat, state.time, frame.time);
-        return <Art key={i} source={balls[i]} x={seat.x} y={y} w={59} />;
-      }
-      return <GolfBall key={i} b={b} index={i} hits={hits} at={at} frames={history}
-        ring={aiming && !seat.ready && !b.done} />;
-    })}
-    {team && <Art source={team} x={tee.x} y={tee.y} w={state.wide ? 141 : 120} />}
+    {aiming && <Aim seat={seat} index={index} hole={hole} time={seat.elapsed} />}
+    {ball.wet && (!splash || at - splash.at >= 450)
+      ? <Art source={balls[index]} x={seat.x} y={riding(hole, seat, seat.elapsed, frame.time)} w={59} />
+      : <GolfBall b={ball} index={index} hits={hits} at={at} frames={history} ring={aiming} />}
     {!reduced && hits.map((h, i) => <Burst hit={h} age={at - h.at} hole={hole} key={i} />)}
-    {state.phase === 'stop' && state.seats.map((s, i) => s.wet && <Label key={i} size={29} color={ink.pine}
-      style={{ position: 'absolute', left: s.x - 75, top: s.y - 83, width: 150, backgroundColor: ink.cream, borderRadius: 12 }}>
-      {s.broke ? 'Isen brast!' : world === 1 ? 'I ravinen!' : 'Plums!'}
-    </Label>)}
   </>;
 }

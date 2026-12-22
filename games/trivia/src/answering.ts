@@ -8,6 +8,7 @@ export function personalResult(state: TriviaState, playerId: GamePlayerId) {
   const chosen = state.answers[playerId];
   return {
     score: own.score,
+    correct: own.correct,
     chosen,
     gain: state.revealGains?.[playerId] ?? 0,
     verdict: verdict === undefined ? undefined : verdict ? 'right' : chosen === undefined ? 'missed' : 'wrong',

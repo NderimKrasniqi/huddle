@@ -1,47 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { clamp } from './motion';
-import { beat, duration, origin, roundMs, type State } from './state';
+import { beat, countStepMs, duration, results, type State } from './state';
 
-export function useClock(s: State, remaining: number | undefined) {
+function useTimeline(s: State, remaining: number | undefined, seat?: number) {
   const key = beat(s);
-  const length = duration(s);
-  const start = length - (remaining ?? length);
-  const [frame, setFrame] = useState({ key, elapsed: start });
-  useEffect(() => {
-    if (!length) return;
-    const zero = Date.now() - start;
-    let last = -Infinity;
-    let id = 0;
-    function draw() {
-      const elapsed = clamp(Date.now() - zero, 0, length);
-      if (elapsed - last >= 15 || elapsed === length) {
-        setFrame({ key, elapsed });
-        last = elapsed;
-      }
-      if (elapsed < length) id = requestAnimationFrame(draw);
-    }
-    id = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(id);
-  }, [key, length, start]);
-  return origin(s) + (frame.key === key ? Math.max(start, frame.elapsed) : start);
-}
-
-export function usePhoneClock(s: State, remaining: number | undefined) {
-  const key = beat(s);
-  const start = origin(s) + duration(s) - (remaining ?? duration(s));
+  const length = seat === undefined && results(s) ? 1100 : duration(s);
+  const start = s.offset + (s.pausedAt ?? (length - (remaining ?? length - s.resumedAt)));
+  const end = s.offset + length;
   const [frame, setFrame] = useState({ key, at: start });
+  const origin = useRef(0);
+  const at = frame.key === key ? Math.max(start, frame.at) : start;
+  const last = seat === undefined ? undefined : s.seats[seat]?.last;
   useEffect(() => {
-    if (!duration(s)) return;
+    if (s.pausedAt !== undefined || !length) return;
     const zero = Date.now() - start;
-    const moments = [35000, roundMs, origin(s) + duration(s)];
-    if (s.phase === 'measure') moments.push(origin(s) + 2920);
-    for (const { last } of s.seats) {
-      if (last) moments.push(last.hit, last.resolved, last.ready);
+    if (seat !== undefined) {
+      const moments = [end];
+      if (s.phase === 'practice') moments.push(350);
+      if (s.phase === 'play') {
+        for (let ms = 1000; ms < length; ms += 1000) moments.push(ms);
+      }
+      if (s.phase === 'countdown') moments.push(countStepMs, 2 * countStepMs);
+      if (last) moments.push(last.hit, last.resolved, last.hit + 720, last.ready);
+      let timer: ReturnType<typeof setTimeout>;
+      function schedule(now: number) {
+        const next = Math.min(...moments.filter(t => t > now && t <= end));
+        if (!Number.isFinite(next)) return;
+        timer = setTimeout(() => {
+          const at = Math.max(next, Date.now() - zero);
+          setFrame({ key, at });
+          schedule(at);
+        }, next - now);
+      }
+      schedule(start);
+      return () => clearTimeout(timer);
     }
-    const timers = [...new Set(moments)].filter(ms => ms > start).map(ms =>
-      setTimeout(() => setFrame({ key, at: Math.max(ms, Date.now() - zero) }), ms - start));
-    return () => timers.forEach(clearTimeout);
-  }, [key, s, start]);
-  return frame.key === key ? Math.max(start, frame.at) : start;
+    origin.current = zero;
+  }, [key, length, start, end, last, seat, s.phase, s.pausedAt]);
+
+  // Keep only one frame in flight so the TV can service room commands between paints.
+  useEffect(() => {
+    if (seat !== undefined || s.pausedAt !== undefined || at >= end) return;
+    const id = requestAnimationFrame(() => {
+      setFrame({ key, at: clamp(Date.now() - origin.current, start, end) });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [key, frame, at, start, end, seat, s.pausedAt]);
+  return at;
 }
+
+export const useClock = (s: State, remaining?: number) => useTimeline(s, remaining);
+export const usePhoneClock = (s: State, seat: number, remaining?: number) => useTimeline(s, remaining, seat);

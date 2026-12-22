@@ -25,8 +25,16 @@ appId: tv.huddle.phone
     visible:
       id: identity-join
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn:
     id: identity-join
+- runFlow:
+    when:
+      visible:
+        id: identity-join
+    commands:
+      - tapOn:
+          id: identity-join
 - extendedWaitUntil:
     visible:
       id: suggest-game
@@ -35,26 +43,44 @@ appId: tv.huddle.phone
     id: suggest-game
 - extendedWaitUntil:
     visible:
-      id: picker-studsgolf
+      id: phone-game-picker
     timeout: 15000
+- swipe:
+    start: 50%,72%
+    end: 50%,30%
+    duration: 420
 - tapOn:
     id: picker-studsgolf
 - extendedWaitUntil:
     visible:
       id: studsgolf-dial
     timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    id: studsgolf-ready
+- extendedWaitUntil:
+    visible:
+      id: studsgolf-cheer
+    timeout: 10000
+- tapOn:
+    id: studsgolf-cheer
+- extendedWaitUntil:
+    visible:
+      id: studsgolf-overview
+    timeout: 35000
 - tapOn:
     id: studsgolf-overview
-- assertVisible: Visa hela banan
+- assertVisible: Min boll
 - tapOn:
     id: studsgolf-overview
-- assertVisible: Zooma in på bollen
+- assertVisible: Hela banan
 - swipe:
     start: 50%,52%
-    end: 24%,52%
+    end: 24%,56%
     duration: 450
 - extendedWaitUntil:
     visible:
       id: studsgolf-waiting
-    timeout: 8000
-- assertVisible: Låst!
+    timeout: 10000
+- assertVisible:
+    id: studsgolf-cheer

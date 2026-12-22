@@ -1,17 +1,22 @@
 import type { TvGameScreenProps } from '@huddle/domain';
-import { nicknameLines, useCountdownSeconds, useStageScale } from '@huddle/ui/game-kit';
+import { nicknameLines, useCountdownSeconds, useGameSounds, useOncePerKey, useStageScale } from '@huddle/ui/game-kit';
+import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { Boat, laneColor } from './boat';
+import { Replay } from './replay';
+import { stageSounds } from './sounds';
 import { hasResults, type Seat, type State } from './state';
-import { Enter, ink, Label, Layer, Motion, timeLabel, Wave } from './theme';
+import { Enter, ink, Label, Layer, Motion, Surf, timeLabel } from './theme';
 import { Podium } from './tv-standings';
 
 type Props = TvGameScreenProps<State>;
 
 function Header({ state, seconds }: { state: State; seconds: number }) {
-  const spotlight = state.spotlight?.word;
-  const tile = Math.min(72, 620 / (spotlight?.length ?? 1));
+  const practice = state.phase === 'practice';
+  const title = practice ? 'Så spelar ni' : state.phase === 'shared' ? 'Delat ord' : state.phase === 'unique' ? 'Unikt ord'
+    : state.phase === 'bonus' || state.phase === 'finish' ? 'Slutspurt!' : '';
+  const count = state.seats.filter(s => s.ready).length;
   const stripe = require('../assets/stripe.png');
   return (
     <View style={styles.header}>
@@ -19,32 +24,23 @@ function Header({ state, seconds }: { state: State; seconds: number }) {
       <Image source={require('../assets/wordmark.png')} accessibilityLabel="Ordjakten" style={styles.logo} fadeDuration={0} />
       <View style={styles.center}>
         <Image source={stripe} style={styles.stripe} />
-        {spotlight ? <View style={styles.tiles}>
-          {[...spotlight].map((letter, i) => <Enter key={i} delay={50 * i} style={[styles.tile, { width: tile - 5 }]}>
-            <Label color={ink.navy} size={tile * 0.83}>{letter}</Label>
-          </Enter>)}
-        </View> : <Label size={98} color={seconds <= 5 && seconds > 0 ? ink.red : ink.pale}>{timeLabel(seconds)}</Label>}
+        {title ? <Label size={76}>{title}</Label> :
+          <Label size={84} color={seconds <= 5 && seconds > 0 ? ink.red : ink.pale}>{timeLabel(seconds)}</Label>}
         <Image source={stripe} style={[styles.stripe, { transform: [{ scaleX: -1 }] }]} />
       </View>
       <View style={styles.round}>
-        <Image source={require('../assets/flag.png')} style={{ width: 61, height: 61 }} />
-        <Label size={50}>Runda</Label><Label size={50} color={ink.sun}>{state.round + 1}/{state.rounds}</Label>
+        <Label size={48}>{practice ? count + ' av ' + state.seats.length + ' redo' :
+          'Runda ' + (state.round + 1) + '/' + state.rounds}</Label>
       </View>
     </View>
   );
 }
 
-function position(state: State, seat: Seat, seconds: number) {
-  if (state.phase === 'ready') return 374;
-  if (state.phase === 'race') {
-    const low = Math.min(...state.seats.map(s => s.base));
-    const distance = Math.max(...state.seats.map(s => s.base)) - low + state.seconds * 0.45;
-    const ratio = (seat.score - low) / distance;
-    return 374 + 74 * (1 - seconds / state.seconds) + (ratio < 1 ? 264 * ratio : 264 + 48 * (1 - Math.exp(3 * (1 - ratio))));
-  }
+function position(state: State, seat: Seat) {
+  if (state.phase !== 'finish') return 454 + 219 * (1 - Math.exp(-seat.score / (10 + state.round * 10)));
   const scores = state.seats.map(s => s.score);
   const high = Math.max(...scores);
-  return (state.phase === 'finish' ? 816 : 757) - 226 * (high - seat.score) / Math.max(22, high - Math.min(...scores));
+  return 826 - 154 * (high - seat.score) / Math.max(10, high - Math.min(...scores));
 }
 
 function Stand({ name, index, seat, leader }: { name: string; index: number; seat: Seat; leader: boolean }) {
@@ -66,19 +62,59 @@ function Stand({ name, index, seat, leader }: { name: string; index: number; sea
   );
 }
 
-function Course({ state, players, clockRemainingMs }: Props) {
-  const { phase, seats, match, round } = state;
+type Play = (key: string) => void;
+
+function Ticker({ state, players, seconds, play }: Props & { seconds: number; play: Play }) {
+  const { phase, callout, seats } = state;
+  const [message, setMessage] = useState('Unika ord ger dubbla poäng!');
+  const [finished, setFinished] = useState(false);
+  const until = useRef(0);
+  const lastSole = useRef<string | undefined>(undefined);
+  const lastSpoken = useRef(0);
+  const previous = useRef<string | undefined>(undefined);
+  const high = Math.max(...seats.map(s => s.score));
+  const top = seats.filter(s => s.score === high);
+  const leader = top.length === 1 ? top[0]!.playerId : undefined;
+  useEffect(() => {
+    if (phase !== 'finish') return;
+    const timer = setTimeout(() => setFinished(true), 1130);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  useOncePerKey(callout && [callout.playerId, callout.count].join(':'), () => {
+    if (!callout || phase !== 'race' || seconds <= 5) return;
+    const changed = previous.current !== leader;
+    previous.current = leader;
+    if (!changed && Date.now() < until.current) return;
+    const name = players.find(p => p.playerId === callout.playerId)?.nickname ?? 'En spelare';
+    if (changed && leader === callout.playerId) {
+      setMessage(name + ' tar ledningen!');
+      if (lastSole.current && lastSole.current !== leader && Date.now() - lastSpoken.current > 5500) {
+        play('announce');
+        lastSpoken.current = Date.now();
+      } else play('lead');
+      lastSole.current = leader;
+    } else if (changed && !leader) setMessage('Delad ledning!');
+    else if (callout.letters >= 5) setMessage(name + ' hittade ett ord med ' + callout.letters + ' bokstäver!');
+    else if (callout.count % 4 === 0) setMessage(name + ' har hittat ' + callout.count + ' ord!');
+    else return;
+    until.current = Date.now() + 2020;
+  });
+  const winner = players.find(p => p.playerId === leader);
+  const ribbon = phase === 'ready' ? 'Hitta ord på mobilen' : phase === 'race' ?
+    seconds <= 5 ? 'Slutspurt!' : message : phase === 'tally' ? 'Tiden är ute!' :
+    !finished ? 'Nu räknas bonusen!' : winner ? winner.nickname + ' går först i mål!' : 'Delad förstaplats!';
+  return <View style={styles.ribbon}>
+    <Enter key={ribbon}><Label size={45} color={ink.navy}>{ribbon}</Label></Enter>
+  </View>;
+}
+
+function Course(props: Props & { remaining: number; play: Play }) {
+  const { state, players, remaining } = props;
+  const { phase, seats } = state;
   const ready = phase === 'ready';
-  const remaining = useCountdownSeconds(ready || phase === 'race' ? clockRemainingMs : undefined,
-    ready ? 3 : phase === 'race' ? state.seconds : 0, [match, round, phase].join(':'));
-  const seconds = ready ? state.seconds : remaining;
   const high = Math.max(...seats.map(s => s.score));
   const lanes = seats.map(s => players.find(p => p.playerId === s.playerId));
-  const width = Math.min(1814, seats.length * 425 + 190);
-  const best = players.find(p => p.playerId === state.spotlight?.playerId);
-  const ribbon = phase === 'tally' ? 'Unika ord ger dubbla poäng!' :
-    phase === 'bonus' ? best ? 'Bara ' + best.nickname + ' hittade det!' : 'Inga unika ord den här rundan' :
-    phase === 'finish' ? round === state.rounds - 1 ? 'I mål!' : 'Rundan är klar!' : undefined;
+  const width = Math.min(1814, seats.length * 355 + 211);
   return (
     <>
       {[false, true].map(right => <View key={String(right)} style={[styles.edge, right && styles.right]}>
@@ -91,8 +127,8 @@ function Course({ state, players, clockRemainingMs }: Props) {
           return (
             <View style={styles.lane} key={seat.playerId}>
               {i ? <View style={styles.rope}><Layer source={require('../assets/rope.png')} /></View> : null}
-              <Boat score={seat.score} player={lanes[i]} index={i} leader={leader} boost={phase === 'bonus'}
-                position={position(state, seat, seconds)} />
+              <Boat score={seat.score} player={lanes[i]} index={i} leader={leader} boost={phase === 'finish'}
+                position={position(state, seat)} />
             </View>
           );
         })}
@@ -103,14 +139,11 @@ function Course({ state, players, clockRemainingMs }: Props) {
             leader={s.score === high && high > 0 && !ready} />)}
         </View>
       </View>
-      <Header state={state} seconds={seconds} />
-      {ribbon ? <Enter style={styles.ribbon}>
-        <Label color={ink.navy} size={45}>{ribbon}</Label>
-      </Enter> : null}
-      {ready || (phase === 'race' && remaining === state.seconds) ? (
+      <Ticker {...props} seconds={remaining} />
+      {ready && !state.paused ? (
         <View style={styles.countdown}>
           <Enter key={remaining}>
-            <Label size={ready ? 280 : 182} color={ink.sun} style={styles.go}>{ready ? Math.max(1, remaining) : 'KÖR!'}</Label>
+            <Label size={280} color={ink.sun} style={styles.go}>{Math.max(1, remaining)}</Label>
           </Enter>
         </View>
       ) : null}
@@ -119,17 +152,38 @@ function Course({ state, players, clockRemainingMs }: Props) {
 }
 
 function Stage(props: Props) {
-  const { state, players } = props;
+  const { state, players, clockRemainingMs } = props;
+  const { phase, match, round, paused } = state;
   const scale = useStageScale();
   const result = hasResults(state);
+  const ready = phase === 'ready';
+  const timed = !paused && (ready || phase === 'race');
+  const key = [match, round, phase].join(':');
+  const remaining = useCountdownSeconds(timed ? clockRemainingMs : undefined, timed ? ready ? 3 : state.seconds : 0, key);
+  const play = useGameSounds(props.createSound, stageSounds, state.sound !== 'off', match);
+  const replay = phase === 'practice' || phase === 'shared' || phase === 'unique';
+  useOncePerKey(key, () => {
+    if (phase === 'race') play('start');
+    if (phase === 'tally') play('bell');
+    if (phase === 'bonus') play('sprint');
+    if (phase === 'finish') play('bonus');
+    if (phase === 'finished') play('win');
+  });
+  useOncePerKey(timed && remaining > 0 ? key + remaining : undefined, () => {
+    if (ready) play('count');
+    else if (remaining === 5) play('five');
+    else if (remaining < 4) play('tick');
+  });
   return (
-    <View style={styles.viewport} testID="ordjakten-tv">
-      <View style={[styles.stage, { transform: [{ scale }] }]} testID={'ordjakten-tv-' + state.phase}>
-        <Layer source={require('../assets/sea.jpg')} />
-        {result ? <Podium state={state} players={players} /> :
-          <Course {...props} key={state.match + ':' + state.round} />}
-        {result || state.phase === 'finish' || state.phase === 'ready' ?
-          <Wave key={state.phase} height={1080} closing={state.phase === 'finish'} /> : null}
+    <View style={styles.viewport} testID="ordjakten-tv" pointerEvents="none">
+      <View style={[styles.stage, { transform: [{ scale }] }]} testID={'ordjakten-tv-' + phase}>
+        <Layer source={result || replay ? require('../assets/deep.jpg') : require('../assets/sea.jpg')} />
+        {result ? <Podium state={state} players={players} /> : replay ?
+          <Replay key={phase + state.spotlight?.path.join(',')} state={state} players={players} play={play} /> :
+          <Course {...props} play={play} remaining={remaining} key={match + ':' + round} />}
+        {!result && <Header state={state} seconds={ready ? state.seconds : remaining} />}
+        {paused && <View style={styles.paused}><Label size={120}>Paus</Label></View>}
+        <Surf state={state} height={1080} />
       </View>
     </View>
   );
@@ -147,8 +201,7 @@ const styles = StyleSheet.create({
   logo: { width: 444, height: 86, transform: [{ rotate: '-3deg' }] },
   center: { position: 'absolute', left: 522, width: 876, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 35 },
   stripe: { width: 75, height: 40 },
-  tiles: { flexDirection: 'row', gap: 5 },
-  tile: { backgroundColor: ink.pale, borderRadius: 10, borderBottomWidth: 5, borderColor: ink.bevel, height: 85, justifyContent: 'center' },
+  paused: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(4,23,51,0.86)' },
   round: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   edge: { position: 'absolute', top: 156, left: 0, height: 751, width: 53 },
   right: { left: 1867, transform: [{ scaleX: -1 }] },

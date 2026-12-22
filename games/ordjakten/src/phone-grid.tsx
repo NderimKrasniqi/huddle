@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import { adjacent, points, type Event, type Seat, type State } from './state';
-import { ink, Label } from './theme';
+import { Enter, ink, Label } from './theme';
+import { Tiles } from './tiles';
 
 type Props = PhoneGameScreenProps<State, Event>;
 type Point = { x: number; y: number };
@@ -13,20 +14,6 @@ function extend(path: number[], cell: number, side: number) {
   if (path.length > 1 && path[path.length - 2] === cell) return path.slice(0, -1);
   if (path.length === 16 || path.includes(cell) || (last !== undefined && !adjacent(last, cell, side))) return path;
   return [...path, cell];
-}
-
-function Link({ from, to, side, unit }: { from: number; to: number; side: number; unit: number }) {
-  const dx = (to % side - from % side) * unit;
-  const dy = (Math.floor(to / side) - Math.floor(from / side)) * unit;
-  const length = Math.hypot(dx, dy);
-  return (
-    <View pointerEvents="none" style={{
-      position: 'absolute', backgroundColor: ink.gold, width: length + 2, height: unit * 0.29,
-      left: (from % side + 0.5) * unit + (dx - length) / 2 - 1,
-      top: (Math.floor(from / side) + 0.33) * unit + dy / 2,
-      transform: [{ rotate: Math.atan2(dy, dx) + 'rad' }],
-    }} />
-  );
 }
 
 function Board({ width, side, grid, path, active, select, send, error }: {
@@ -75,32 +62,20 @@ function Board({ width, side, grid, path, active, select, send, error }: {
     if (!d) return;
     move(e);
     drag.current = null;
-    if (!active || d.cells.length < 3) select([]);
+    if (!active) select([]);
     else send(d.cells);
   }
   return (
     <View style={[styles.board, { width, height: width }]}>
-      <View style={[styles.bezel, { borderRadius: unit * 0.26 }]} />
+      <Tiles {...{ width, grid, side, path }} />
       {[...grid].map((letter, i) => {
         const used = path.includes(i);
         const box = { width: unit, height: unit, left: i % side * unit, top: Math.floor(i / side) * unit };
         return <Pressable key={i} style={[styles.cell, box]} onPress={() => accessibilityPick(i)} disabled={!active}
           accessibilityHint="Aktivera sista bokstaven igen för att skicka ordet."
           accessibilityLabel={letter + ', rad ' + (Math.floor(i / side) + 1) + ', kolumn ' + (i % side + 1)}
-          accessibilityRole="button" accessibilityState={{ selected: used }} testID={'ordjakten-cell-' + i}>
-          <View style={{ width: unit * 0.92, height: unit * 0.93, borderRadius: unit * 0.14,
-            borderBottomWidth: unit * 0.06, borderBottomColor: used ? ink.orange : ink.bevel,
-            backgroundColor: used ? ink.sun : ink.pale }} />
-        </Pressable>;
+          accessibilityRole="button" accessibilityState={{ selected: used }} testID={'ordjakten-cell-' + i} />;
       })}
-      {path.slice(1).map((to, i) => <Link key={to} to={to} from={path[i]!} unit={unit} side={side} />)}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {[...grid].map((letter, i) => (
-          <View key={i} style={[styles.cell, { width: unit, height: unit * 0.93, left: i % side * unit, top: Math.floor(i / side) * unit }]}>
-            <Label color={ink.navy} size={unit * 0.57} maxFontSizeMultiplier={1.12}>{letter}</Label>
-          </View>
-        ))}
-      </View>
       <View style={styles.overlay} accessible={false} testID="ordjakten-swipe"
         onStartShouldSetResponder={() => active} onResponderGrant={begin} onResponderMove={move}
         onResponderRelease={end} onResponderTerminationRequest={() => false}
@@ -109,9 +84,12 @@ function Board({ width, side, grid, path, active, select, send, error }: {
   );
 }
 
-export function WordGrid({ props, me, width, active }: { props: Props; me: Seat; width: number; active: boolean }) {
+export function WordGrid({ props, me, width, active, play, ready }: {
+  props: Props; me: Seat; width: number; active: boolean; play: (key: string) => void; ready: () => void;
+}) {
   const { state, player, feedback, sendEvent } = props;
   const { grid = '', side, round, match, phase } = state;
+  const practice = phase === 'practice';
   const [path, setPath] = useState<number[]>([]);
   const [notice, setNotice] = useState<{ message: string; valid?: boolean }>();
   const sequence = useRef(me.response?.sequence);
@@ -119,6 +97,7 @@ export function WordGrid({ props, me, width, active }: { props: Props; me: Seat;
   const words = me.words ?? [];
   function select(next: number[]) {
     setNotice(undefined);
+    if (next.length > path.length) play('tile' + (next.length - 1));
     setPath(next);
   }
   function error(message: string) {
@@ -127,23 +106,25 @@ export function WordGrid({ props, me, width, active }: { props: Props; me: Seat;
   }
   function submit(cells: number[]) {
     select([]);
-    if (cells.length < 3) return;
-    sendEvent({ kind: 'word', playerId: player.playerId, round, match, path: cells });
+    if (cells.length < 3) { error('Minst tre bokstäver'); return; }
+    sendEvent({ kind: practice ? 'practiceWord' : 'word', playerId: player.playerId, round, match, path: cells });
   }
   useEffect(() => {
     const answer = me.response;
     if (!answer || sequence.current === answer.sequence) return;
     sequence.current = answer.sequence;
     const valid = answer.status === 'valid';
+    play(valid ? practice ? 'practice' : 'correct' : answer.status);
     feedback?.(valid ? 'success' : 'error');
     setNotice({ valid, message: valid ? answer.word : answer.status === 'duplicate' ? 'Redan hittat!' : 'Finns inte i ordlistan' });
-  }, [feedback, me.response]);
+  }, [feedback, me.response, play, practice]);
   useEffect(() => {
     if (!notice) return;
-    const timeout = setTimeout(() => setNotice(undefined), 1250);
+    const timeout = setTimeout(() => setNotice(undefined), 1340);
     return () => clearTimeout(timeout);
   }, [notice]);
-  const hint = phase === 'ready' ? 'Gör dig redo!' : !active ? 'Tiden är ute' : 'Dra för att bilda ord';
+  const learned = !!me.words?.length;
+  const hint = practice ? learned ? 'Hitta fler ord' : 'Prova att dra SOL' : !active ? 'Tiden är ute' : 'Dra för att bilda ord';
   const display = word || notice?.message || hint;
   const selected = word || (notice?.valid ? notice.message : '');
   const color = word ? ink.sun : notice?.valid ? ink.mint : notice ? ink.red : ink.pale;
@@ -153,12 +134,18 @@ export function WordGrid({ props, me, width, active }: { props: Props; me: Seat;
       <View style={styles.readout} accessibilityLiveRegion="polite">
         <Label color={color} size={width * (selected ? 0.11 : 0.063)} style={{ maxWidth: selected ? '75%' : '100%' }}
           minimumFontScale={0.45} testID="ordjakten-word">{display}</Label>
-        {!word && notice?.valid && selected.length >= 3 ? <View style={[styles.add, { backgroundColor: color }]}>
+        {!practice && !word && notice?.valid && selected.length >= 3 ? <Enter style={[styles.add, { backgroundColor: color }]}>
           <Label color={ink.navy} size={width * 0.066}>+{points(selected)}</Label>
-        </View> : null}
+        </Enter> : null}
       </View>
       <Board {...{ width, grid, side, active, path, select, error }} send={submit} />
-      <View style={[styles.history, { height: Math.max(100, width * 0.35) }]}>
+      {practice ? <View style={styles.practice}>
+        <Label color={ink.muted} numberOfLines={2} size={width * 0.054}>{learned ? 'Släpp för att skicka.\nÖvningen ger inga poäng.' : 'Dra mellan bokstäverna.\nSläpp när du är klar.'}</Label>
+        <Pressable accessibilityRole="button" onPress={ready} testID="ordjakten-ready"
+          style={({ pressed }) => [styles.action, { height: Math.max(50, width * 0.19), opacity: pressed ? 0.8 : 1 }]}>
+          <Label color={ink.navy} size={width * 0.071}>{learned ? 'Jag är redo' : 'Hoppa över övningen'}</Label>
+        </Pressable>
+      </View> : <View style={[styles.history, { height: Math.max(100, width * 0.35) }]}>
         <View style={styles.stats}>
           <Label size={width * 0.068}>{words.length} ord</Label>
           <Label size={width * 0.068} color={ink.mint} testID="ordjakten-score">{me.score} poäng</Label>
@@ -168,7 +155,7 @@ export function WordGrid({ props, me, width, active }: { props: Props; me: Seat;
         </View> : <Label numberOfLines={2} align="left" color={ink.muted} size={width * 0.05}>
           {path.length >= 3 ? 'Släpp för att skicka ordet.' : 'Minst tre bokstäver. Unika ord ger dubbla poäng.'}
         </Label>}
-      </View>
+      </View>}
     </View>
   );
 }
@@ -178,9 +165,10 @@ const styles = StyleSheet.create({
   readout: { height: '16%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
   add: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9 },
   board: { flexShrink: 0 },
-  bezel: { ...StyleSheet.absoluteFill, margin: -7, backgroundColor: ink.dark, borderColor: ink.edge, borderBottomWidth: 3 },
   cell: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   overlay: { ...StyleSheet.absoluteFill, ...Platform.select({ web: { touchAction: 'none' } }) },
+  practice: { gap: 7, paddingTop: 12 },
+  action: { justifyContent: 'center', backgroundColor: ink.sun, borderColor: ink.orange, borderBottomWidth: 4, borderRadius: 13 },
   history: { paddingTop: 12, gap: 8 },
   row: { flexDirection: 'row', gap: 6 },
   stats: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -11,10 +11,10 @@ export type ScoreRow = TriviaStanding & {
 export type FinalStanding = ScoreRow & { readonly rank: number };
 
 export function scoreboard(state: TriviaState, players: readonly GamePlayer[]): ScoreRow[] {
-  return state.standings.map(({ playerId, score }) => {
+  return state.standings.map(({ playerId, score, correct }) => {
     const seat = players.find((player) => player.playerId === playerId);
     return {
-      playerId, score, nickname: seat?.nickname ?? 'Player', avatar: seat?.avatar,
+      playerId, score, correct, nickname: seat?.nickname ?? 'Player', avatar: seat?.avatar,
       away: seat?.away ?? false, gain: state.revealGains?.[playerId] ?? 0,
     };
   });

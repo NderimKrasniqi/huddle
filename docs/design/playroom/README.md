@@ -1,7 +1,7 @@
 # Huddle design reference
 
-Huddle owns the TV and phone from joining through countdown. At the end
-of the countdown the selected game draws both screens, including results.
+Huddle owns both screens through game selection. All five games take over at
+practice. The host can replay, pick another game or return to the same room.
 [Product scope](../../project-scope.md) defines the room behavior.
 
 ## Launch
@@ -49,60 +49,79 @@ The host sees the selected game,
 its timing and settings above **Change game**, **Settings** and **Start**.
 Guests can suggest one game in the phone list. Confirming the selection updates
 the TV strip. Both actions and drafts stay on the phone until confirmation.
-The countdown starts directly and any player can interrupt it.
+Ready phones identify the last person practicing. A ready host can start
+early without an extra room countdown.
 
 ## Trivia
 
-The Showtime stage uses emerald spotlights, warm bulbs and gold trim. Bricolage
-Grotesque carries the question, Shrikhand the wordmark and reveal, and DM Sans
-the labels and scores. The TV centers the category and progress above the
-prompt and holds the clock at the right. Anonymous gold locks fill below the
-prompt. Players keep their seats as the scores roll. Long names can use two
-rows. Final scores use one centered board for up to five players and two
-for larger groups. Rank badges sit beside the avatars. A fixed-width points
-column keeps scores clear of the stage lights. Ties share a rank and all
-players tied for first with a positive score share the gold highlight.
+A lime-edged circle opens from the game mark onto an emerald stage. The
+reverse sweep returns the same group to the lobby. A floating Saturn
+teaches the phone controls. Ready avatars stay in place under a single
+three-beat countdown. The phone directs attention back to the TV.
 
-On phones, the two-by-two answer pad pairs each color with a letter. The
-question is a toggle below the keys. A private lock confirms the choice, then
-the player's verdict and points appear. Only the host sees the timing controls.
-Reduced motion keeps the same results without the bounce, roll or stagger.
+Bricolage Grotesque carries the centered question, Shrikhand the gold
+wordmark and reveal, and DM Sans the labels and scores. The TV shows
+progress, the clock and anonymous lights while players answer. The prompt
+moves up as the answer appears. Named avatars hop for a correct answer
+and show positive gains in seat order. Final scores use one column for up to
+five players and two for larger groups. Tied scores share a rank.
 
-## Soffpanelen
+The phone keeps four ivory keys in the same position while locking,
+showing the question or scoring. Letter discs and symbols supplement
+color. The host can pause or advance the reveal. TV cues mark transitions
+and time. Personal taps and verdicts sound on the player's phone.
+Reduced motion keeps the same timing and status without movement.
 
-The original Blender scene places the room's named avatars on a raspberry
-sofa. Baloo 2 carries questions and numbers, Shrikhand the wordmark and DM Sans
-the controls. Each phone key matches one of four sculpted objects on the TV.
-The same objects return inside speech bubbles during the vote count. The TV
-shows predictions for 1.25 seconds, reveals one vote at a time and moves matching
-avatars together over 490 ms. Stars mark exact guesses. Reduced motion uses
-fades and skips the seat travel and staggered entrances. The game picker uses
-a separate Blender render of two talking cushions. The small icons are rendered
-from the original concept's vector paths.
+## Studsgolf
+
+A green sweep with cream and yellow edges covers the switch between Huddle
+and practice and the move to each new hole. The TV camera follows one ball.
+The player strip stays in seat order. The current cell lights up in the
+ball's color and a small bouncing ball marks the handoff. A waiting phone
+shows the shooter, next player and two reactions. The dial and power bar return when it
+is time to aim. The final scorecard appears over the course. Reduced motion
+keeps the TV wide and uses fades in place of sweeps.
+
+## Tornkampen
+
+A yellow shutter covers the change between the room and the harbor.
+The TV keeps each numbered tower above the same name and avatar. A dotted
+landing guide appears in practice. At the end of the round, the cranes lift
+away and one line measures the towers in place. Rank markers
+rise above the roofs. The phone keeps the red drop button in one position,
+with three lights for consecutive perfect drops. Reduced motion fades the
+shutter and skips the camera move and particles. The crane still swings.
 
 ## Nära!
 
-The picker uses a red balloon. Ballonglyftet fills the TV with sky, mountains
-and one balloon per player. Each basket carries the player's avatar and name
-in a fixed horizontal position. Once the last player locks, the checks hold
-for 590 ms. Guesses appear 67 ms apart. The question moves up as the sun
-reveals the answer. After 600 ms the balloons rise according to accuracy.
-Gold marks every closest player. Only the standings sort players by score.
+Toppen uses a sun in the picker. Named number boards stay in seat order
+against a mountain sky. A mint check marks a lock. After the last lock
+the checks hold for 520 ms, then the numbers flip 63 ms apart. The question
+moves up, the sun shows the answer and gold marks the closest players.
+Exact guesses get a mint −10 bonus. The six-second result stays visible
+while paused.
+Only standings sort by score. The phone has a numeric keypad, a 100 key
+and backspace. Its ticket compares the locked number to the answer.
 
-The phone keeps the matching balloon, avatar, name and personal score.
-Drag the balloon vertically or the slider horizontally. The step buttons
-adjust by one. The locked number stays in view through the result.
-Reduced motion keeps the game clock and skips flight and confetti.
-The TV plays a note per lock, a rising sequence for guesses and a chord
-for the result. Phone effects are opt-in.
+## Ordjakten
+
+The TV uses turquoise lanes, one boat and name per player, and a yellow
+race announcement. The phone and TV share the cream letter tiles and
+gold path. The practice example and the post-race word replays use a
+deep blue backdrop. A wave covers the change from race to replay, back to
+the final sprint and into the results. Players can expand their own word
+list to see the points for shared and unique words. Reduced motion shows complete
+paths, settled positions and scores without the wave.
+
+Both games use a navy wordmark shutter into and out of the room, with a
+short fade for reduced motion. Sound follows the room setting.
 
 ## Source of truth
 
 The current platform tokens live in
 [playroom.ts](../../../packages/design-tokens/src/playroom.ts). The
 [shared artwork](../../../packages/ui/assets/playroom),
-[Nära! artwork](../../../games/nara/assets),
-[Soffpanelen artwork](../../../games/soffpanelen/assets) and
+[Nära! artwork](../../../games/nara/assets) and
 [Trivia artwork](../../../games/trivia/assets) are pinned in
 [assets.json](../../../tools/architecture/assets.json). Stable avatar IDs
 preserve saved profiles across changes to the illustrations.

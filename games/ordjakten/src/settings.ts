@@ -20,11 +20,19 @@ export const settingsSchema: GameSettingsSchema = [
     key: 'seconds', label: 'Time per round', icon: 'timer', defaultValue: '60',
     options: ['30', '60', '90'].map(value => ({ value, label: value + ' seconds', short: value })),
   },
+  {
+    key: 'sound', label: 'Sound effects', defaultValue: 'all',
+    options: [
+      { value: 'tv', label: 'TV only', short: 'TV sound' },
+      { value: 'all', label: 'TV and phones', short: 'All sound' },
+      { value: 'off', label: 'Off', short: 'Muted' },
+    ],
+  },
 ];
 
 export const settingsPresentation: GameSettingsPresentation = {
   presets: [
-    { mode: 'quick', label: 'Quick', settings: { rounds: '1', seconds: '60', side: '4' } },
+    { mode: 'quick', label: 'Quick', settings: { rounds: '1', seconds: '30', side: '5' } },
     { mode: 'standard', label: 'Standard', settings: { rounds: '3', seconds: '60', side: '5' } },
   ],
 };

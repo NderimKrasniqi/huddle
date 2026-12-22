@@ -25,8 +25,16 @@ appId: tv.huddle.phone
     visible:
       id: identity-join
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn:
     id: identity-join
+- runFlow:
+    when:
+      visible:
+        id: identity-join
+    commands:
+      - tapOn:
+          id: identity-join
 - extendedWaitUntil:
     visible:
       id: suggest-game
@@ -43,6 +51,15 @@ appId: tv.huddle.phone
     duration: 420
 - tapOn:
     id: picker-tornkampen
+- extendedWaitUntil:
+    visible:
+      id: tornkampen-try
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    id: tornkampen-try
+- tapOn:
+    id: tornkampen-confirm-ready
 - extendedWaitUntil:
     visible:
       id: tornkampen-drop

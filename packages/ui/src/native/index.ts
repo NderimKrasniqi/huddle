@@ -43,3 +43,4 @@ export {
   type PlayroomTextProps,
   type PlayroomWordmarkProps,
 } from './playroom-text';
+export { RoomTransition } from './room-transition';

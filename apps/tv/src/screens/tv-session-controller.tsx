@@ -1,3 +1,4 @@
+import { RoomTransition } from '@huddle/ui/native';
 import { gameModuleById, runningGameScreen } from '@huddle/game-registry';
 import { gamePlayersFrom } from '@huddle/domain';
 
@@ -27,7 +28,7 @@ export function TvSessionController({
   const roomCode = room.code;
 
   if (runtime.kind === 'game' || runtime.kind === 'finished') {
-    return (
+    const game = (
       <GameStage
         module={runtime.module}
         state={runtime.state}
@@ -36,6 +37,7 @@ export function TvSessionController({
         hostNickname={roster.find((seat) => seat.host)?.nickname}
       />
     );
+    return runtime.module.roomTransition ? <RoomTransition playing tv effect={runtime.module.roomTransition}>{game}</RoomTransition> : game;
   }
 
   if (runtime.kind === 'paused' || runtime.kind === 'unavailable') {
@@ -81,13 +83,15 @@ export function TvSessionController({
   }
 
   return (
-    <RoomStage
-      roomCode={roomCode}
-      roster={roster}
-      arrivals={arrivals}
-      expanded={expanded}
-      lan={lan}
-      setup={setup}
-    />
+    <RoomTransition playing={false} tv effect={setup ? gameModuleById(setup.gameId)?.roomTransition : undefined}>
+      <RoomStage
+        roomCode={roomCode}
+        roster={roster}
+        arrivals={arrivals}
+        expanded={expanded}
+        lan={lan}
+        setup={setup}
+      />
+    </RoomTransition>
   );
 }

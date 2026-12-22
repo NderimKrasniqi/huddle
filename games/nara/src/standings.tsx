@@ -11,9 +11,6 @@ export function closest({ state, players }: Props) {
   const best = state.seats.filter(seat => seat.best);
   if (!best.length) return 'Ingen hann svara';
   const exact = best[0]!.delta === -10;
-  if (state.round === 0 && state.points === 'round') {
-    return (exact ? 'Mitt i prick! −10 p' : best[0]!.delta + ' från rätt svar') + ' · Lägst poäng vinner';
-  }
   if (state.seats.length === 1) return exact ? 'Mitt i prick!' : best[0]!.delta + ' från rätt svar!';
   const names = best.map(seat => players.find(p => p.playerId === seat.playerId)?.nickname ?? 'Spelare').join(' och ');
   const subject = best.length > 2 || names.length > 30 ? best.length + ' spelare' : names;
@@ -44,13 +41,13 @@ export function Board({ state, players }: Props) {
               const longest = Math.max(...lines.map(line => Array.from(line).length));
               const size = Math.min(lines.length > 1 ? 39 : 47, (list.length > 5 ? 530 : 757) / longest);
               return (
-                <View key={playerId} style={[styles.row, rank === 1 && styles.first]}>
+                <Arrive key={playerId} delay={list.findIndex(s => s.playerId === playerId) * 32} style={[styles.row, rank === 1 && styles.first]}>
                   <Label size={47} color={color} style={styles.rank}>{rank}</Label>
                   <AvatarPortrait avatarId={player?.avatar ?? 'puppy'} size={88} displayName={player?.nickname} />
                   <Label size={size} color={color} align="left" style={styles.person} numberOfLines={2}
                     minimumFontScale={0.45}>{lines.join('\n')}</Label>
                   <Label size={48} color={color} align="right">{points(score)} p</Label>
-                </View>
+                </Arrive>
               );
             })}
           </View>

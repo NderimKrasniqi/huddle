@@ -5,7 +5,7 @@ const playerId = z.string().min(1);
 const value = z.number().int().min(0).max(100);
 const round = z.number().int().min(0).max(20);
 const match = z.number().int().nonnegative();
-const phase = z.enum(['intro', 'guess', 'locked', 'pins', 'sweep', 'answer', 'break', 'finished']);
+const phase = z.enum(['practice', 'guess', 'locked', 'pins', 'sweep', 'sun', 'answer', 'next', 'break', 'finished']);
 
 export const questionSchema = z.tuple([z.string().min(1), z.string().min(1), value]);
 const seat = z.strictObject({
@@ -15,9 +15,9 @@ const seat = z.strictObject({
 });
 
 export const stateSchema = z.strictObject({
-  phase, match, round, rounds: z.literal([7, 14, 21]), seconds: z.literal([15, 30, 45]),
+  phase, match, round, paused: z.boolean().optional(), remaining: z.number().nonnegative().optional(), rounds: z.literal([7, 14, 21]), seconds: z.literal([15, 30, 45]),
   points: z.enum(['round', 'final']).default('round'),
-  sound: z.enum(['tv', 'all', 'off']).default('tv'),
+  sound: z.enum(['tv', 'all', 'off']).default('all'),
   seats: z.array(seat).min(1).max(10),
   order: z.array(z.number().int().nonnegative()).optional(),
   seed: z.number().int().nonnegative().optional(),
@@ -32,20 +32,14 @@ const fields = {
 export const eventSchema = z.union([
   z.strictObject({ ...fields, kind: z.literal('guess'), guess: value }),
   z.strictObject({ ...fields, kind: z.literal('tick'), phase, playerId: playerId.optional() }),
-  z.strictObject({ ...fields, kind: z.literal('next'), phase }),
+  z.strictObject({ ...fields, kind: z.enum(['ready', 'next', 'pause', 'resume', 'start']), phase }),
 ]);
 
 export type State = z.infer<typeof stateSchema>;
 export type Seat = z.infer<typeof seat>;
 export type Event = z.infer<typeof eventSchema> & GameEvent;
 
-export const flight = {
-  hold: 590,
-  stagger: 67,
-  guesses: (count: number) => 1450 + count * 67,
-  sun: 600,
-  lift: 980,
-};
+export const durations = { locked: 520, pins: 830, sweep: 340, sun: 680, answer: 6000, next: 185 };
 
 export function ranking(seats: readonly Seat[]) {
   return [...seats].sort((a, b) => a.score - b.score).map(seat => ({

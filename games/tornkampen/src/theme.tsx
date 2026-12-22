@@ -1,9 +1,10 @@
 import { GameText, useSystemReducedMotion, type GameTextProps } from '@huddle/ui/game-kit';
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Animated, Easing, Image, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 export const ink = {
   navy: '#15243E', cream: '#FFF9DC', gold: '#FFCD2D', dark: '#09162A', red: '#B82B2A',
+  low: '#101E34', shell: '#101F36', button: '#2C4360', sep: '#384A61', paper: '#FFFFFF',
   mint: '#73FFAD', salmon: '#FF997D', muted: '#CEE4ED', steel: '#394E67',
 };
 export const hues = ['#FFCC2D', '#FF83AE', '#38DBC7', '#B494FF', '#FC8757', '#6BCFFF'];
@@ -32,17 +33,25 @@ export function Motion({ children }: PropsWithChildren) {
   return <Reduced.Provider value={reduced !== false}>{children}</Reduced.Provider>;
 }
 
-export function Reveal({ children, delay = 0 }: PropsWithChildren<{ delay?: number }>) {
+export function Reveal({ children, delay = 0, fill }: PropsWithChildren<{ delay?: number; fill?: boolean }>) {
   const reduced = useContext(Reduced);
   const [v] = useState(() => new Animated.Value(reduced ? 1 : 0));
   useEffect(() => {
     if (reduced) { v.setValue(1); return; }
-    const a = Animated.timing(v, { toValue: 1, duration: 220, delay, easing: Easing.out(Easing.cubic),
+    const a = Animated.timing(v, { toValue: 1, duration: 220, delay, easing: Easing.bezier(0.23, 1, 0.32, 1),
       useNativeDriver: true, isInteraction: false });
     a.start();
     return () => a.stop();
   }, [delay, reduced, v]);
-  return <Animated.View style={{ opacity: v, transform: [
-    { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) },
+  return <Animated.View style={{ flex: fill ? 1 : undefined, opacity: v, transform: [
+    { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
   ] }}>{children}</Animated.View>;
+}
+
+export function Shutter() {
+  return <View style={{ flex: 1, backgroundColor: ink.gold, justifyContent: 'space-between' }}>
+    <Image source={require('../assets/shutter.jpg')} resizeMode="stretch" style={{ ...StyleSheet.absoluteFill, width: '100%', height: '100%' }} />
+    {[0, 1].map(i => <Image key={i} source={require('../assets/slats.png')} resizeMode="stretch"
+      style={{ width: '100%', height: '6.3%', borderColor: ink.low, borderTopWidth: 3, borderBottomWidth: 3 }} />)}
+  </View>;
 }

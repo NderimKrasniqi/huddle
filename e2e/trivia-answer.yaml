@@ -31,8 +31,20 @@ appId: tv.huddle.phone
     id: identity-join
 - extendedWaitUntil:
     visible:
-      id: phone-game-countdown
+      id: trivia-practice-1
     timeout: 60000
+- tapOn:
+    id: trivia-practice-1
+- extendedWaitUntil:
+    visible:
+      id: trivia-ready
+    timeout: 10000
+- tapOn:
+    id: trivia-ready
+- extendedWaitUntil:
+    visible:
+      id: trivia-phone-ready
+    timeout: 10000
 - extendedWaitUntil:
     visible:
       id: trivia-answer-0

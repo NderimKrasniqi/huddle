@@ -28,7 +28,7 @@ function Surge({ gain }: { gain: number }) {
 export function Boat({ player, index, score, position, leader, boost }: {
   player?: GamePlayer; index: number; score: number; position: number; leader: boolean; boost: boolean;
 }) {
-  const y = useMove(position, 680);
+  const y = useMove(position, boost ? 1050 : 680);
   const bob = useLoop(3050 + index * 146);
   const trail = useLoop(1370 + index * 19);
   const [gain, setGain] = useState(0);

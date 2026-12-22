@@ -44,6 +44,11 @@ export function useGameActions({
     void run('stop', () => room.command('stopCountdown', token, {}));
   }
 
+  async function endConfirmed() {
+    if (hostToken === undefined) return;
+    if (await run('end', () => room.command('endGame', hostToken, {}))) dismissConfirmation();
+  }
+
   function end() {
     if (hostToken === undefined) return;
     confirm({
@@ -52,13 +57,7 @@ export function useGameActions({
       confirmLabel: finished ? 'Back to room' : 'End game for everyone',
       destructive: !finished,
       action: 'end',
-      onConfirm: () => {
-        void (async () => {
-          if (await run('end', () => room.command('endGame', hostToken, {}))) {
-            dismissConfirmation();
-          }
-        })();
-      },
+      onConfirm: () => void endConfirmed(),
     });
   }
 
@@ -82,5 +81,5 @@ export function useGameActions({
     void run('event', () => room.command('sendEvent', token, { event }));
   }
 
-  return { startRound, suggest, configure, stopCountdown, end, replay, continueGame, event };
+  return { startRound, suggest, configure, stopCountdown, end, endConfirmed, replay, continueGame, event };
 }

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { RoomTransition } from '@huddle/ui/native';
 import { nameList, ROOM_PLAYER_CAP } from '@huddle/domain';
 
 import type { PlayerSession } from '../platform/session';
@@ -34,6 +36,7 @@ export function SeatedPhone({
     confirmation,
     reduceMotion,
   } = room;
+  const [chooseNext, setChooseNext] = useState(false);
   const hostToast = useHostToast(roster, session.playerId);
   const me = roster.find((seat) => seat.playerId === session.playerId);
   const you = { nickname: me?.nickname ?? session.nickname, avatarId: me?.avatar ?? session.avatar, roomCode: session.code };
@@ -45,20 +48,26 @@ export function SeatedPhone({
   );
 
   if (screen.kind === 'game' || screen.kind === 'finished') {
+    const game = (
+      <PhoneRuntimeMount
+        screen={screen}
+        roster={roster}
+        session={session}
+        failure={failure}
+        busy={busy}
+        youAreHost={standing.youAreHost}
+        onBackToLobby={room.end}
+        onLeave={room.confirmLeave}
+        onReplay={() => room.replay(screen.module.metadata.id)}
+        onChangeGame={() => { setChooseNext(true); void room.endConfirmed(); }}
+        onEndGame={() => { setChooseNext(false); void room.endConfirmed(); }}
+        onCancelStart={room.stopCountdown}
+        onEvent={room.event}
+      />
+    );
     return (
       <>
-        <PhoneRuntimeMount
-          screen={screen}
-          roster={roster}
-          session={session}
-          failure={failure}
-          busy={busy}
-          youAreHost={standing.youAreHost}
-          onBackToLobby={room.end}
-          onLeave={room.confirmLeave}
-          onReplay={() => room.replay(screen.module.metadata.id)}
-          onEvent={room.event}
-        />
+        {screen.module.roomTransition ? <RoomTransition playing effect={screen.module.roomTransition}>{game}</RoomTransition> : game}
         {sheet}
       </>
     );
@@ -121,24 +130,27 @@ export function SeatedPhone({
 
   return (
     <>
-      <LobbyScreen
-        session={session}
-        key={String(standing.youAreHost)}
-        game={selectedGame}
-        setup={setup}
-        onConfigure={room.configure}
-        onSuggest={room.suggest}
-        roster={roster}
-        standing={standing}
-        busy={busy}
-        failure={failure}
-        success={success}
-        onInvite={invite}
-        onStart={() => room.startRound(selectedGame)}
-        onTransfer={room.confirmTransfer}
-        onRemove={room.confirmRemove}
-        onLeave={room.confirmLeave}
-      />
+      <RoomTransition playing={false} effect={selectedGame.roomTransition}>
+        <LobbyScreen
+          session={session}
+          key={String(standing.youAreHost)}
+          game={selectedGame}
+          setup={setup}
+          onConfigure={room.configure}
+          onSuggest={room.suggest}
+          roster={roster}
+          standing={standing}
+          busy={busy}
+          failure={failure}
+          success={success}
+          onInvite={invite}
+          initialPicker={chooseNext && standing.youAreHost}
+          onStart={() => { setChooseNext(false); room.startRound(selectedGame); }}
+          onTransfer={room.confirmTransfer}
+          onRemove={room.confirmRemove}
+          onLeave={room.confirmLeave}
+        />
+      </RoomTransition>
       {sheet}
     </>
   );

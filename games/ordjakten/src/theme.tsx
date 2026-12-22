@@ -1,6 +1,8 @@
 import { GameText, useSystemReducedMotion, type GameTextProps } from '@huddle/ui/game-kit';
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+
+import { durations, hasResults, type State } from './state';
 
 export const ink = {
   navy: '#071E42', hud: '#092657', dark: '#041733', blue: '#113B78', edge: '#21518A', pale: '#FFF9E4',
@@ -24,6 +26,7 @@ export function Layer({ source }: { source: ImageSourcePropType }) {
 }
 
 const Reduced = createContext(true);
+export function useReduced() { return useContext(Reduced); }
 const ease = Easing.bezier(0.23, 1, 0.32, 1);
 export function Motion({ children }: PropsWithChildren) {
   const reduced = useSystemReducedMotion();
@@ -65,9 +68,20 @@ export function Enter({ children, style, delay = 0, distance = 14 }: PropsWithCh
   return <Animated.View style={[style, { opacity: progress, transform: [{ translateY }] }]}>{children}</Animated.View>;
 }
 
-export function Wave({ height, closing }: { height: number; closing: boolean }) {
+export function Surf({ state, height }: { state: State; height: number }) {
+  const phase = state.phase;
+  const replay = phase === 'shared' || phase === 'unique';
+  const end = phase === 'tally' || phase === 'finish' || (replay && state.lastReveal);
+  return <>
+    {replay || phase === 'bonus' || hasResults(state) ? <Wave key={replay ? 'replay' : phase} height={height} /> : null}
+    {end && <Wave key={'out-' + phase} height={height} delay={durations[phase] - 300} />}
+  </>;
+}
+
+function Wave({ height, delay }: { height: number; delay?: number }) {
+  const closing = delay !== undefined;
   const reduced = useContext(Reduced);
-  const progress = useMove(closing ? 0 : -1.2, 270, closing ? 1.2 : 0, closing ? 1330 : 0);
+  const progress = useMove(closing ? 0 : -1.2, 300, closing ? 1.2 : 0, delay);
   if (reduced) return null;
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, height] });
   return (
@@ -77,4 +91,12 @@ export function Wave({ height, closing }: { height: number; closing: boolean }) 
       </View>
     </Animated.View>
   );
+}
+
+export function Shutter() {
+  const { width, height } = useWindowDimensions();
+  const size = width * (width > height ? 0.34 : 0.74);
+  return <View style={{ flex: 1, backgroundColor: ink.hud, alignItems: 'center', justifyContent: 'center' }}>
+    <Image source={require('../assets/wordmark.png')} style={{ width: size, height: size / 4 }} resizeMode="contain" fadeDuration={0} />
+  </View>;
 }

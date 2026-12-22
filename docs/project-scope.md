@@ -11,7 +11,7 @@ and results.
 The split is intentional:
 
 ```text
-Huddle platform: splash → join → room → countdown → play → room
+Huddle platform: splash → join → room → game start → play → room
 Game module:     intro → private input on Phones → shared presentation on TV → reveal → finish
 ```
 
@@ -43,7 +43,7 @@ still uses the reconnect flow.
 
 The host can replay directly from results when the current room fits and
 everyone is connected. Scores reset and the current settings carry over.
-Trivia, Soffpanelen and Nära! prefer unseen questions in the room, then
+Trivia and Nära! prefer unseen questions in the room, then
 the least recently shown. Only displayed prompts count. The history
 survives game changes and resets when the last player leaves.
 
@@ -60,27 +60,29 @@ the entrance and the extra wait.
 The platform/game behavior and Phone-controller / TV-stage lifecycle are
 implemented. The [Huddle platform](design/playroom/README.md) pairs a printed
 blue TV stage with dark phone controls, lime actions and thirty illustrated
-characters. Trivia takes over both screens with an emerald stage, gold nameplates
-and four ivory answer keys after the countdown.
+characters. Trivia takes over both screens with an emerald stage, gold lettering
+and four ivory answer keys when practice begins.
 
-Trivia and Nära! support 1–10 players. Soffpanelen supports 4–10 players.
+Trivia and Nära! support 1–10 players.
 Ordjakten supports 2–10 players and uses Swedish words and controls.
 Studsgolf supports 2–4 players and uses Swedish controls.
 Tornkampen supports 2–6 players and uses Swedish controls.
-Nära! and Soffpanelen use Swedish questions and controls. The Host chooses Quick, Standard, or Custom. The module
+Nära! uses Swedish questions and controls. The Host chooses Quick, Standard, or Custom. The module
 declares the schema and presets; the platform renders the controls, validation,
 busy state, and locked state without inventing game settings.
 
-Trivia settings are Questions (5/10/15/20), Difficulty
+Trivia settings are Questions (3/5/10/15/20), Difficulty
 (Easy/Medium/Hard/Mixed), Time per question (10/15/20/30 seconds), Category
 (All plus the curated categories), and Scoring (Flat/Speed).
 
-**Start** goes straight to the five-second countdown for a group within
-the game's player range with everyone present. The host can cancel and guests
-can tap **I need a minute**. An interruption returns the group to the same
-room and settings. The TV checks the seats again at zero before handing both
-screens to the selected game. If the roster changes or the TV detects a
-disconnection during the countdown, the group returns to the room.
+**Start** opens unscored practice on both screens. When just one player
+is still practicing, ready phones name that player. The host can start
+early after marking themselves ready. Each game handles its own handoff
+to play. The group stays together when the host cancels practice.
+
+At the end, the host can replay, open the game picker or return to the
+room. Changing games returns guests and the TV to the same room while
+the host browses privately.
 
 ## Living-room privacy contract
 
@@ -88,7 +90,7 @@ The TV shows only information the whole room should see: shared prompts,
 participation counts, timers, neutral waiting guidance, aggregate tallies,
 reveals, and shared recap/standings. It never receives Phone controls or focus.
 
-Each Phone shows only its owner's private interaction: answer/vote choices,
+Each Phone shows only its owner's private interaction: answer choices,
 the owner's locked state, busy/error feedback, and eyes-up guidance. A Phone
 does not receive another player's raw choice, timing, future prompt, hidden
 answer key, or private result before the module's reveal boundary.
@@ -97,63 +99,63 @@ answer key, or private result before the module's reveal boundary.
 
 ### Trivia
 
-After the intro the TV shows the question, category, progress and timer. Phones
-show each player’s own name, avatar, score and four answer keys. **Show question**
-lets players read the prompt on their phone. Each submission lights the next
-anonymous lock on the TV. No seat is identified as waiting.
+The first match opens with an untimed Saturn practice question. Each person
+can tap a key, see the result and tap **I’m ready**, or **Skip practice**.
+Practice earns no points and uses none of the question pack. The group sees
+how many people are ready. When everyone is ready, the TV shows the group
+and counts down from three once. Phones direct attention to the TV.
+The host can cancel and a guest can ask for a minute before question one.
+Quick plays three questions at 15 seconds each. Standard plays ten at 20.
 
-When everyone answers or time expires, the TV closes input for 850 ms, reveals
-the answer for 1.1 seconds and then awards points at each seat. Flat scoring
-gives 100 points per correct answer. Speed scoring adds up to 100 points based
-on the time left when the TV accepted the answer. The TV displays the correct
-answer and how many players got it right. Each phone shows its own choice,
-verdict and points earned.
-The host can hold or resume the eight-second countdown, or advance immediately.
+During play the TV centers the prompt between the question number, clock
+and anonymous lock count. Phones show the player's name, avatar, score and
+four answer keys. **Show question** puts the prompt above the same keys.
+One tap locks a choice. The keys stay in place through the reveal.
 
-Seats stay in place until the final standings. Tied players share a rank.
-The host can choose **Play again** or **Back to Huddle** after the final scores.
+When everyone answers or time expires, input closes for 690 ms. The question
+moves up, the answer appears and each named avatar shows the points earned
+in seat order. Flat awards 100 for a correct answer. Speed adds up to 100
+based on the time left when the TV accepted it. A phone highlights the
+correct option and its owner's choice. The host can pause or resume the
+five-second reveal, or advance immediately. A chime marks the correct
+answer on TV. Only players who earned points show a gain.
 
-### Soffpanelen
-
-The TV draws a set of distinct questions from 24 illustrated prompts. Standard
-uses five questions and 45 seconds per question. Quick uses three and 30 seconds.
-Custom offers 3, 5 or 8 questions with 30, 45 or 60 seconds for both taps.
-
-Each player picks one of four options privately. They can change their choice
-until they predict how many votes the most popular option will receive. When
-everyone has picked, the TV switches from the original question to the prediction
-prompt. Checkmarks identify locked guesses. After the last guess or timeout the
-TV shows predictions, counts votes and groups matching players on the sofa.
-Every cast vote counts, even when a player misses the prediction deadline.
-An exact prediction earns two points and being one away earns one. Missing
-guesses earn zero. Tied favourites share the same winning count. The first prediction explains a two-way tie.
-
-The host can show standings, replay the reveal without scoring twice, or
-advance. Highest score wins and tied scores share a place. At the end the
-host can play again with the same group or return everyone to Huddle.
+The final standings share ranks for ties. Phones show place, points and
+the number correct. **Play again** skips practice and goes straight to the
+group and the single count-in. **Back to lobby** keeps seats and settings.
 
 ### Nära!
 
-Read the question on the TV. Drag the balloon or slider on the phone to pick
-a whole number from 0 to 100. Adjust it with minus and plus, then lock the
-guess. Each player has a named balloon on the TV. A check confirms a lock
-without showing the number. Once everyone locks or time runs out, guesses
-appear in order and the sun rises with the answer. The closest balloons
-fly highest. Each phone compares its own guess with the answer.
+The first match opens with an untimed practice guess. The phone suggests
+57 and compares it with 60 for a three-point example. Practice does not
+affect scores or use up questions. Players can retry, skip or mark themselves
+ready. When everyone is ready, the first question opens immediately. The host
+can pause, resume or start directly from practice. Replay skips the lesson.
+
+Read the question on the TV. Enter a whole number from 0 to 100 on the
+phone keypad and lock the guess. A check on the player's named board
+confirms the lock. After the last lock or timeout, boards flip in place,
+the question moves up and the sun reveals the answer. Gold highlights
+the closest guesses. Each phone compares its own guess with the answer.
 
 Each step away from the answer adds one point. An exact guess subtracts ten.
 An unanswered question adds 100. The lowest total wins and ties share a place.
-The host advances after each reveal. By default, the TV shows round points
-under each balloon and standings every seven questions. Custom can save
+The answer stays up for six seconds. The host can pause it or move on early. By default, the TV shows round points
+under each board and standings every seven questions. Custom can save
 TV scores for the final board. Each phone always shows its own score.
 The final board offers another game with the same players or a return to Huddle.
 
 Quick uses seven questions and 15 seconds each. Standard uses fourteen and
 30 seconds. Custom offers 7, 14 or 21 questions with 15, 30 or 45 seconds each.
-The pack has 42 questions. The first reveal explains that the lowest score wins. Sound plays on the TV by default.
-Custom can also enable phone effects or silence the game.
+The pack has 42 questions. The first reveal explains that the lowest score wins. Sound plays on TV and phones by default. Custom also offers TV only or muted.
 
 ### Ordjakten
+
+The first match opens with an unscored 5×5 practice board. The TV traces
+SOL, then replays valid practice swipes. Players can skip or tap ready.
+Once everyone is ready, a single three-second count-in leads into play.
+The host can pause, resume or start directly from practice. Subsequent
+rounds and replays begin with the count-in.
 
 Everyone races on the same board. Hold a finger down and trace a word across
 neighbouring letters, including diagonals. A tile can only appear once per
@@ -164,57 +166,71 @@ lane. The TV displays names and total scores throughout the race.
 
 Words of 3, 4, 5, 6 or 7+ letters earn 1, 2, 4, 7 or 10 points respectively.
 A word found by exactly one player earns its base value again after the clock
-stops. The TV then shows one of the longest unique words and the standings.
+stops. During play the TV calls out lead changes, word lengths and milestones.
+It keeps the words private until the bell. When available, the TV replays
+the most widely shared word and a longest unique word along their submitted
+paths. The phones prompt everyone to watch the TV, then show personal
+bonuses while the boats sprint to the finish. The TV can announce a new
+leader aloud. At standings, players can review their own shared and unique
+words and see what each one scored.
 Tied players share a place. Highest total wins. The host starts the next
 round, can replay with the same players or can return everyone to Huddle.
 
-Standard uses three 60-second rounds on a 5×5 board. Quick uses one 60-second
-round on a 4×4 board. Custom allows 4×4, 5×5 or 6×6, one, three or five rounds
+Standard uses three 60-second rounds on a 5×5 board. Quick uses one 30-second
+round on a 5×5 board. Custom allows 4×4, 5×5 or 6×6, one, three or five rounds
 and 30, 60 or 90 seconds per round.
 
 ### Studsgolf
 
-Each player starts at the same tee. The wide view shows three landmarks.
-Players pull back on their phone and release to lock their stroke. They can
-also tap the dial to set direction and power, then tap its centre to lock. The TV
-shows each aim line, the matching ball and the player's name. The TV and active phones show time remaining
-per shot, highlighting the last five seconds. Players can toggle the shared
-overview while nobody is aiming. During a drag, the overview opens on the
-requesting phone to keep the shared camera steady.
-The balls launch together once everyone locks or the shot clock expires.
-An unlocked ball stays still at launch and the missed turn counts.
+Players share a tee and take turns. The first match opens with unscored
+practice. Everyone can try a shot and mark themselves ready. The host can
+start directly from pause. Play begins as soon as everyone is ready. Replay
+goes straight to the first tee. The opening player rotates each hole.
 
-The tour visits three worlds with six holes each. Skärgården has currents,
-a windmill, a ferry and a whale jump. Vilda västern has mine shortcuts,
-dynamite, sand and trains. Norrskenet has sliding and breakable ice,
-penguins and moving floes. The star ramp rewards a well-aimed, powerful
-shot with a longer jump. Some holes start towards the left.
+Pull back on the phone and release to shoot, or tap to set direction and
+power and tap the centre to shoot. Only the active player can switch the TV
+between the whole course and their ball. Waiting phones show whose turn is
+next and can send Heja! or Snyggt! to the TV. The camera moves toward
+the next ball as play changes hands. In untimed play the active phone and
+TV remind the player after 15 seconds without aiming. The TV shows one aim line, the shooter's name and the
+stroke count for each player. Reduced motion keeps the wide view.
 
-Balls separate freely from the shared tee and can knock each other off
-course after separating. Falling into the water or a ravine costs the
-stroke and returns the ball to its previous lie. The camera follows play
-in either direction. Reduced motion keeps the TV in the wide view.
+Obstacles move only during the player's own shot. Other balls mark positions
+and do not collide. Water and ravines cost a stroke and return the ball to
+its previous lie. Slussviken adds a switch and lock gate, Guldvallen a bank
+rail and Klangisen two ice walls. Opened gates and broken panes persist for
+that player until the next hole. The original 18 courses keep their numbers.
 
-Each hole allows six strokes at most. When the first ball drops, the others
-get up to two more strokes within that limit. Players in the cup can cheer.
-A player still outside the cup scores the hole's stroke limit plus one.
-The lowest total wins and ties share a place. The host advances the scorecard,
-replays the match or takes everyone back to the room.
+Each hole allows six strokes at most. The first finish lowers the cap to
+the first finisher's stroke count plus two if that is less than six.
+Both screens announce a lower cap while others are still playing. A missed timer
+costs a stroke. Players outside the cup score the cap plus one. Lowest total
+wins, with shared places for ties. The host advances each scorecard, replays
+the match or returns to the room.
 
-Standard uses all 18 holes and a 30-second shot clock. Quick uses Fyrholmen
-and 15 seconds. Custom offers a starting hole grouped by world, 1–18 holes,
-15, 30 or 45 seconds per stroke and sound on the TV, on all devices or off.
-The tour wraps from Midnattssol to Fyrholmen. The flag shows the course
-number. The scorecard shows the current hole in the match and total strokes.
+Quick plays holes 19–21. Standard continues through holes 1–18. Both start
+without a timer. Custom offers any starting hole, 1–21 holes, no timer or
+15, 20, 30 or 45 seconds per stroke, and sound on the TV, all devices or off.
+The host can pause, resume or toggle the timer. The flag and the TV header both
+show the hole number within this match.
 
 ### Tornkampen
+
+Practice has no time limit. A dotted guide predicts the landing, including
+the sideways speed at release. Practice misses cost nothing. Tap **Jag är
+redo** to finish practicing. When everyone is ready, the towers reset and a
+single three-beat countdown runs over the same lanes. Replays and subsequent
+rounds go directly to that countdown. The host can pause all cranes and the
+clock during practice, the countdown or play.
 
 Everyone builds at once for 45 seconds. Each player starts with four floors.
 Match the phone's tower number to the same numbered lane on the TV and press Släpp on the phone to drop a
 floor. A floor adds three metres. Three consecutive perfect drops add an
 extra floor and restore the full width. Off-centre drops narrow the tower
 and build stress. A miss can knock down up to three floors, leaving at least
-one standing. The final measurement counts a drop released before time ran out.
+one standing. Two lit pips signal a chance for a bonus floor. The stage
+marks overtakes, builds a rhythm in the last ten seconds and measures all
+towers against one rising line. The final measurement counts a drop released before time ran out.
 
 Quick plays one round and Standard plays three. Both use Fast and Mixed.
 Mixed starts with regular swings, adds acceleration and hesitation after

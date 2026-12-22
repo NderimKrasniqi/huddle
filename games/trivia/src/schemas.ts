@@ -10,12 +10,14 @@ const triviaQuestionSchema = z.strictObject({
   category: z.string().optional(),
 });
 
-const phase = z.enum(['intro', 'question', 'locked', 'solution', 'reveal', 'finished']);
+const phase = z.enum(['practice', 'ready', 'countdown', 'question', 'locked', 'reveal', 'finished']);
 
 export const triviaStateSchema = z.strictObject({
   questions: z.array(triviaQuestionSchema).min(1),
   questionIndex: z.number().int().nonnegative(),
   phase,
+  ready: z.array(playerIdSchema),
+  practiceAnswers: z.record(playerIdSchema, z.number().int().min(0).max(3)),
   answers: z.record(playerIdSchema, z.number().int().min(0).max(3)),
   answerSeconds: z.record(playerIdSchema, z.number().finite().nonnegative()).optional(),
   participationCount: z.number().int().nonnegative().optional(),
@@ -23,7 +25,7 @@ export const triviaStateSchema = z.strictObject({
   revealGains: z.record(playerIdSchema, z.number().finite()).optional(),
   questionSeconds: z.number().int().min(10).max(30).optional(),
   standings: z.array(
-    z.strictObject({ playerId: playerIdSchema, score: z.number().finite() }),
+    z.strictObject({ playerId: playerIdSchema, score: z.number().finite(), correct: z.number().int().nonnegative() }),
   ),
   revealClock: z.strictObject({
     paused: z.boolean(),
@@ -43,9 +45,9 @@ const eventFields = {
 export const triviaEventSchema = z.union([
   z.strictObject({
     ...eventFields,
-    kind: z.literal('answer'),
+    kind: z.enum(['try', 'answer']),
     optionIndex: z.number().int().min(0).max(3),
   }),
   z.strictObject({ ...eventFields, kind: z.literal('advance'), playerId: playerIdSchema.optional(), phase }),
-  z.strictObject({ ...eventFields, kind: z.enum(['hold', 'resume']) }),
+  z.strictObject({ ...eventFields, kind: z.enum(['ready', 'start', 'hold', 'resume']) }),
 ]);

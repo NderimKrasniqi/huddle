@@ -1,4 +1,3 @@
-import { Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2/800ExtraBold';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
@@ -23,7 +22,6 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function PhoneLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Baloo2_800ExtraBold,
     DMSans_500Medium,
     DMSans_700Bold,
     DMSans_800ExtraBold,

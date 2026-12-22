@@ -2,7 +2,7 @@
 
 The TV app hosts the room (ADR-01 to ADR-04 in
 [`architecture.md`](architecture.md#architecture-decisions)), and Convex is
-gone. Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen share the game picker on Room Protocol 14. The project
+gone. Trivia, Nära!, Ordjakten, Studsgolf and Tornkampen share the game picker on Room Protocol 19. The project
 keeps end-to-end tests only. Earlier plans and their evidence are in the git
 history.
 
@@ -32,9 +32,9 @@ to join first and host. Let the group find its own way before offering help.
 - [ ] **Join.** Start a timer when the QR code appears. Ask one guest to
   use the printed address and code. Record time to four seated players
   and any help needed. Aim for two minutes without coaching.
-- [ ] **Play with four.** Try a Quick hole of Studsgolf. While someone
-  aims, have another player open the map. Watch the TV camera and ask
-  what the shot clock means. Have the host open the exit menu and cancel.
+- [ ] **Play with four.** Try Quick in Studsgolf. Ask who shoots
+  next, cheer, toggle the shared overview, then pause and resume a shot.
+  Check the gate and ice walls reset independently for each player.
 - [ ] **Change the group.** Back in the room, select Studsgolf before
   player five joins. Can the host find a game for everyone in ten seconds?
   Repeat with Tornkampen before player seven joins if the group grows.
@@ -45,8 +45,8 @@ to join first and host. Let the group find its own way before offering help.
   early and check that everyone returns with the same settings.
 - [ ] **Watch a rematch.** Let the group pick a game and play a Quick
   match. Watch how the host starts a rematch from the results screen.
-  Ask players to explain the winning score in Nära!, a tied vote in
-  Soffpanelen or when Ordjakten awards the unique-word bonus. Note who
+  Ask players to explain the winning score in Nära! or
+  when Ordjakten awards the unique-word bonus. Note who
   asks for another round and where people look when the result appears.
 
 After play, ask each person which game they would play again and where
@@ -146,6 +146,207 @@ dependencies are in `.workflow/tasks.json`.
 
 Most recent first.
 
+### Five-game catalog and handoffs
+
+- Room Protocol 19 covers the five-game catalog and new practice and
+  reaction commands. Removed the retired game, artwork, font, dependency
+  entries and standalone Maestro flow. Paused the Nära! result in the
+  headless fixture so the guest can inspect it after automatic play starts.
+- Ran `pnpm install --offline --lockfile-only --ignore-scripts`,
+  `pnpm verify:dependency-security`, `pnpm typecheck`, `pnpm lint`,
+  `pnpm validate:architecture`, `pnpm validate:workflow` and
+  `git diff --check`. Lint caught a redundant state update introduced in
+  the golf reminder. Removed that update and the checks passed.
+- Ran `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web` with an isolated local relay.
+  `pnpm verify:bundle-seam` passed on the fresh phone export.
+  Played Quick in Chromium at 1920×1080 with two touch browser phones,
+  one at 320×570 with reduced motion, and bots filling the remaining
+  seats. Trivia, Nära! and Ordjakten completed with ten players each,
+  Studsgolf with four across three holes and Tornkampen with six.
+  Checked direct game selection from results, replay, host shortcuts,
+  pause, timed results, the untimed golf reminder and both reactions.
+  A second Ordjakten race triggered the spoken lead change and showed
+  private shared and doubled unique word scores. On the compact host
+  screen, Trivia initially pushed the lobby action below the fold. A
+  second run after adjusting spacing showed all three actions at 320×570.
+- Paired captures of the two-player Nära! entrance, exact-answer reveal
+  and exit earned a ship review for TV and guest phone in both motion
+  settings. These browser captures do not measure native frame pacing.
+  `pnpm sim:status` showed the iPhone simulator shut down and Android TV
+  offline. Native verification remains open following the device timeouts
+  recorded below.
+
+### Nära! Toppen and Ordjakten word replays
+
+- Room Protocol 18 and state version 2 for both games add unscored practice,
+  group readiness, host pause and direct replay. Quick Ordjakten uses one
+  30-second 5×5 race. The remaining presets and custom grid sizes stay available.
+- Ran `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web` with a temporary local relay.
+  Both games completed Quick in Chromium with a 1920×1080 TV, a 393×806 host,
+  a 320×570 reduced-motion guest and eight bots including a long name.
+  Checked QR join, practice, pause and resume, numeric guesses, gesture
+  input, duplicates, shared and unique word scoring, results and direct
+  return to the same lobby. Separate two-player runs covered expired
+  guesses, ties, empty races, 4×4 and 6×6 boards and replay with scores reset.
+- Paired browser captures covered entry, the reveal and exit in both motion
+  settings. The review returned ship for those frames. Web Audio playback
+  was observed on the TV. The captures do not measure native frame pacing.
+- The first checks caught an unused binding, a conditional hook in the
+  shutter and a redundant confirmation on the final return. Fixed all three.
+  A browser capture missed a short reveal when the Mac was busy. The rerun
+  completed after decoupling screenshot timing from that intermediate phase.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `git diff --check` and
+  `pnpm verify:bundle-seam` on the fresh phone export passed.
+- A three-bot Nära! room reproduced a premature reveal when the last
+  person yet to guess left during a host pause. Fixed the game logic and
+  repeated the sequence with `node --import tsx` and the headless TV.
+  The clock stayed frozen until resume. In a ten-player run with one
+  guess still missing after a departure, resume kept the question open
+  until that player answered. The remaining nine players scored.
+- Re-exported the web TV after the fix. In Chromium, the last guest yet
+  to guess left a paused ten-player game. The TV and both browser phones
+  stayed paused with 11,814 ms on the room clock until the host resumed.
+  Nine players completed all seven questions and returned to the lobby.
+- `xcodebuild` built the iPhone 17 release simulator target. Started
+  `pnpm dev:local` and stopped the first high-load simulator boot. The
+  release build on a separate boot joined a four-player room. The
+  `pnpm e2e:nara` guest reached the keypad and practice result. Maestro
+  spent 48 seconds on one key and the seed timed out before real play.
+  Shortened the waits on animated screens in both flows. Stopped the
+  overloaded simulator before Ordjakten. Both flows still need a clean
+  native run to completion.
+- Android TV accepted ten bots and showed the updated room. The emulator
+  skipped frames and the bot timed out waiting for the first Nära! guess
+  phase. No JavaScript exception appeared in the device log. A second
+  attempt with software rendering restored those ten seats and rejected
+  the new bots because the room was full. Archived only the matching bot
+  snapshot inside the test emulator and retried with two players. The
+  development client remained unresponsive before hosting a fresh room.
+- Retried Android TV alone with `pnpm exec expo start --port 8081
+  --dev-client --offline --no-dev --max-workers 1` from `apps/tv` and
+  a warmed bundle. Android reported startup timeouts for System UI, the
+  TV launcher and Huddle. A second launch reached the React Native entry
+  point, but the capture was black and the room never opened before the
+  check timed out. Stopped the emulator and Metro. The cause of the
+  initial stall remains unconfirmed. Native TV visuals, frame pacing and
+  sound still need verification on a responsive device.
+
+### Studsgolf turns and new courses
+
+- Room Protocol 17 and Studsgolf state version 3 add practice, per-seat
+  course time and shot ownership. Quick plays Slussviken, Guldvallen
+  and Klangisen. Standard continues through the original 18 holes.
+- Exported both clients with `pnpm --filter @huddle/tv export:web` and
+  `pnpm --filter @huddle/phone export:web` on separate local test ports.
+  Chromium completed Quick with a host, a small reduced-motion guest and
+  two bots. Checked QR join, practice, pause during flight, scorecards,
+  replay and room return. A separate timed room confirmed that out-of-turn
+  shots are ignored, both panes stay intact for other players, a departure
+  passes control and a timeout costs one stroke. Verified browser audio
+  playback and captured both motion settings for entry, handoff and exit.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:bundle-seam` on the fresh phone
+  export and `git diff --check` passed after fixing introduced type,
+  animation hook and game palette issues.
+- The iPhone 17 simulator release build passed with `xcodebuild`. The
+  first `pnpm e2e:studsgolf` run stalled at room entry. Fixed an invalid
+  timeout in the revised Maestro flow. The iOS driver then timed out
+  starting under high simulator load. Native phone play remains unverified.
+- Android TV bundled via `pnpm dev:local`. The two-core emulator timed
+  out while loading native modules, before opening its room. No native
+  gameplay result was available. Both simulator sessions were shut down.
+
+### Tornkampen practice and crane motion
+
+- Room Protocol 16 and Tornkampen state version 2 add untimed practice,
+  individual readiness, a single count-in and host pause. The TV resolves
+  the smaller blocks with sideways momentum. Results stay over the lanes.
+- Exported both web apps using the local play script on separate ports.
+  Ran Chromium at 1920×1080 with a host, a reduced-motion guest at 320×570,
+  four bots and a long name. Exercised QR join, Quick setup, practice,
+  pause and resume, readiness, scoring, collapse, bonus, replay and the
+  shutter back to the lobby. A drop at 44,862 ms landed at 45,371 ms
+  and counted. Fixed clipping under the combo lights on the small phone.
+- Ran `pnpm dev:local` and connected six LAN bots to the Android TV
+  emulator. The new shutter initially crashed Android when it removed an
+  animated opacity. Kept opacity attached to the game view. The emulator
+  restored the previous bot room, so the first retry saw duplicate names.
+  Retested with a fresh room through practice, play, a shared win and the
+  lobby. The debug emulator dropped frames and delayed inputs, including
+  with sound off. Reduced overlapping cues, reused crane trajectories
+  and limited pending frame updates.
+- The first Standard capture used an outdated screenshot filename and the
+  second attempted a timed tap after the game clock expired. The follow-up
+  two-player flow waited for the actual phase, paused during play, verified
+  round-one totals in round two and returned to the room.
+- Used Playwright Clock to inspect the TV and guest controller on entry,
+  on release and on return, with and without reduced motion. Corrected
+  a flash of the default game by sending the running view to phones before
+  clearing setup. Return to the room sends the new setup first.
+- Passed `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
+  `pnpm validate:workflow`, `pnpm verify:bundle-seam -- /tmp/tk-live/web/phone`
+  and `git diff --check`. The iPhone 17 simulator Release build passed
+  `xcodebuild`. The first Maestro run stayed on the identity screen after
+  tapping join. Updated the flow to wait for the screen to settle and retry
+  only if the join control is still visible.
+- `HEADLESS_TV_JOIN_HOST=<LAN address> pnpm e2e:tornkampen` passed on the
+  iPhone 17 simulator as the sixth player. The guest tried a practice drop,
+  confirmed readiness, played, saw measurement and reached results. Checked
+  the largest text size in play and restored the previous size. A second
+  capture of both motion settings confirmed that the outgoing lobby kept
+  Tornkampen selected and reduced motion removed button travel.
+- After the guest transition fix, `pnpm --filter @huddle/room-host typecheck`
+  and scoped ESLint passed. The scoped run warned about React plugin
+  resolution in the workspace.
+- Retried Android TV with host graphics and `expo start --no-dev --minify`.
+  Initial launches timed out until `adb reverse tcp:8081 tcp:8083` connected
+  the installed app to Metro. Six bots reached results and returned to
+  the lobby. Input lag remains open. The sampled bot's median command
+  round trip was 4.91 s across eight drops on the emulator and 86 ms
+  across 34 drops in the six-player browser run. Check on a physical TV
+  before deciding whether native timing is acceptable.
+
+### Trivia practice and reveal
+
+- The TV host starts Trivia directly in practice. Room Protocol 15 and
+  Trivia state version 3 cover rehearsal, readiness, the one TV count-in
+  and correct totals.
+- Ran `pnpm play:web --no-open` and played two Quick matches with a host,
+  a reduced-motion guest at 320×568 and eight bots. Reviewed the wipe in
+  each direction, a wrong and right practice tap, readiness, long names,
+  private locks, hold, resume, automatic advance, ties, replay, skipping,
+  cancellation and the return to a full room. Reassigned a duplicate bot
+  avatar in the local setup. A separate Speed match awarded 200 for an
+  immediate correct answer and zero for a timeout. Verified hidden future
+  questions and the unchanged room countdown in Nära!.
+- `pnpm verify:bundle-seam -- .expo/play-web/phone` passed on the fresh
+  export. Used `pnpm sim:status`, `pnpm dev:local` and `pnpm sim:phone`.
+  The sandbox blocked simulator discovery. Retried outside it. The build
+  succeeded and installed despite the wrapper’s ten-second install timeout.
+  Verified the installed bundle with `xcrun simctl`.
+- On the iPhone 17 release build two code-only `pnpm e2e:trivia` runs
+  stopped at join. The release build needs a LAN endpoint. Used
+  `HEADLESS_TV_JOIN_HOST=<Mac LAN IP> pnpm e2e:trivia` and opened the same
+  link with `xcrun simctl openurl`. Maestro passed through the first answer
+  at the largest text size. Adjusted the header and subtitle scaling after
+  seeing the name split across two lines. Rebuilt with `xcodebuild`,
+  installed and launched via `xcrun simctl` and repeated the same LAN
+  Maestro command without manually opening the link. It passed and the
+  name and instruction now fit. Restored the simulator's text size.
+- Launched `huddle_tv` with the Android emulator and `adb` against
+  the TV Metro bundle. System UI stopped responding during cold boot.
+  Retried after the room opened. Ten bots played all three Quick questions,
+  held and advanced reveals, reached tied final scores and returned to
+  the same room. Reviewed captures with long names. The slow emulator
+  could not establish real-device motion smoothness or speaker quality.
+- `pnpm typecheck`, `pnpm lint`, `pnpm validate:workflow` (including
+  architecture), `pnpm validate:packs` and `git diff --check` passed. Fixed
+  an unsupported StyleSheet constant, an effect updating state directly
+  and unnamed memo components introduced during implementation.
+
 ### Party flow and replay
 
 - Ran `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture`,
@@ -155,7 +356,7 @@ Most recent first.
 - Ran `pnpm --filter @huddle/tv export:web` and
   `pnpm --filter @huddle/phone export:web`. The fresh phone export passed
   `pnpm verify:bundle-seam -- .expo/play-web/next-phone`.
-- Played all six games through results and replay with local browsers and
+- Played the full catalog at the time through results and replay with local browsers and
   bots. Checked QR and manual join, small screens, reduced motion, suggestions,
   host transfer, player limits, cancelling an exit and leaving during play.
   Two standard Nära! matches in one room showed 28 distinct questions.
@@ -326,7 +527,7 @@ Most recent first.
   initial and compact TV tickets, enlarged ticket and host phone ticket.
   Chromium and WebKit opened the LAN link, joined as host and guest,
   restored seats after phone and TV reloads and answered a Trivia question.
-- Ten independent Chromium phone browsers completed Trivia, Soffpanelen
+- Ten independent Chromium phone browsers completed Trivia
   and Nära! on the Mac display, including the halfway standings in a
   14-question match.
   Ten WebKit phones also completed Trivia. Checked host and guest views,
@@ -362,7 +563,7 @@ Most recent first.
 - `pnpm e2e:nara` covers a guest suggestion, selecting a number, locking
   the guess and showing the private result.
 
-### Soffpanelen and the shared room
+### The shared room
 
 - Room Protocol 6 introduced the two-game picker. Huddle keeps the seats on the TV while
   phones browse. Suggestions are tied to seats. The host applies a game
@@ -387,11 +588,6 @@ Most recent first.
 - Removed the separate Ready screen, unused commands and duplicate TV
   routing. The crowded-room and host-handoff flows watch the live lobby.
   The Trivia fixture uses the same countdown as a host phone.
-- Ran `pnpm e2e:soffpanelen` on an iPhone 17 simulator with maximum text
-  and reduced motion enabled. It passed game suggestions, the countdown,
-  changing a vote, a tied reveal and guest permissions. Restored the
-  previous simulator preferences. The large-text capture prompted a
-  shorter countdown header so the room code no longer crowds the name.
 - Ran `pnpm --filter @huddle/phone exec expo export --platform ios --max-workers 1 --output-dir <dir>`
   and `pnpm verify:bundle-seam -- <dir>`. The export passed and contained
   neither question pack. The running Metro bundle still contained an
@@ -401,9 +597,7 @@ Most recent first.
   the old Ready flow. The first headless emulator retry timed out during
   startup before a room opened. The Android TV emulator retry passed with
   ten long-named bots. The tenth join stopped a Trivia countdown, a guest
-  stopped the next countdown, and Soffpanelen returned to the same ten
-  seats with five questions and 45 seconds selected. The captures prompted
-  a word-boundary adjustment for long names on the sofa.
+  stopped the next countdown.
 
 ### Trivia final scoreboard
 

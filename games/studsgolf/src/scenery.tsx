@@ -35,7 +35,7 @@ function Weather({ hole, t }: { hole: number; t: number }) {
     position: 'absolute', left: (t * 42 + i * 246) % width, top: 595 + 62 * Math.cos(i * 8),
     width: 16 + 12 * Math.cos(t + i), height: 4, backgroundColor: ink.honey, borderRadius: 2, opacity: 0.31,
   }} />)}</>;
-  const lights = hole === 0 ? [[698, 80, 0]] as const : hole === 5 ? [[803, 67, 0], [1866, 98, Math.PI]] as const : [];
+  const lights = hole === 0 || hole === 18 ? [[698, 80, 0]] as const : hole === 5 ? [[803, 67, 0], [1866, 98, Math.PI]] as const : [];
   return <>
     {[54, 2632].map((x, i) => <Art key={x} source={require('../assets/buoy.png')} x={x}
       y={(i ? 440 : 490) + 4 * Math.sin(t * 2 + i)} w={58} h={62} angle={0.15 * Math.sin(t * 1.7 + i)} />)}
@@ -57,15 +57,15 @@ function Weather({ hole, t }: { hole: number; t: number }) {
   </>;
 }
 
-export function Scenery({ hole, time, hits = [], at = 0, pocket = false }: {
-  hole: number; time: number; hits?: Hit[]; at?: number; pocket?: boolean;
+export function Scenery({ hole, round, time, hits = [], at = 0 }: {
+  hole: number; round: number; time: number; hits?: Hit[]; at?: number;
 }) {
   const reduced = useContext(Reduced);
   const course = courses[hole]!;
   const { cup, boost, pads, world, crab, sky } = course;
   const t = reduced ? 0 : time;
   return <>
-    {!pocket && <Weather hole={hole} t={t} />}
+    <Weather hole={hole} t={t} />
     {course.mill && <Art source={require('../assets/mill.png')} x={681} y={48} w={400} angle={time * 0.95} />}
     {crab && <Art source={require('../assets/crab.png')} x={crab[0]} y={crab[1] + Math.sin(time * 1.48) * crab[2]}
       w={240} h={150} angle={0.08 * Math.sin(t * 3)} />}
@@ -100,7 +100,7 @@ export function Scenery({ hole, time, hits = [], at = 0, pocket = false }: {
       w={23 + Math.sin(t * 4) * 11} angle={t} />}
     {boost && [-1, 0, 1].map(k => <Art key={k} source={require('../assets/jet.png')}
       x={boost[0] + k * 40} y={boost[1] - k} w={40} h={70} opacity={0.73 + 0.27 * Math.cos(t * 5 - k)} />)}
-    <Art source={flags[hole]} x={cup[0] + 30} y={cup[1] - 51} w={140} h={170} angle={Math.sin(t * 3) * 0.026} />
+    <Art source={flags[round]} x={cup[0] + 30} y={cup[1] - 51} w={140} h={170} angle={Math.sin(t * 3) * 0.026} />
     {pads.map(([x, y, radius], i) => {
       const hit = hits.find(h => h.pad === i && at - h.at < 295);
       const pulse = hit && !reduced ? 1 + 0.11 * Math.sin((at - hit.at) / 295 * Math.PI) : 1;

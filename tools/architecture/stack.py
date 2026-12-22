@@ -57,8 +57,6 @@ def validate_stack(root: Path = ROOT) -> None:
     for app in ("phone", "tv"):
         manifest = root / "apps" / app / "package.json"
         payload = json.loads(manifest.read_text(encoding="utf-8"))
-        if payload.get("dependencies", {}).get("@expo-google-fonts/baloo-2") != "0.4.2":
-            fail(f"{app} must pin @expo-google-fonts/baloo-2@0.4.2")
         if payload.get("dependencies", {}).get("@expo-google-fonts/bricolage-grotesque") != "0.4.2":
             fail(f"{app} must pin @expo-google-fonts/bricolage-grotesque@0.4.2")
         if payload.get("dependencies", {}).get("@expo-google-fonts/dm-sans") != "0.4.2":

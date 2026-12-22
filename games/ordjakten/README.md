@@ -1,6 +1,6 @@
 # Ordjakten
 
-The TV uses 96 prepared boards per size. Each board maps to the accepted
+The TV uses 96 prepared boards per size. One 5×5 board is reserved for practice. Each board maps to the accepted
 spellings that can be traced on it. The generator keeps Swedish letters and
 inflections, filters out proper names by part of speech, skips compound-only
 forms and limits words to 3–16 letters. Each grid has at least 25 words of

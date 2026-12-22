@@ -379,21 +379,13 @@
           "alpha": true,
           "sha256": "67afad2e71fe1bcdba553ac04f82adec9fd9a4883e873b69b8a92eb024915968"
         },
-        "games/soffpanelen.png": {
-          "size": [
-            720,
-            720
-          ],
-          "alpha": true,
-          "sha256": "ea05a6279fe70ed87b49825179d0882a60a1fcd4c91f9f2e9ca57a72507b6ce8"
-        },
         "games/nara.png": {
           "size": [
             720,
             720
           ],
           "alpha": true,
-          "sha256": "1d0624aca6adb42a761fc1f1b0945e91728e90bff839302dd7f2a05e1355bdad"
+          "sha256": "c4fe8aa971d33cbc96346de8ec894884f75f0e698c7dd3dd10dd7d1db1f86c96"
         },
         "games/ordjakten.png": {
           "size": [
@@ -424,37 +416,69 @@
     "games/trivia/assets": {
       "label": "Trivia runtime",
       "files": {
-        "brass.png": {
+        "again.png": {
           "size": [
-            400,
-            112
+            96,
+            96
           ],
           "alpha": true,
-          "sha256": "41958f24158569c10a3233be26b9e1fc7e1f83cdadf4d3da909489a32103cafe"
+          "sha256": "e3e5ae756b073b8eca6699e738efa591a7a73f4fa738e8e10f84d52843f170c1"
         },
-        "bulb.png": {
+        "beams.png": {
           "size": [
-            160,
-            160
+            1280,
+            720
           ],
           "alpha": true,
-          "sha256": "a23eaa7c82a6670320e51119b5f4ba29036d643097c91c8f31ade6683a4cd66e"
+          "sha256": "2987516a8eaa247aca6bf5e31db75739159a1181ae03f34874fd2079edb70f39"
+        },
+        "blink.png": {
+          "size": [
+            680,
+            468
+          ],
+          "alpha": true,
+          "sha256": "f7f42462c28ee41984e85beebe9594f69917f3de45941dd183ae64a8ae5b5b0e"
+        },
+        "check.png": {
+          "size": [
+            96,
+            96
+          ],
+          "alpha": true,
+          "sha256": "ea53acabb854bcfe6bdbd1728d2d6a9345761823ee375bf60653cd5aae7a4ff7"
+        },
+        "chevron.png": {
+          "size": [
+            96,
+            96
+          ],
+          "alpha": true,
+          "sha256": "8c096934336c244850c6f856b302ff24dc54b03da7894ac01244e6aec7c04d70"
         },
         "clock.png": {
           "size": [
-            160,
-            160
+            96,
+            96
           ],
           "alpha": true,
-          "sha256": "85d95ca2c54d6a155af0a136d31e04f2a26117d85927c3e5cf9c0f21fedd99ae"
+          "sha256": "ea071ce79b7fee3616085791f9a406eb160e9a9730dc0022f974ea12b955e804"
+        },
+        "close.png": {
+          "size": [
+            96,
+            96
+          ],
+          "alpha": true,
+          "sha256": "c85914ce0a2950e3f14def946240e8da69fab75a2d467f29afa8a0f56393a362"
         },
         "controller.jpg": {
           "size": [
-            1000,
-            2160
+            640,
+            1280
           ],
           "alpha": false,
-          "sha256": "5d55b8f0309053107749b855a3fdc3d907bfc243538bccdcfc09f75aa524ceb4"
+          "sha256": "5a53d10e8d13eeb5b39ce9fd51c49eea2c557adca300b99ce41abfef499e9d04"
         },
         "crown.png": {
           "size": [
@@ -464,53 +488,45 @@
           "alpha": true,
           "sha256": "51376cb8fcaa211ad6d65b0cd8d7788ac9d7067ff43e0dbb0382c620c0d42a9d"
         },
-        "eye.png": {
+        "glint.png": {
           "size": [
-            160,
-            160
+            680,
+            468
           ],
           "alpha": true,
-          "sha256": "3e8ef30afd1d467901633507375bb3dc8c2fc29d4cb19b6f13afaf846c198167"
-        },
-        "eyes.png": {
-          "size": [
-            160,
-            138
-          ],
-          "alpha": true,
-          "sha256": "1a9dee0c154aef69985154b03564c0f37c3666777e2dfd710a06ac2d3d184392"
-        },
-        "floor.png": {
-          "size": [
-            2400,
-            432
-          ],
-          "alpha": true,
-          "sha256": "8d037024e212e22bc1c281b99660fa1accea9df7568ea745c3c8b7e7a844b3a3"
-        },
-        "key.png": {
-          "size": [
-            500,
-            500
-          ],
-          "alpha": true,
-          "sha256": "b22ea87db678828b49b8b6c2a4e8bbd34e7ae3e6c844040ff390ff5192ed7e01"
+          "sha256": "a22f674c5ded90d8b969ce5f307a5d5d49d13568e4e654db768871977b2e8ac6"
         },
         "lock.png": {
           "size": [
-            320,
-            320
+            96,
+            96
           ],
           "alpha": true,
-          "sha256": "6c4c13759b5e558f2066b569e0cbe90a968f15e4dce00164b874f51d8ba04e8c"
+          "sha256": "43dfa44d8f4889a5e0b7c2ecff95dc399a15fa69f713be2ba5e490a448238cd0"
+        },
+        "more.png": {
+          "size": [
+            96,
+            96
+          ],
+          "alpha": true,
+          "sha256": "5a473497b02f87952f34bb54cd2b0f0eb43d5acb015448bf79048625cca351bc"
         },
         "pause.png": {
           "size": [
-            160,
-            160
+            96,
+            96
           ],
           "alpha": true,
-          "sha256": "4bfee4e7becfcf67744040ca9e8346eaf661ee0889bbaf69938e29442b42ddbd"
+          "sha256": "c513b5b15a2525df96058bc50da16ea0d58d2ec98ffbd0e319e103a022724934"
+        },
+        "planet.png": {
+          "size": [
+            680,
+            468
+          ],
+          "alpha": true,
+          "sha256": "fc668dd685aa7f406f3312f022bd458366001554671a95d0a494f2fb17e11e26"
         },
         "play.png": {
           "size": [
@@ -520,242 +536,37 @@
           "alpha": true,
           "sha256": "79b99d1acc99c75a079e7a64038cd62fa863072911887b79ed6decf09fdb94a7"
         },
+        "rays.png": {
+          "size": [
+            880,
+            736
+          ],
+          "alpha": true,
+          "sha256": "3b68b972e8ca9d605227f25fed4cb7dff06c367a346617308d29ec82acdce5c0"
+        },
         "stage.jpg": {
           "size": [
-            2560,
-            1440
+            1920,
+            1080
           ],
           "alpha": false,
-          "sha256": "bb09c6eed21288f89c6b17d82ba97f98aec33701198904e9cab8f79fdd22fd66"
+          "sha256": "a23a0dd3c64ec6386d018a70408ec7fb7d8530fe8ff3aaafae46d8d64111b41c"
+        },
+        "tv.png": {
+          "size": [
+            96,
+            96
+          ],
+          "alpha": true,
+          "sha256": "35270e1da459f6ead0f35e353b69fcd612dcc1504a9971bea5d8a2eaf24f7ec5"
         },
         "wing.png": {
           "size": [
-            160,
-            160
+            132,
+            165
           ],
           "alpha": true,
-          "sha256": "2b0fe658e3958b25df3cdbda01931d65cdd7bc8639c0e46b2319b4706d1f03c2"
-        }
-      }
-    },
-    "games/soffpanelen/assets": {
-      "label": "Soffpanelen runtime",
-      "files": {
-        "again.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "f641c051dec3713a521383e2941b19b49c1060902b3fc2630e5f1e24e5389cde"
-        },
-        "back.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "9393ab8db2bcb2665379b944ba6d9c47f257e6770422cb5e02ff2fd70fd2d9d1"
-        },
-        "books.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "504cabea852648cd782464c1eb5486eb5e8fe17f0e916894869bd7c90d0fd9c6"
-        },
-        "broom.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "e16077ef322cad54dbe1ce169026a5b11e93bbacd61f0670ce8dcc4adbdb9b77"
-        },
-        "cat.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "3115e4bfade6986f57cb7ae814323eff6964e26742e5bb83bcc28a84cad78326"
-        },
-        "chart.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "89cfab809fe17d24fb9cb5658273c97cfcda823583a9cd35eff923d12de4d82d"
-        },
-        "check.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "e64cd48a4c497a1be2b943c8510f7884851939418056eb2dd0a752b766f334ca"
-        },
-        "clock.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "bf6624d8a1caf0246d09d379d040014e259f3bb6c5cf1ed68ca66820552c1aea"
-        },
-        "coffee.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "d7fb64f7c8293ce8ae93751558a62fe0d44918831ae2061f896cdc0dc7f3bc22"
-        },
-        "coins.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "4548c7ed7d8312d59bf13d2a97425e405fdf094f86eab1c1e8495016ec852dcd"
-        },
-        "crown.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "d0fd33b6d79276b94a396024c4eb2bd58cb98407bad1768ef5ccb0be677c22f6"
-        },
-        "duck.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "1247d636baf1a21326d783555cbfc7643dfe44bcd592ccb48fdaf2e9bb625500"
-        },
-        "game.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "58e7ce93c7efe8c15726081033436103d6bbc839d65f6d835bff40f4b0e6eb6b"
-        },
-        "glass.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "71497e40313a666e99a0491ccf463889482dba7323555f46b6424730cfe7f552"
-        },
-        "mic.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "dc713108fbd44e324962c504f96cda46331a6b651c295f414b58eeedab1269a5"
-        },
-        "moon.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "aeec02ea93b33964c05687945c0794da71e36d5eecf3f81801f109958b14aa3f"
-        },
-        "next.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "f6573d6853db709f2e628ca48a7ba85a79575ffd07781e2989eaf2c2405b238e"
-        },
-        "padlock.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "baf87a45e6e8c66c96c0772bfe1f5e1da41e8f3c93fbfa57668f4c0285c6dc60"
-        },
-        "phone.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "59fc63de4b7d29b1d2728e314bb8b1168c734b90f8d8b0fb5fabf389cca2dd96"
-        },
-        "pizza.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "b9d37e132d5a36c0969b97819e70305a4bb103557f158c965addd1fbce33fc75"
-        },
-        "plate.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "6ce0014ce035e3d7c550bb5e7be4cb9328b0061829edd5c92b6b225c3d3e91ba"
-        },
-        "popcorn.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "0d2c1166b34f2b4321ba64df074d0133016af5aaf12b78038cdd98e784620ced"
-        },
-        "rays.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "b5b3c2261268efe1a078bf19a130b78efd16cab59bc191e175e77cd50970ca5e"
-        },
-        "remote.png": {
-          "size": [
-            252,
-            238
-          ],
-          "alpha": true,
-          "sha256": "9cf36c6736f31701ea7d8630ac25ed5fa51fbf98ebedc99661b3f3558e57f562"
-        },
-        "star.png": {
-          "size": [
-            180,
-            180
-          ],
-          "alpha": true,
-          "sha256": "c5e59eea406d221a2feab50dcd8d2d0aff1309218157cdb3167c8adb8f6160b0"
-        },
-        "studio.jpg": {
-          "size": [
-            1536,
-            864
-          ],
-          "alpha": false,
-          "sha256": "8d31340b0069d1ef8659018a08a66a016fb47f9c03a158bd9bcf365c532ecaf7"
-        },
-        "watch.png": {
-          "size": [
-            400,
-            400
-          ],
-          "alpha": true,
-          "sha256": "6722af1ea3841bed557fe95dafdc2fb574789ed3f7ca36028ba6cc0eca704063"
+          "sha256": "b2625c55f7c67a05651c13a237a68dbb513d74a1c5bb681790b01a971efd232d"
         }
       }
     },
@@ -769,86 +580,6 @@
           ],
           "alpha": true,
           "sha256": "8c5b04a24df297725476615af3b49943abc5b2874c4b5d9b680791ffd6e7932a"
-        },
-        "balloon-0.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "6467a4f8fd3bd55b4a101a65ae7d0055ca2b77620d397e35b0f160f8f476c6cf"
-        },
-        "balloon-1.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "b3613fe3d646fd9e4bfee263d4b48a78766e3ca34f4b783f2eda8da078fbc3a7"
-        },
-        "balloon-2.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "d8a2647a28963111d798330b02ddf7eebbdce29fff55e919538801d6885458f8"
-        },
-        "balloon-3.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "eeb2d88aaa055f0d397db273616df67ad156c2c0dbeeb005cafde0284a443738"
-        },
-        "balloon-4.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "bff8a0819215b62a1b512e1901c05e68ac0bf8ac67e766bacd7088ad28a31d78"
-        },
-        "balloon-5.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "5d6900284776ebce1acfaa29515db8ac79d68d93aed7e1e2b70b878aed0081f7"
-        },
-        "balloon-6.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "8184d3b42c854437185c33632b58fd37339db452eb6a7cbd95f6769c575eb7bb"
-        },
-        "balloon-7.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "45ef6ff421780c2a971390501125d4caffc988873db52f0f7d411ae23b233fe2"
-        },
-        "balloon-8.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "fe3a4fd63ed7b9aae8eab1d7cc39ece9bfd0c59c96264bc2a588a9d3c61f45e8"
-        },
-        "balloon-9.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "23a61696790562b5b6e012243bd355ae89134c84beff3a02264d8dd6c02db45a"
         },
         "check.png": {
           "size": [
@@ -874,14 +605,6 @@
           "alpha": true,
           "sha256": "ce3ad9321a5dc6a636c2d985e06309056a65d57d4330638c6c851846069f605d"
         },
-        "haze.png": {
-          "size": [
-            24,
-            1080
-          ],
-          "alpha": true,
-          "sha256": "270f1d870b9731c3b6c623f4ba463f6d12eabce85a626bf6a85d62510dd3eeee"
-        },
         "lock.png": {
           "size": [
             152,
@@ -905,14 +628,6 @@
           ],
           "alpha": true,
           "sha256": "0bf955f457ad79e7f4be026075cb0febb00e223afb9f0faa31e52fdfa357097e"
-        },
-        "rim.png": {
-          "size": [
-            480,
-            725
-          ],
-          "alpha": true,
-          "sha256": "c9d6bbd1d5817a933634998af72d985e3e36d394acda9b8d4dfa1bd2211d76d4"
         },
         "sky.jpg": {
           "size": [
@@ -974,22 +689,6 @@
           ],
           "alpha": true,
           "sha256": "c0b76eff75b6a933552dbfc5e7634c2deef37d7ba7774c623a7d3da3ec22e171"
-        },
-        "cup.png": {
-          "size": [
-            360,
-            348
-          ],
-          "alpha": true,
-          "sha256": "eaa732fc7a0d256a2ae14f152e06198b1b9e3e71040d3143c7bdc056b1874428"
-        },
-        "flag.png": {
-          "size": [
-            156,
-            156
-          ],
-          "alpha": true,
-          "sha256": "509763ce13fd575e5873a8c2030cedab381ebdb930f6825476368d83c842394e"
         },
         "foam.png": {
           "size": [
@@ -1378,7 +1077,7 @@
             244
           ],
           "alpha": true,
-          "sha256": "f0287cd5421868f29dcdef9dfe6039aafa8c1fe83b9f2ce50a62467649086b05"
+          "sha256": "125e6b29125ac001881a2fbe2a4ee18b425e8fa611669d2c2e939246a7acc0fc"
         },
         "felt.jpg": {
           "size": [
@@ -1883,51 +1582,195 @@
           ],
           "alpha": false,
           "sha256": "3ad3aba746916d0d5fc0b127952634cca2bfdde8b8cdc237c33273b4d7509901"
+        },
+        "badge.png": {
+          "size": [
+            360,
+            330
+          ],
+          "alpha": true,
+          "sha256": "1d46c5bdc6690b2aea2d32f6ee383c607a47b2cfef563f99ce116a755d696663"
+        },
+        "flag-18.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "e78af145c5617bd4fd17a17764ce7814cc0a317f18af2e5ce497d1f3e38fd105"
+        },
+        "flag-19.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "3087b204b3483ccf0ca2a96c02b414e10c99ac1c28037c6fc9bfc9caef704e11"
+        },
+        "flag-20.png": {
+          "size": [
+            280,
+            340
+          ],
+          "alpha": true,
+          "sha256": "6d68eb29943d1cde58c24d66e387f948d3a3b0a189c37f025e8848033b19ec1e"
+        },
+        "hole-18.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "11438ebe410ee88c6bb31f7a90223cc38efa0b6eb9d07281d8cdb715ccbaffe6"
+        },
+        "hole-19.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "17bdec2e46f45a892d66432eed65b06d2d38007ac95dcecb6fc7ea433fda662d"
+        },
+        "hole-20.jpg": {
+          "size": [
+            2680,
+            1650
+          ],
+          "alpha": false,
+          "sha256": "1533bd6307ff52e7cd94e024cb7e62b2407f4fd0ce78b050e66908ced7527f66"
+        },
+        "lock-0.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "d37bea38bbe878584e2d4e1c842727c456537110f14c0548b21d358111f053e7"
+        },
+        "lock-1.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "80eea0035331ac39d0198c7e50fc821d7d428dad96fcf475fe71c86e43c762bb"
+        },
+        "lock-2.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "2d69b9a800cd168ec71546e8c98bc3ac4150308db3cbeccb486bda22081b63ba"
+        },
+        "lock-3.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "e0af15ae406c294bacfe8616b0830a05090c4685fcb35d934236c5ab2b7a9228"
+        },
+        "lock-4.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "d3ff8cda5b1335acc8f2460f0f10710e3c3cb37eed80f84ec929a93505bf6348"
+        },
+        "lock-5.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "fa82661d1983a7d87cc677619b1e86ad3acb9286127947ce45a0f31710684025"
+        },
+        "lock-6.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "1ccce35f4c9bf3a6c145caa0e6ad921ac7cc52b0698cc01d0134c3d9b75a9356"
+        },
+        "lock-7.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "2f2c50f9c7b62f1b388f81defed070a6b5bfbf2503adfd1296a2744f0da22dd7"
+        },
+        "lock-8.png": {
+          "size": [
+            652,
+            354
+          ],
+          "alpha": true,
+          "sha256": "60dc41016726813b9373f342caa7c3fefb3fbf33f2a034911049bd519db4c51f"
+        },
+        "pane-0-0.png": {
+          "size": [
+            180,
+            768
+          ],
+          "alpha": true,
+          "sha256": "5864af5630334e491822cfd9193abcfa8296e339967aad48de333e536b36c0e7"
+        },
+        "pane-0-1.png": {
+          "size": [
+            180,
+            768
+          ],
+          "alpha": true,
+          "sha256": "7b28c9f8ab9a2640de789aac86576d91d38cc0788f5cb2951fcb201b88bff01a"
+        },
+        "pane-1-0.png": {
+          "size": [
+            180,
+            828
+          ],
+          "alpha": true,
+          "sha256": "98a5fa649a1fe7b0c87b2b8283c347b82fea434befd8e8f813e205ac9b35aa72"
+        },
+        "pane-1-1.png": {
+          "size": [
+            180,
+            828
+          ],
+          "alpha": true,
+          "sha256": "4ca7905ffae41871677f383316668bdffc871dec96f16a83f3e6da33cb4bd688"
+        },
+        "wordmark-1.png": {
+          "size": [
+            904,
+            244
+          ],
+          "alpha": true,
+          "sha256": "8ad1d6e6444a0cc7718faa925f1c76233720fe15ad8024ba947e25b84ac335f9"
+        },
+        "wordmark-2.png": {
+          "size": [
+            904,
+            244
+          ],
+          "alpha": true,
+          "sha256": "ee4cf14f0142b540d89f4f9e2c6dc2b65e5bc1dac7042eede324f6803730a001"
         }
       }
     },
     "games/tornkampen/assets": {
       "label": "Tornkampen runtime",
       "files": {
-        "city.jpg": {
-          "size": [
-            1440,
-            810
-          ],
-          "alpha": false,
-          "sha256": "d2f874f3869901e510ca4ba45dc3ff40ca09bca81e96f3ca9b280557f1e6fd42"
-        },
-        "haze.png": {
-          "size": [
-            8,
-            296
-          ],
-          "alpha": true,
-          "sha256": "5de746690dfb9f07880bfb3c4ec3fd5f7e04867d4c2194a1cc313f002dafc981"
-        },
         "day.jpg": {
           "size": [
             1440,
             810
           ],
           "alpha": false,
-          "sha256": "0129379b319d3ff460a12ef3e29edc9f8fb61dd6093d5cfc217e4ee96b989ef6"
-        },
-        "orbit.jpg": {
-          "size": [
-            1440,
-            810
-          ],
-          "alpha": false,
-          "sha256": "df82e631b136627e5db935c6e26e208e5d068e8464eb280a47109835660338f8"
-        },
-        "finale.jpg": {
-          "size": [
-            1440,
-            810
-          ],
-          "alpha": false,
-          "sha256": "bfd8088c27616edc9c09d4b1a2d4169fa3d4f1248a897222812fa605dafd8c5f"
+          "sha256": "e9a9f20916536ad7e504266e8ea6acf456ec6b73442025695305bdbbfd9ae506"
         },
         "cloud.png": {
           "size": [
@@ -1939,11 +1782,11 @@
         },
         "sun.png": {
           "size": [
-            460,
-            460
+            600,
+            600
           ],
           "alpha": true,
-          "sha256": "2153ec1f359c45d44f9fd2ab7f4cda0da6350ed688540ebac7f34551f2526e61"
+          "sha256": "b31210642b1c5b31fc687017f10e30333c7a06ff34783910299bd4e7187a9e1f"
         },
         "bird.png": {
           "size": [
@@ -1960,22 +1803,6 @@
           ],
           "alpha": true,
           "sha256": "13b7b6b632422815189cbae9c26f9b411b0b398becc71a8382de133376ed0481"
-        },
-        "balloon-1.png": {
-          "size": [
-            280,
-            372
-          ],
-          "alpha": true,
-          "sha256": "60118d774bb3324c673489752981d5ae12237c96cfd17cdfbb39a837e6e69c5c"
-        },
-        "balloon-2.png": {
-          "size": [
-            280,
-            372
-          ],
-          "alpha": true,
-          "sha256": "12ae7e1fbacd9d06da7bd0b0760ae7d7c016fa7bf6d1abdf9a7e55bf9533b205"
         },
         "plane.png": {
           "size": [
@@ -2017,14 +1844,6 @@
           "alpha": true,
           "sha256": "98a3a1eeb59edaf85b3b79a560d3f95642942bd9ecc9c830a7a7fe760ad98ae3"
         },
-        "cup.png": {
-          "size": [
-            548,
-            440
-          ],
-          "alpha": true,
-          "sha256": "6427c448eef3906991a4b2830360bb4a406e0d32659f42ac737ec9d862d9021d"
-        },
         "stripe.png": {
           "size": [
             2880,
@@ -2032,14 +1851,6 @@
           ],
           "alpha": true,
           "sha256": "203b0fbed13673c5ae261874defbf8e031ce6a03b766fd0046f76894b47b4d80"
-        },
-        "foundation.png": {
-          "size": [
-            472,
-            128
-          ],
-          "alpha": true,
-          "sha256": "eceee69f6d8908f48329e6f6b4fe064dff7f97a59938a0d4732dc9211714d062"
         },
         "hook.png": {
           "size": [
@@ -2056,14 +1867,6 @@
           ],
           "alpha": true,
           "sha256": "ae115ec56065c78639d933b6d8a8beee00e334cae1b358bb62410a8f2dd7c5d7"
-        },
-        "crack.png": {
-          "size": [
-            64,
-            112
-          ],
-          "alpha": true,
-          "sha256": "e273c2f26c42eaf105460e8c94eeebdce99f07cd296729a9610633420d7f7432"
         },
         "pointer.png": {
           "size": [
@@ -2096,14 +1899,6 @@
           ],
           "alpha": true,
           "sha256": "218b83d859a01fff0f429486da0ab8d849cdbf75cfeef283d2c95606c4387d6b"
-        },
-        "rush.png": {
-          "size": [
-            804,
-            104
-          ],
-          "alpha": true,
-          "sha256": "7c15ebc2f9c4550cb342b4f6d38eb485ad849913a20c1b4e148e25eff206695e"
         },
         "ruler.png": {
           "size": [
@@ -2627,27 +2422,67 @@
         },
         "socket.png": {
           "size": [
-            1020,
-            1068
+            640,
+            640
           ],
           "alpha": true,
-          "sha256": "bc64ca2ae10778064c6f85da58bf4d91f36874ab626db7097839adee3e36746b"
+          "sha256": "76efc3b6863c3521ede6a6ac1c0c203048bf1b23cb71de6da71d5404f000515a"
         },
         "knob.png": {
           "size": [
-            852,
-            852
+            512,
+            512
           ],
           "alpha": true,
-          "sha256": "2b2dfa88b02249b11648aa777efc4540e5c3e2fa97aec372fb0745fcd1f0864e"
+          "sha256": "f724d6a9c58b6a61ebad4af1c8308be98d0d47c833be9393948ebec20f8e3b14"
         },
         "down.png": {
           "size": [
-            252,
-            180
+            160,
+            112
           ],
           "alpha": true,
-          "sha256": "9e8973be43f28fcf67d11b383322a3dd8888895d8729b249fc0674fb2368504c"
+          "sha256": "be112a164e01350b900ee31f3dfeb423184d6918324f312e7361dd337acc3093"
+        },
+        "boat.png": {
+          "size": [
+            268,
+            132
+          ],
+          "alpha": true,
+          "sha256": "7ce4abdf33f96b2664077e89b8fa182f42906c05ea1e3e8766a58f31ea21acb6"
+        },
+        "dusk.png": {
+          "size": [
+            12,
+            400
+          ],
+          "alpha": true,
+          "sha256": "69f1e9a4bcd5bcdb1a9c69c0b2d6205fcafdb26e40a34c489593c737a2d5a4cd"
+        },
+        "harbor.png": {
+          "size": [
+            1440,
+            480
+          ],
+          "alpha": true,
+          "sha256": "6b7fdf20a711c957db46fef86750d1ad661fb2c341958bb66ae81fbcfba4c228"
+        },
+        "night.jpg": {
+          "size": [
+            1440,
+            810
+          ],
+          "alpha": false,
+          "sha256": "d64d1ddcaa9cac355f20b46d96fb4579f74a0ce5ddbe2ce8cec1382c5ebfd328"
+        },
+        "shutter.jpg": {
+          "size": [
+            480,
+            480
+          ],
+          "alpha": false,
+          "sha256": "46229e554a07f67fccb04f0ed0e0ecaf4fad0ed5db1aa7f739eeac10067644ff"
         }
       }
     }

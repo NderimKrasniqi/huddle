@@ -1,88 +1,42 @@
-import type { TvGameScreenProps } from '@huddle/domain';
-import { useEffect, useRef } from 'react';
+export const stageSounds = {
+  enter: require('../sounds/enter.wav'),
+  exact: require('../sounds/exact.wav'),
+  exit: require('../sounds/exit.wav'),
+  flip0: require('../sounds/flip0.wav'),
+  flip1: require('../sounds/flip1.wav'),
+  flip2: require('../sounds/flip2.wav'),
+  flip3: require('../sounds/flip3.wav'),
+  flip4: require('../sounds/flip4.wav'),
+  flip5: require('../sounds/flip5.wav'),
+  flip6: require('../sounds/flip6.wav'),
+  flip7: require('../sounds/flip7.wav'),
+  flip8: require('../sounds/flip8.wav'),
+  flip9: require('../sounds/flip9.wav'),
+  near: require('../sounds/near.wav'),
+  next: require('../sounds/next.wav'),
+  ready: require('../sounds/ready.wav'),
+  seal0: require('../sounds/seal0.wav'),
+  seal1: require('../sounds/seal1.wav'),
+  seal2: require('../sounds/seal2.wav'),
+  seal3: require('../sounds/seal3.wav'),
+  seal4: require('../sounds/seal4.wav'),
+  start: require('../sounds/start.wav'),
+  sweep: require('../sounds/sweep.wav'),
+  tick: require('../sounds/tick.wav'),
+  win: require('../sounds/win.wav'),
+};
 
-import type { State } from './state';
-
-const locks: number[] = [
-  require('../sounds/lock-0.wav'), require('../sounds/lock-1.wav'), require('../sounds/lock-2.wav'),
-  require('../sounds/lock-3.wav'), require('../sounds/lock-4.wav'), require('../sounds/lock-5.wav'),
-  require('../sounds/lock-6.wav'), require('../sounds/lock-7.wav'), require('../sounds/lock-8.wav'),
-  require('../sounds/lock-9.wav'),
-];
-const guesses: number[] = [
-  require('../sounds/guesses-1.wav'), require('../sounds/guesses-2.wav'), require('../sounds/guesses-3.wav'),
-  require('../sounds/guesses-4.wav'), require('../sounds/guesses-5.wav'), require('../sounds/guesses-6.wav'),
-  require('../sounds/guesses-7.wav'), require('../sounds/guesses-8.wav'), require('../sounds/guesses-9.wav'),
-  require('../sounds/guesses-10.wav'),
-];
-const sun: number = require('../sounds/sun.wav');
-const lift: number = require('../sounds/lift.wav');
-const hit: number = require('../sounds/hit.wav');
-type Factory = NonNullable<TvGameScreenProps<State>['createSound']>;
-
-export function useSounds(state: State, createSound?: Factory, personalId?: string) {
-  const tv = personalId === undefined;
-  const count = state.seats.length;
-  const me = state.seats.findIndex(seat => seat.playerId === personalId);
-  const enabled = state.sound !== 'off' && (tv || (state.sound === 'all' && me >= 0));
-  const play = useRef<(asset: number) => void>(() => {});
-  const previous = useRef(state);
-  const lastLock = useRef(0);
-
-  useEffect(() => {
-    if (!createSound || !enabled) return;
-    const voices: ReturnType<Factory>[] = [];
-    const initial = tv ? locks.slice(0, Math.min(3, count)) : [locks[me]!];
-    for (const asset of initial) {
-      try { voices.push(createSound(asset)); } catch {
-        for (const voice of voices) voice.remove();
-        return;
-      }
-    }
-    let next = 0;
-    play.current = asset => {
-      const slot = next++ % voices.length;
-      const voice = voices[slot]!;
-      try {
-        if (next > voices.length || initial[slot] !== asset) {
-          voice.pause();
-          voice.replace(asset);
-        }
-        voice.play();
-      } catch {
-        // An unavailable audio device must not interrupt the round.
-      }
-    };
-    return () => {
-      play.current = () => {};
-      for (const voice of voices) voice.remove();
-    };
-  }, [count, createSound, enabled, me, tv]);
-
-  useEffect(() => {
-    const before = previous.current;
-    previous.current = state;
-    if (!enabled || before === state) return;
-    const { phase, seats } = state;
-    if (before.phase === 'guess' && (phase === 'guess' || phase === 'locked')) {
-      const index = seats.findIndex((seat, i) => {
-        if (!tv && i !== me) return false;
-        const wasLocked = tv ? before.seats[i]?.ready : before.seats[i]?.guess !== undefined;
-        return !wasLocked && (seat.ready || seat.guess !== undefined);
-      });
-      const now = Date.now();
-      if (index >= 0 && now - lastLock.current >= 110) {
-        play.current(locks[index]!);
-        lastLock.current = now;
-      }
-    }
-    if (before.phase === phase) return;
-    if (tv && phase === 'pins') play.current(guesses[count - 1]!);
-    if (tv && phase === 'sweep') play.current(sun);
-    if (phase === 'answer') {
-      const bullseye = tv ? seats.some(s => s.delta === -10) : seats[me]?.delta === -10;
-      play.current(bullseye ? hit : lift);
-    }
-    if (phase === 'finished') play.current(hit);
-  }, [count, enabled, me, state, tv]);
-}
+export const phoneSounds = {
+  seal: stageSounds.seal0,
+  invalid: require('../sounds/invalid.wav'),
+  key0: require('../sounds/key0.wav'),
+  key1: require('../sounds/key1.wav'),
+  key2: require('../sounds/key2.wav'),
+  key3: require('../sounds/key3.wav'),
+  key4: require('../sounds/key4.wav'),
+  key5: require('../sounds/key5.wav'),
+  key6: require('../sounds/key6.wav'),
+  key7: require('../sounds/key7.wav'),
+  key8: require('../sounds/key8.wav'),
+  key9: require('../sounds/key9.wav'),
+};

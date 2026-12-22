@@ -1,6 +1,6 @@
 import { GameText, useSystemReducedMotion, type GameTextProps } from '@huddle/ui/game-kit';
-import { createContext, memo, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useState, type PropsWithChildren } from 'react';
+import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 
 export const ink = {
   pine: '#083B34', deep: '#042F27', felt: '#0B563E', rim: '#356962', cream: '#FFF6D8', mint: '#D9F9D5',
@@ -22,6 +22,7 @@ export const flags = [
   require('../assets/flag-9.png'), require('../assets/flag-10.png'), require('../assets/flag-11.png'),
   require('../assets/flag-12.png'), require('../assets/flag-13.png'), require('../assets/flag-14.png'),
   require('../assets/flag-15.png'), require('../assets/flag-16.png'), require('../assets/flag-17.png'),
+  require('../assets/flag-18.png'), require('../assets/flag-19.png'), require('../assets/flag-20.png'),
 ];
 export const holes = [
   require('../assets/hole-0.jpg'), require('../assets/hole-1.jpg'), require('../assets/hole-2.jpg'),
@@ -30,6 +31,7 @@ export const holes = [
   require('../assets/hole-9.jpg'), require('../assets/hole-10.jpg'), require('../assets/hole-11.jpg'),
   require('../assets/hole-12.jpg'), require('../assets/hole-13.jpg'), require('../assets/hole-14.jpg'),
   require('../assets/hole-15.jpg'), require('../assets/hole-16.jpg'), require('../assets/hole-17.jpg'),
+  require('../assets/hole-18.jpg'), require('../assets/hole-19.jpg'), require('../assets/hole-20.jpg'),
 ];
 export const teams: Record<number, ImageSourcePropType> = {
   3: require('../assets/tee-3.png'),
@@ -48,11 +50,11 @@ export const gates = [
   require('../assets/gate-0.png'), require('../assets/gate-1.png'), require('../assets/gate-2.png'),
 ];
 export const regions = [
-  { base: ink.pine, trim: ink.rim, light: ink.mint, title: require('../assets/world-0.jpg'),
+  { logo: require('../assets/wordmark.png'), base: '#063E36', trim: ink.rim, light: ink.mint, title: require('../assets/world-0.jpg'),
     felt: require('../assets/felt.jpg'), dial: require('../assets/dial.png') },
-  { base: '#492038', trim: '#843533', light: '#FFC58D', title: require('../assets/world-1.jpg'),
+  { logo: require('../assets/wordmark-1.png'), base: '#552330', trim: '#843533', light: '#FFC58D', title: require('../assets/world-1.jpg'),
     felt: require('../assets/felt-1.jpg'), dial: require('../assets/dial-1.png') },
-  { base: '#1D2353', trim: '#343D84', light: '#9BE6FA', title: require('../assets/world-2.jpg'),
+  { logo: require('../assets/wordmark-2.png'), base: '#182C5B', trim: '#343D84', light: '#9BE6FA', title: require('../assets/world-2.jpg'),
     felt: require('../assets/felt-2.jpg'), dial: require('../assets/dial-2.png') },
 ] as const;
 
@@ -96,24 +98,67 @@ export function Enter({ children, delay = 0 }: PropsWithChildren<{ delay?: numbe
   ] }}>{children}</Animated.View>;
 }
 
-export function Wipe({ width, closing = false, waiting }: { width: number; closing?: boolean; waiting?: string }) {
-  const reduced = useContext(Reduced);
-  const [v] = useState(() => new Animated.Value(closing ? -1.32 : 0));
+function Pennant() {
+  const { width, height } = useWindowDimensions();
+  const phone = height > width;
+  const reduced = useSystemReducedMotion();
+  const [spin] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduced || waiting) return;
-    const a = Animated.timing(v, { toValue: closing ? 0 : 1.32, duration: 150,
-      delay: closing ? 800 : 0, easing: Easing.bezier(0.77, 0, 0.175, 1), useNativeDriver: true });
-    a.start();
-    return () => a.stop();
-  }, [closing, reduced, v, waiting]);
-  if (reduced && !waiting) return null;
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-    left: -width * 0.11, right: -width * 0.11, backgroundColor: ink.orange, justifyContent: 'center',
-    transform: [{ translateX: Animated.multiply(v, width) }, { skewX: '-5deg' }],
-  }]}>
-    <View style={{ flex: 1, marginHorizontal: width * 0.065, borderColor: ink.honey,
-      borderLeftWidth: width * 0.04, borderRightWidth: width * 0.04, backgroundColor: ink.cream, justifyContent: 'center' }}>
-      {waiting && <Label color={ink.pine} script size={width * 0.06}>{waiting}</Label>}
+    if (reduced !== false) return;
+    const turn = Animated.timing(spin, { toValue: 1, duration: 704, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    turn.start();
+    return () => turn.stop();
+  }, [reduced, spin]);
+  const size = Math.min(width, height * 1.8);
+  const extra = width * (phone ? 0.27 : 0.125);
+  const icon = size * (phone ? 0.27 : 0.14);
+  const ball = size * (phone ? 0.15 : 0.076);
+  return <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+    <View style={[StyleSheet.absoluteFill, { left: -extra, right: -extra, backgroundColor: ink.cream,
+      borderLeftWidth: size * 0.026, borderRightWidth: size * 0.026, borderColor: ink.gold, transform: [{ skewX: '-10deg' }] }]}>
+      <View style={{ flex: 1, backgroundColor: '#075344', marginHorizontal: size * 0.04 }} />
     </View>
-  </Animated.View>;
+    <Image source={require('../assets/badge.png')} style={{ width: icon, height: icon * 0.92 }} />
+    <Label script size={size * (phone ? 0.175 : 0.135)}>Studsgolf</Label>
+    <Animated.Image source={balls[0]} style={{ width: ball, height: ball, position: 'absolute', top: phone ? '66%' : '76%',
+      transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['-185deg', '185deg'] }) }] }} />
+  </View>;
+}
+
+export function Shutter() {
+  return <Pennant />;
+}
+
+const Scene = memo(function Scene({ children }: PropsWithChildren<{ frozen: boolean }>) {
+  return children;
+}, (_, next) => next.frozen);
+
+export function HoleTransition({ scene, children }: PropsWithChildren<{ scene: string }>) {
+  const reduced = useContext(Reduced);
+  const { width } = useWindowDimensions();
+  const [shown, show] = useState(scene);
+  const [revealing, reveal] = useState(false);
+  const moving = scene !== shown || revealing;
+  const [v] = useState(() => new Animated.Value(0));
+  useLayoutEffect(() => {
+    if (!moving) return;
+    const cover = shown !== scene;
+    if (cover) v.setValue(0);
+    const slide = Animated.timing(v, { toValue: cover ? 0.5 : 1, useNativeDriver: true,
+      duration: reduced ? 115 : 330, easing: Easing.bezier(0.69, 0, 0.2, 1) });
+    slide.start(({ finished }) => {
+      if (!finished) return;
+      reveal(cover);
+      if (cover) show(scene);
+    });
+    return () => slide.stop();
+  }, [moving, scene, shown, reduced, v]);
+  return <View style={{ flex: 1, overflow: 'hidden' }} pointerEvents={moving ? 'none' : 'auto'}>
+    <Scene frozen={scene !== shown}>{children}</Scene>
+    {moving && <Animated.View style={[StyleSheet.absoluteFill, reduced
+      ? { opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 0] }) }
+      : { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-1.7 * width, 1.7 * width] }) }] }]}>
+      <Pennant />
+    </Animated.View>}
+  </View>;
 }

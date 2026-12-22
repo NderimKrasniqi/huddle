@@ -84,7 +84,6 @@ const GAME_ART: Readonly<Record<string, ImageSourcePropType>> = {
   studsgolf: nativeAsset(() => require('../../assets/playroom/games/studsgolf.png')),
   ordjakten: nativeAsset(() => require('../../assets/playroom/games/ordjakten.png')),
   nara: nativeAsset(() => require('../../assets/playroom/games/nara.png')),
-  soffpanelen: nativeAsset(() => require('../../assets/playroom/games/soffpanelen.png')),
   trivia: nativeAsset(() => require('../../assets/playroom/games/trivia.png')),
 };
 

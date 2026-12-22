@@ -1,4 +1,4 @@
-import { actorAt, clamp, courses, crossingAt, deckY, holeIndex, type Course } from './course';
+import { actorAt, clamp, courses, crossingAt, deckY, holeIndex, panes, type Course } from './course';
 import type { Cue, Seat, State } from './state';
 
 const dt = 1 / 144;
@@ -6,7 +6,7 @@ const radius = 22;
 const drag = 462;
 const speed = 1135;
 type Point = { x: number; y: number };
-type Effect = Cue['kind'] | 'wall' | 'pad' | 'knock' | 'splash' | 'land' | 'sink' | 'close' | 'stress' | 'whale';
+type Effect = Cue['kind'] | 'wall' | 'pad' | 'splash' | 'land' | 'sink' | 'close' | 'stress' | 'whale';
 export type Hit = Point & { at: number; kind: Effect; index: number; pad?: number };
 export type Frame = { time: number; balls: ReturnType<typeof snapshot>[]; at: number };
 
@@ -19,14 +19,14 @@ function launch(s: Seat, index: number) {
   const v = s.sunk ? 0 : s.power * speed;
   return {
     x: s.x, y: s.y, index, done: !!s.sunk, vx: v * Math.cos(s.angle), vy: v * Math.sin(s.angle),
-    air: 0, airTime: 0, boosted: false, jumped: 0, pipe: 0, wet: false, spin: 0, exiting: false,
+    air: 0, airTime: 0, boosted: false, jumped: 0, pipe: 0, wet: false, spin: 0, mask: s.mask,
     current: 0, detonated: 0, landing: 0, thinAt: 0, cracking: 0, broke: false,
     sand: false, ice: false, sky: false, missed: v === 0,
   };
 }
 type Ball = ReturnType<typeof launch>;
 function snapshot(b: Ball) {
-  return { x: b.x, y: b.y, vx: b.vx, air: b.air, airTime: b.airTime, sky: b.sky, spin: b.spin, done: b.done, wet: b.wet };
+  return { mask: b.mask, x: b.x, y: b.y, vx: b.vx, air: b.air, airTime: b.airTime, sky: b.sky, spin: b.spin, done: b.done, wet: b.wet };
 }
 
 export function starAim(course: Course, pos: Point, angle: number, power: number) {
@@ -59,7 +59,6 @@ function playable(course: Course, b: Ball, time: number) {
 class World {
   readonly course: Course;
   readonly hits: Hit[] = [];
-  readonly together = new Set<number>();
   time: number;
   at = 0;
   slow = -Infinity;
@@ -116,29 +115,39 @@ class World {
     }
   }
 
-  knock(a: Ball, b: Ball) {
-    if (a.done || b.done || a.wet || b.wet || a.air || b.air) return;
-    const x = a.x - b.x, y = a.y - b.y, dist = Math.hypot(x, y);
-    const pair = a.index * 4 + b.index;
-    if ((a.exiting || b.exiting) && dist < radius * 2) this.together.add(pair);
-    // A shared tee or exit cannot push balls apart before their paths separate.
-    if (this.together.has(pair)) {
-      if (dist < radius * 2 + 1) return;
-      this.together.delete(pair);
+  mechanism(b: Ball) {
+    switch (this.course.mechanism) {
+      case 'lock':
+        if (!b.mask && Math.hypot(b.x - 690, b.y - 416) < 72) {
+          b.mask = 1;
+          this.hit(b, 'gate', undefined, 690, 416);
+        }
+        if (!b.mask) this.segment(b, 1132, 214, 1132, 390, radius + 14);
+        break;
+      case 'bank': {
+        const vy = b.vy;
+        this.segment(b, 747, 197, 1080, 197, radius + 16);
+        if (vy < -48 && b.vy > 0) {
+          b.vx *= 1.11;
+          b.vy *= 1.02;
+          this.hit(b, 'bank');
+        }
+        break;
+      }
+      case 'glass':
+        panes.forEach(([x, y, z], i) => {
+          if ((b.mask & (1 << i)) || Math.hypot(x - b.x, b.y - clamp(b.y, y, z)) > radius + 14) return;
+          const vx = b.vx;
+          if (Math.abs(vx) < 470) {
+            this.segment(b, x, y, x, z, radius + 14);
+            if (vx * b.vx < 0) this.hit(b, 'weak');
+          } else {
+            b.mask |= 1 << i;
+            b.vx *= 0.87;
+            this.hit(b, i ? 'glass2' : 'glass1');
+          }
+        });
     }
-    if (dist >= radius * 2 || !dist) return;
-    const nx = x / dist, ny = y / dist, diff = (2 * radius - dist) * 0.5 + 0.01;
-    a.x += nx * diff;
-    a.y += ny * diff;
-    b.x -= nx * diff;
-    b.y -= ny * diff;
-    const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-    if (v >= 0) return;
-    a.vx -= 0.96 * v * nx;
-    a.vy -= 0.96 * v * ny;
-    b.vx += 0.96 * v * nx;
-    b.vy += 0.96 * v * ny;
-    if (v < -70) this.hit(a, 'knock');
   }
 
   elements(b: Ball) {
@@ -182,7 +191,6 @@ class World {
       const kick = clamp(velocity * 0.36 + 827, 855, 1240);
       b.vx = kick * Math.cos(heading);
       b.vy = kick * Math.sin(heading);
-      b.exiting = true;
       this.hit(b, 'bang');
     }
     for (const f of course.flow ?? []) {
@@ -210,7 +218,10 @@ class World {
   terrain(b: Ball, prev: number) {
     const { course, time } = this;
     const { x, y } = b;
-    if (!b.air) this.elements(b);
+    if (!b.air) {
+      this.mechanism(b);
+      this.elements(b);
+    }
     if (b.wet) return;
     if (course.boost && !b.boosted && !b.air && prev < course.boost[0] && x >= course.boost[0]
       && Math.abs(y - course.boost[1]) < 45 && b.vx > 160) {
@@ -264,7 +275,6 @@ class World {
       b.x = a;
       b.y = d;
       b.pipe = u;
-      b.exiting = true;
       b.vx = kick * Math.cos(angle + 0.24 * offset);
       b.vy = kick * Math.sin(angle + 0.24 * offset);
       this.hit(b, 'pipe', undefined, u, v);
@@ -312,7 +322,6 @@ class World {
   }
 
   step(b: Ball) {
-    b.exiting = false;
     if (b.done || b.wet) return;
     const prev = b.x, v = Math.hypot(b.vx, b.vy);
     if (v > 0) {
@@ -358,7 +367,7 @@ export function guide(hole: number, seat: Seat, time: number) {
   const b = launch({ ...seat, power: seat.power || 0.64 }, 0);
   const world = new World(hole, 0, time);
   const [x, y] = world.course.cup;
-  const reach = Math.hypot(b.x - x, b.y - y) < 380 ? 385 : seat.power ? clamp(240 + seat.power * 246, 260, 486) : 219;
+  const reach = Math.hypot(b.x - x, b.y - y) < 380 ? 385 : seat.power ? clamp(300 + seat.power * 537, 280, 837) : 337;
   const points = [];
   let distance = 0;
   for (let j = 0; j < 224 && distance < reach; j++) {
@@ -376,51 +385,43 @@ export function guide(hole: number, seat: Seat, time: number) {
 }
 
 export function simulate(state: State, capture = false) {
-  const { seats, turn, time } = state;
-  const world = new World(holeIndex(state), turn, time);
+  const { seats, turn, active } = state;
+  const seat = seats[active]!;
+  const world = new World(holeIndex(state), turn, seat.elapsed);
   const balls = seats.map(launch);
-  for (const a of balls) {
-    for (const b of balls) {
-      if (a.index < b.index && Math.hypot(a.x - b.x, a.y - b.y) < radius * 2) world.together.add(a.index * 4 + b.index);
-    }
-  }
+  const b = balls[active]!;
   const frames: Frame[] = [];
   const save = () => frames.push({ at: world.at, time: world.time, balls: balls.map(snapshot) });
   if (capture) save();
   for (let i = 1; i <= 648; i++) {
     world.time += dt;
-    world.at += 1000 * dt / (world.at - world.slow < 900 ? 0.29 : 1);
-    for (const b of balls) world.step(b);
-    for (let j = 0; j < balls.length; j++) {
-      for (let k = j + 1; k < balls.length; k++) world.knock(balls[j]!, balls[k]!);
-    }
-    const stop = balls.every(b => b.done || b.wet || (!b.air && Math.hypot(b.vx, b.vy) < 5));
+    world.at += 1000 * dt / (world.at - world.slow < 900 ? 0.43 : 1);
+    world.step(b);
+    const stop = b.done || b.wet || (!b.air && Math.hypot(b.vx, b.vy) < 5);
     if (capture && (stop || i % 2 === 0)) save();
     if (stop) break;
   }
-  const landing = balls.map(b => {
-    const seat = seats[b.index]!;
-    if (!b.done && !b.wet) {
-      const weak = world.course.thin?.find(p => inside(b, p));
-      if (weak) {
-        b.broke = true;
-        world.hit(b, 'crack', undefined, weak[0], weak[1]);
-      }
-      if (weak || b.air || !playable(world.course, b, world.time)) world.splash(b);
+  if (!b.done && !b.wet) {
+    const weak = world.course.thin?.find(p => inside(b, p));
+    if (weak) {
+      b.broke = true;
+      world.hit(b, 'crack', undefined, weak[0], weak[1]);
     }
-    const x = b.wet ? seat.x : b.x;
-    const y = b.wet ? riding(world.hole, seat, time, world.time) : b.y;
-    return { ...seat, x, y, cues: undefined, wet: b.wet, broke: b.broke, sunk: seat.sunk || (b.done ? turn : 0) };
-  });
-  const cues = seats.map((): Cue[] => []);
+    if (weak || b.air || !playable(world.course, b, world.time)) world.splash(b);
+    if (capture && b.wet) save();
+  }
+  const landing = {
+    x: b.wet ? seat.x : b.x, y: b.wet ? riding(world.hole, seat, seat.elapsed, world.time) : b.y,
+    elapsed: world.time, mask: b.mask, wet: b.wet, broke: b.broke, sunk: b.done ? turn : 0,
+  };
+  const cues: Cue[] = [];
   for (const hit of world.hits) {
     const kind = hit.kind === 'whale' ? 'jump' : hit.kind;
-    const queue = cues[hit.index]!;
-    if (kind === 'wall' || kind === 'knock' || kind === 'stress' || kind === 'sink' || kind === 'close'
-      || kind === 'splash' || kind === 'pad' || kind === 'land' || queue.length >= 12) continue;
-    if (!queue.some(c => c.kind === kind && hit.at - c.at < 280)) queue.push({ kind, at: Math.round(hit.at) });
+    if (kind === 'wall' || kind === 'stress' || kind === 'sink' || kind === 'close'
+      || kind === 'splash' || kind === 'pad' || kind === 'land' || cues.length >= 12) continue;
+    if (!cues.some(c => c.kind === kind && hit.at - c.at < 280)) cues.push({ kind, at: Math.round(hit.at) });
   }
   const flightMs = Math.ceil(Math.max(world.at, ...world.hits.map(h =>
     h.at + (h.kind === 'splash' ? 450 : h.kind === 'sink' ? 370 : 0))));
-  return { frames, cues, hits: world.hits, flightMs, landing, landedAt: world.time };
+  return { frames, cues, hits: world.hits, flightMs, landing };
 }

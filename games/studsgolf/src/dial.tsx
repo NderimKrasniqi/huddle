@@ -2,11 +2,11 @@ import type { PhoneGameScreenProps } from '@huddle/domain';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
-import { bearing, clamp, courses, holeIndex, width as courseWidth, worlds } from './course';
-import { riding, starAim } from './physics';
-import { Backdrop, Scenery } from './scenery';
-import type { Event, State } from './state';
+import { bearing, clamp, courses, holeIndex } from './course';
+import { starAim } from './physics';
+import { stamp, type Event, type State } from './state';
 import { Art, balls, ink, Label, Reduced, regions } from './theme';
+import { useTurnReminder } from './use-turn-reminder';
 
 type Props = PhoneGameScreenProps<State, Event>;
 type Aim = { angle: number; power: number; snap: boolean; tap?: boolean };
@@ -70,70 +70,54 @@ function Face({ aim, width, index, world }: { aim: Aim; width: number; index: nu
   </View>;
 }
 
-function Gauge({ width, aim, world }: { width: number; aim: Aim; world: 0 | 1 | 2 }) {
-  return <View style={{ width: width * 0.87 }}>
-    <View style={styles.row}>
-      {['Riktning', 'Kraft'].map((name, i) => <View key={name} style={{ flex: 1, borderLeftWidth: i, borderColor: ink.rail }}>
-        <Label color={ink.cream} size={width * 0.052}>{name}</Label>
-        <Label size={width * 0.089} color={i ? ink.gold : ink.cream}>
-          {i ? Math.round(aim.power * 100) + ' %' : angleOf(aim.angle) + '°'}
-        </Label>
-      </View>)}
-    </View>
-    <View style={[styles.meter, { height: width * 0.05, marginTop: width * 0.024 }]}>
-      {Array.from({ length: 20 }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: regions[world].base }}>
-        <View style={{ height: '100%', width: clamp(20 * aim.power - i, 0, 1) * 100 + '%' as `${number}%`,
-          backgroundColor: i >= 17 ? ink.orange : ink.gold }} />
-      </View>)}
-    </View>
-  </View>;
-}
-
-function PocketMap({ state, index, size, seconds }: { state: State; index: number; size: number; seconds: number }) {
-  const scale = size / courseWidth;
-  const seat = state.seats[index]!;
-  const hole = holeIndex(state);
-  const course = courses[hole]!;
-  const theme = regions[course.world];
-  const time = state.time + state.seconds - seconds;
-  const y = riding(hole, seat, state.time, time);
-  return <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center', gap: size * 0.04 }}
-    testID="studsgolf-private-map" accessible accessibilityLabel={'Din boll och flaggan på banan. ' + course.hint}>
-    <View style={{ width: size, height: size * 0.18, overflow: 'hidden', borderRadius: 13, justifyContent: 'center' }}>
-      <Image source={theme.title} style={{ position: 'absolute', width: size, height: size * 0.286 }} />
-      <Label script align="left" size={size * 0.073} style={{ paddingLeft: size * 0.04 }}>{worlds[course.world]}</Label>
-    </View>
-    <View style={{ width: size, height: size * 0.45, overflow: 'hidden', borderRadius: 16 }}>
-      <View style={{ width: courseWidth, height: 810, position: 'absolute', left: (size - courseWidth) / 2,
-        top: size * 0.225 - 405, transform: [{ scale }] }}>
-        <Backdrop hole={hole} />
-        <Scenery hole={hole} time={time} pocket />
-      </View>
-      <Art source={balls[index]} x={seat.x * scale} y={size * 0.225 + (y - 405) * scale} w={24} />
-    </View>
-    <Label numberOfLines={3} size={size * 0.051} style={{ width: size * 0.92 }}>{course.hint}</Label>
-  </View>;
+export function Button({ label, press, id, width, dark, compact, children }: {
+  label: string; press: () => void; id: string; width: number; dark?: string; compact?: boolean;
+  children?: React.ReactNode;
+}) {
+  const size = Math.max(48, width * 0.18);
+  return <Pressable testID={'studsgolf-' + id} accessibilityRole="button" onPress={press} accessibilityLabel={label}
+    style={({ pressed }) => [styles.row, { width: compact ? size : undefined, flex: compact ? undefined : 1,
+      height: size, borderRadius: width * 0.044, justifyContent: 'center', gap: 7,
+      backgroundColor: dark ?? ink.gold, borderBottomWidth: dark ? 0 : 4, borderColor: ink.orange,
+      transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+    {children}
+    {!compact && <Label size={width * 0.061} color={dark ? ink.cream : ink.deep}>{label}</Label>}
+  </Pressable>;
 }
 
 export function Dial({ props, index, width, play, seconds }: {
   props: Props; index: number; width: number; play: (key: string) => void; seconds: number;
 }) {
   const { state, player, feedback, sendEvent } = props;
-  const { turn, round, match, wide } = state;
+  const { wide, practice } = state;
   const seat = state.seats[index]!;
   const course = courses[holeIndex(state)]!;
   const home = bearing(course, seat.x, seat.y);
   const dx = course.cup[0] - seat.x, dy = course.cup[1] - seat.y;
-  const flag = Math.atan2(dy, dx);
+  const reduced = useContext(Reduced);
   const distance = Math.hypot(dx, dy);
   const reset = { angle: home, power: 0, snap: false };
   const [aim, setAim] = useState<Aim>(reset);
-  const [localMap, setLocalMap] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [sample, setSample] = useState(0);
+  useEffect(() => {
+    if (!demo) return;
+    let frame = 0;
+    const start = Date.now();
+    function show() {
+      const t = (Date.now() - start) / 1700;
+      if (t >= 1) { setDemo(false); setSample(0); return; }
+      setSample(reduced ? 0.76 : clamp(Math.min(t * 1.5, (1 - t) * 7), 0, 0.83));
+      frame = requestAnimationFrame(show);
+    }
+    show();
+    return () => cancelAnimationFrame(frame);
+  }, [demo, reduced]);
   const gesture = useRef<{ x: number; y: number; last: Aim; sent: number; moved: boolean } | null>(null);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
-  const who = { playerId: player.playerId, round, match, turn };
-  const size = width * 0.97;
+  const who = { playerId: player.playerId, ...stamp(state) };
+  const size = width * 0.94;
   function preview({ angle, power }: Aim) {
     sendEvent({ ...who, kind: 'aim', angle, power }, 'preview');
   }
@@ -176,10 +160,10 @@ export function Dial({ props, index, width, play, seconds }: {
     }
     if (!d.moved) return;
     const raw = len > 3 ? Math.atan2(y, x) : home;
-    const diff = raw - flag;
-    const tolerance = distance > 950 ? 0.009 : clamp(12 / Math.max(distance, 1), 0.027, 0.1);
+    const diff = raw - home;
+    const tolerance = distance > 950 ? 0.029 : clamp(12 / Math.max(distance, 1), 0.027, 0.1);
     const snap = len > 8 && Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) < tolerance * (d.last.snap ? 1.5 : 1);
-    const angle = snap ? flag : raw;
+    const angle = snap ? home : raw;
     const power = clamp((len - 3) / (size * 0.316), 0, 1);
     const next = { angle, power, snap };
     const step = Math.floor(power * 4);
@@ -205,16 +189,22 @@ export function Dial({ props, index, width, play, seconds }: {
     }
   }
   const star = starAim(course, seat, aim.angle, aim.power);
-  const heading = localMap ? course.name : star ? 'Stjärnsikte' : aim.power ? aim.snap ? 'Mot flaggan' : 'Sikta' : 'Dra bakåt';
-  const hint = localMap ? 'Översikt på mobilen' : aim.tap ? 'Tryck i mitten för att slå' : 'Släpp för att låsa slaget';
-  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', width }} testID="studsgolf-aim">
-    <Label size={width * 0.1} script>{heading}</Label>
-    <Label size={width * 0.053} color={seconds <= 5 ? ink.gold : ink.cream} testID="studsgolf-shot-time">
-      {seconds} s kvar · {hint}
-    </Label>
-    <View style={{ width: size, height: size, marginVertical: width * 0.013 }}>
-      {localMap ? <PocketMap seconds={seconds} state={state} index={index} size={size} /> : <>
-        <Face world={course.world} aim={aim} width={size} index={index} />
+  const shown = demo ? { ...reset, power: sample } : aim;
+  const remind = useTurnReminder(state);
+  const heading = demo ? 'Så slår du' : star ? 'Stjärnsikte' : aim.power ? aim.snap ? 'Mitt i sikte' : 'Sikta'
+    : practice ? 'Prova fritt' : remind ? 'Din tur, ' + player.nickname + '!' : 'Din tur';
+  const hint = demo ? 'Dra bakåt och släpp' : aim.tap ? 'Tryck i mitten för att slå'
+    : aim.power ? 'Släpp för att slå' : remind ? 'Dra bakåt eller tryck för att sikta' : 'Dra bakåt och släpp';
+  const theme = regions[course.world];
+  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-between', width }} testID="studsgolf-aim">
+    <View style={{ alignItems: 'center', paddingTop: width * 0.026 }}>
+      <Label size={width * 0.094} color={ink.gold}>{heading}</Label>
+      <Label size={width * 0.054} testID="studsgolf-shot-time">
+        {!practice && state.seconds ? seconds + ' s · ' : ''}{hint}
+      </Label>
+    </View>
+    <View style={{ width: size, height: size }}>
+      <Face world={course.world} aim={shown} width={size} index={index} />
         <View style={styles.touch} testID="studsgolf-dial" accessible accessibilityRole="adjustable"
           accessibilityLabel="Sikta och slå" accessibilityHint="Justera kraft och riktning. Aktivera för att slå."
           accessibilityValue={{ text: angleOf(aim.angle) + ' grader, ' + Math.round(aim.power * 100) + ' procent' }}
@@ -230,30 +220,40 @@ export function Dial({ props, index, width, play, seconds }: {
           }}
           onStartShouldSetResponder={() => true}
           onResponderGrant={({ nativeEvent: e }) => {
+            setDemo(false);
             gesture.current = { x: e.pageX, y: e.pageY, last: aim, sent: 0, moved: false };
           }}
           onResponderMove={e => move(e)} onResponderRelease={e => move(e, true)}
           onResponderTerminationRequest={() => false} onResponderTerminate={cancel} />
+    </View>
+    <View style={{ width: width * 0.84, gap: width * 0.016 }}>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Label size={width * 0.061}>Kraft</Label>
+        <Label size={width * 0.072}>{Math.round(shown.power * 100)} %</Label>
+      </View>
+      <View style={{ height: width * 0.035, backgroundColor: theme.base, borderRadius: 9, overflow: 'hidden' }}>
+        <View style={{ flex: 1, width: (100 * shown.power + '%') as `${number}%`,
+          backgroundColor: shown.power > 0.94 ? ink.orange : ink.gold }} />
+      </View>
+    </View>
+    <View style={[styles.row, { width: width * 0.87, marginTop: width * 0.037, gap: width * 0.03 }]}>
+      {practice ? <Button id="ready" label="✓  Jag är redo" width={width}
+        press={() => { feedback?.('select'); sendEvent({ ...who, kind: 'ready' }); }} /> : <>
+        <Button id="overview" width={width} dark={theme.base} label={wide ? 'Min boll' : 'Hela banan'}
+          press={() => { feedback?.('select'); sendEvent({ ...who, kind: 'overview' }, 'preview'); }}>
+          <Image source={require('../assets/map.png')} style={{ width: width * 0.067, height: width * 0.067 }} />
+        </Button>
+        <Button id="demo" label="Visa ett övningsslag" width={width} dark={theme.base} compact
+          press={() => { feedback?.('select'); setDemo(!demo); }}>
+          <View style={{ borderLeftWidth: 17, borderLeftColor: ink.cream, borderTopWidth: 11,
+            borderBottomWidth: 11, borderColor: 'transparent', marginLeft: 4 }} />
+        </Button>
       </>}
     </View>
-    <Gauge world={course.world} width={width} aim={aim} />
-    <Pressable testID="studsgolf-overview" accessibilityRole="button" accessibilityState={{ selected: localMap || wide }}
-      onPress={() => {
-        feedback?.('select');
-        if (localMap || state.cameraBusy) setLocalMap(!localMap);
-        else sendEvent({ ...who, kind: 'overview' }, 'preview');
-      }}
-      style={({ pressed }) => [styles.row, { height: Math.max(44, width * 0.17), gap: 8, opacity: pressed ? 0.6 : 1 }]}>
-      <Image source={require('../assets/map.png')} style={{ width: width * 0.059, height: width * 0.059 }} />
-      <Label size={width * 0.052} color={localMap || wide ? ink.gold : ink.cream}>
-        {localMap ? 'Tillbaka till siktet' : state.cameraBusy ? 'Visa bana på mobilen' : wide ? 'Zooma in på bollen' : 'Visa hela banan'}
-      </Label>
-    </Pressable>
   </View>;
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  meter: { flexDirection: 'row', gap: 2, borderRadius: 4, overflow: 'hidden', transform: [{ skewX: '-11deg' }] },
   touch: { ...StyleSheet.absoluteFill, ...Platform.select({ web: { touchAction: 'none' } }) },
 });

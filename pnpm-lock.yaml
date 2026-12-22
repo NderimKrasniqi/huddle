@@ -82,9 +82,6 @@ importers:
 
   apps/phone:
     dependencies:
-      '@expo-google-fonts/baloo-2':
-        specifier: 0.4.2
-        version: 0.4.2
       '@expo-google-fonts/bricolage-grotesque':
         specifier: 0.4.2
         version: 0.4.2
@@ -191,9 +188,6 @@ importers:
 
   apps/tv:
     dependencies:
-      '@expo-google-fonts/baloo-2':
-        specifier: 0.4.2
-        version: 0.4.2
       '@expo-google-fonts/bricolage-grotesque':
         specifier: 0.4.2
         version: 0.4.2
@@ -321,34 +315,6 @@ importers:
         version: 5.9.3
 
   games/ordjakten:
-    dependencies:
-      '@huddle/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@huddle/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 22.20.8
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.2.18
-      react:
-        specifier: 19.2.3
-        version: 19.2.3
-      react-native:
-        specifier: 0.86.0
-        version: 0.86.0(@babel/core@7.29.21)(@react-native/metro-config@0.86.0(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3)
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-
-  games/soffpanelen:
     dependencies:
       '@huddle/domain':
         specifier: workspace:*
@@ -506,9 +472,6 @@ importers:
       '@huddle/game-ordjakten':
         specifier: workspace:*
         version: link:../../games/ordjakten
-      '@huddle/game-soffpanelen':
-        specifier: workspace:*
-        version: link:../../games/soffpanelen
       '@huddle/game-studsgolf':
         specifier: workspace:*
         version: link:../../games/studsgolf
@@ -1162,9 +1125,6 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
-  '@expo-google-fonts/baloo-2@0.4.2':
-    resolution: {integrity: sha512-uvrw1I+sP72PY8xROJQ6CMiGHu9+WJCdi72Q+OiWpQ3sKsIRyIEXimDfgUnkk2vpWVej0JX9fLc87iDmjKE86A==}
 
   '@expo-google-fonts/bricolage-grotesque@0.4.2':
     resolution: {integrity: sha512-3GubQsba64icub09CnJJgpgMGjHKRfUuGNzeGZfX9TNLDJMiMXxt6FpeqkbRq5PuizFUHDBwKgsnRp4zxff4iA==}
@@ -5380,8 +5340,6 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@expo-google-fonts/baloo-2@0.4.2': {}
-
   '@expo-google-fonts/bricolage-grotesque@0.4.2': {}
 
   '@expo-google-fonts/dm-sans@0.4.2': {}
@@ -6235,9 +6193,7 @@ snapshots:
       metro-runtime: 0.84.6
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 

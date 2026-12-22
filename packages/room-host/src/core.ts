@@ -240,6 +240,7 @@ export class RoomCore {
     const setup = this.room.setup;
     if (setup?.stage === 'countdown') return;
     if (!setup) throw new Refusal({ kind: 'setupNotFound' });
+    if (gameLogicById(setup.gameId)?.startSequence) return this.startFromSetup(setup);
     this.validatedStart(setup);
     const endsAt = this.ports.now() + COUNTDOWN_MS;
     this.room.setup = { ...setup, stage: 'countdown', countdownEndsAt: endsAt };
@@ -250,6 +251,12 @@ export class RoomCore {
   }
 
   stopCountdown(): void {
+    const running = this.room.game;
+    if (running && gameLogicById(running.gameId)?.startSequence) {
+      const runtime = decodeStoredRuntime(this.ports.log, this.room.roomId, running);
+      if (runtime?.game.startSequence?.canCancel(runtime.state)) this.endGame();
+      return;
+    }
     const setup = this.room.setup;
     if (setup?.stage !== 'countdown') return;
     this.cancelCountdownTimer();

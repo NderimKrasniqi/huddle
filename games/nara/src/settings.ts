@@ -27,7 +27,7 @@ export const settingsSchema: GameSettingsSchema = [
     ],
   },
   {
-    key: 'sound', label: 'Sound effects', defaultValue: 'tv',
+    key: 'sound', label: 'Sound effects', defaultValue: 'all',
     options: [
       { value: 'tv', label: 'TV only', short: 'TV sound' },
       { value: 'all', label: 'TV and phones', short: 'All sound' },

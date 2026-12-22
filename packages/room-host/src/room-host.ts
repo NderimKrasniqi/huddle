@@ -25,6 +25,9 @@ import { type TvViews, tvViewsOf, type Viewer, viewOf, withoutClock } from './vi
 
 export type { TvViews };
 
+// Mount the game before clearing the lobby selection, and restore setup first on return.
+const playingViews = PHONE_VIEWS.map(name => name === 'setup' ? 'running' : name === 'running' ? 'setup' : name);
+
 const SWEEP_INTERVAL_MS = 1_000;
 export const CONNECTION_CAP = 32;
 
@@ -213,7 +216,7 @@ export class RoomHost {
         continue;
       }
       const viewer: Viewer = { kind: 'player', playerId: connection.playerId };
-      for (const name of PHONE_VIEWS) this.pushView(connection, name, viewer, now);
+      for (const name of room.game ? playingViews : PHONE_VIEWS) this.pushView(connection, name, viewer, now);
     }
     if (this.tvListeners.size > 0) {
       const views = tvViewsOf(room, now, this.ports.log);

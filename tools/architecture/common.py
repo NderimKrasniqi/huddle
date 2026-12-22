@@ -82,12 +82,14 @@ PLAYROOM_PALETTE = {
 NATIVE_BACKGROUND = PLAYROOM_PALETTE["blue"]
 
 TORNKAMPEN_PALETTE = {
+    "#101E34", "#101F36", "#2C4360", "#384A61", "#FFFFFF",
     "#09162A", "#142339", "#15243E", "#38DBC7", "#394E67", "#47556A", "#6BCFFF",
     "#73FFAD", "#B494FF", "#B82B2A", "#BA211C", "#CA671F", "#CCF687", "#CEE4ED",
     "#FC8757", "#FF83AE", "#FF997D", "#FFCC2D", "#FFCD2D", "#FFF094", "#FFF9DC",
 }
 
 STUDSGOLF_PALETTE = {
+    "#075344", "#042F2799", "#063E36", "#552330", "#182C5B", "#FFFFFF1A",
     "#492038", "#843533", "#FFC58D", "#1D2353", "#343D84", "#9BE6FA",
     "#083B34", "#042F27", "#0B563E", "#356962", "#FFF6D8", "#D9F9D5",
     "#FFE040", "#FFE59B", "#FF7C42", "#AB451F", "#B4DBB3", "#BFFFFF",
@@ -102,37 +104,34 @@ ORDJAKTEN_PALETTE = {
 }
 
 NARA_PALETTE = {
+    "#72F4D0", "#2C5079", "#D6CFBA",
     "#097CC3", "#10294D", "#112B50", "#13375C", "#208864", "#236698",
     "#345277", "#99E3FE", "#D29132", "#DD8228", "#FC5B45", "#FC72A6",
     "#FFDD46", "#FFEF85", "#FFF9CB", "#FFFAF0",
 }
 
-SOFFPANELEN_PALETTE = {
-    "#401534", "#942148", "#5A1339", "#5C1741", "#9E1842", "#FFF8E6", "#FFD354",
-    "#C9FFBA", "#FFF8D9", "#E7AD55", "#FFE7B7", "#FFF0CC", "#390C2C", "#632044",
-    "#692047", "#705136", "#88EADC", "#269895", "#163949", "#FF9E86", "#D5554E",
-    "#541932", "#C6A9FF", "#805CC9", "#391854", "#FFDA5F", "#E8971C", "#54203B",
-}
-
 TRIVIA_PALETTE = {
-    "deep": "#003731",
-    "stage": "#002120",
-    "gold": "#FFDA79",
-    "brass": "#CFA455",
-    "light": "#FFDF87",
-    "cream": "#FFF6D8",
-    "pale": "#FCEDC3",
-    "red": "#FFB390",
-    "mint": "#97F4C8",
-    "green": "#006757",
-    "coral": "#BA412F",
-    "purple": "#5144AB",
-    "blue": "#15629D",
-    "cabinet": "#002E28",
-    "winner": "#095746",
-    "rose": "#FF92AB",
-    "aqua": "#5DE7CA",
-    "lilac": "#AE9BFF",
+    "deep": "#033835",
+    "stage": "#042B2B",
+    "gold": "#FFDB78",
+    "brass": "#A46329",
+    "cream": "#FFF8DF",
+    "pale": "#CAE7DD",
+    "red": "#FFB99B",
+    "mint": "#A6F4CE",
+    "green": "#007363",
+    "coral": "#BC452E",
+    "purple": "#5849AE",
+    "blue": "#1A63A0",
+    "chosen": "#FFDF8A",
+    "yes": "#B4F7CF",
+    "no": "#FFC1AB",
+    "shadow": "#B6AE8F",
+    "chosenEdge": "#CC9752",
+    "yesEdge": "#5DC499",
+    "noEdge": "#C88168",
+    "soft": "#105C51",
+    "white": "#FFFFFF",
 }
 
 ASSETS = json.loads((Path(__file__).with_name("assets.json")).read_text(encoding="utf-8"))

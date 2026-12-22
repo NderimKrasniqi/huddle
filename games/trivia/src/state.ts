@@ -2,11 +2,11 @@ import type { GamePlayerId } from '@huddle/domain';
 
 import type { TriviaState } from './types';
 
-export const INTRO_SECONDS = 3;
+export const COUNTDOWN_SECONDS = 3;
 
 export const QUESTION_SECONDS = 20;
 
-export const REVEAL_SECONDS = 8;
+export const REVEAL_SECONDS = 5;
 
 export function beatOf(state: TriviaState): string {
   return `${state.questionIndex}:${state.phase}`;

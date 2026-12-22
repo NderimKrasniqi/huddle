@@ -18,7 +18,6 @@
     "@huddle/contracts": "workspace:*",
     "@huddle/game-nara": "workspace:*",
     "@huddle/game-ordjakten": "workspace:*",
-    "@huddle/game-soffpanelen": "workspace:*",
     "@huddle/game-studsgolf": "workspace:*",
     "@huddle/game-tornkampen": "workspace:*",
     "@huddle/game-trivia": "workspace:*"

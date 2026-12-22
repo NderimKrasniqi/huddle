@@ -3,11 +3,12 @@ import type { GameEvent, GamePlayerId } from '@huddle/domain';
 import type { TriviaQuestion } from './questions';
 import type { QuestionSeconds, ScoringMode } from './settings';
 
-export type TriviaPhase = 'intro' | 'question' | 'locked' | 'solution' | 'reveal' | 'finished';
+export type TriviaPhase = 'practice' | 'ready' | 'countdown' | 'question' | 'locked' | 'reveal' | 'finished';
 
 export type TriviaStanding = {
   readonly playerId: GamePlayerId;
   readonly score: number;
+  readonly correct: number;
 };
 
 export type TriviaState = {
@@ -15,6 +16,8 @@ export type TriviaState = {
   readonly questionIndex: number;
   readonly questionSeconds?: QuestionSeconds;
   readonly phase: TriviaPhase;
+  readonly practiceAnswers: Readonly<Record<GamePlayerId, number>>;
+  readonly ready: readonly GamePlayerId[];
   readonly answers: Readonly<Record<GamePlayerId, number>>;
   readonly answerSeconds?: Readonly<Record<GamePlayerId, number>>;
   readonly participationCount?: number;
@@ -26,7 +29,8 @@ export type TriviaState = {
 };
 
 export type TriviaEvent = GameEvent & { readonly questionIndex: number } & (
-  | { readonly kind: 'answer'; readonly playerId: GamePlayerId; readonly optionIndex: number }
+  | { readonly kind: 'ready' | 'start'; readonly playerId: GamePlayerId }
+  | { readonly kind: 'try' | 'answer'; readonly playerId: GamePlayerId; readonly optionIndex: number }
   | { readonly kind: 'hold' | 'resume'; readonly playerId: GamePlayerId }
   | { readonly kind: 'advance'; readonly phase: TriviaPhase }
 );

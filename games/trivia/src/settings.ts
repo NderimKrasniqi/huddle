@@ -8,7 +8,7 @@ import {
 const SCORING_MODES = ['flat', 'speed'] as const;
 export type ScoringMode = (typeof SCORING_MODES)[number];
 
-const QUESTION_COUNTS = [5, 10, 15, 20] as const;
+const QUESTION_COUNTS = [3, 5, 10, 15, 20] as const;
 type QuestionCount = (typeof QUESTION_COUNTS)[number];
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'mixed'] as const;
@@ -131,9 +131,9 @@ export const TRIVIA_SETTINGS_PRESENTATION = {
       description: 'Great for fast, casual rounds.',
       settings: {
         scoring: 'flat',
-        questions: '5',
+        questions: '3',
         difficulty: 'mixed',
-        questionSeconds: '20',
+        questionSeconds: '15',
         category: EVERY_CATEGORY,
       },
     },

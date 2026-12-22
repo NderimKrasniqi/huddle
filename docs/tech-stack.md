@@ -46,12 +46,11 @@ after installation and `pnpm audit:prod` for the registry audit.
 |---|---:|---|
 | `@expo-google-fonts/dm-sans` | `0.4.2` | DM Sans 500/700/800/900 on Phone and TV |
 | `@expo-google-fonts/bricolage-grotesque` | `0.4.2` | Trivia questions and categories, Nära! display type |
-| `@expo-google-fonts/shrikhand` | `0.4.1` | Both games’ wordmarks and Trivia answers and results |
-| `@expo-google-fonts/baloo-2` | `0.4.2` | Soffpanelen headings and numbers |
+| `@expo-google-fonts/shrikhand` | `0.4.1` | Trivia and Studsgolf display lettering |
 | `qrcode` | `1.5.4` | Host phone invitation matrix |
 | React Native Reanimated | `4.5.1` | platform motion in both apps and `@huddle/ui` |
 | Expo Haptics | `~57.0.3` | Phone selection and countdown haptics |
-| Expo Audio | `~57.0.5` | Local Nära! sound effects on TV and Phone, playback only |
+| Expo Audio | `~57.0.5` | Local game sound effects on TV and phone, playback only |
 | Expo Camera | `~57.0.6` | Phone QR scanning only |
 | React Native QR Code SVG | `^6.3.59` | TV Room Invitation QR only |
 | React Native SVG | `15.15.4` | TV ticket QR matrix |
@@ -61,7 +60,7 @@ after installation and `pnpm audit:prod` for the registry audit.
 | AsyncStorage | `2.2.0` | non-secret GuestProfileV1 |
 | Expo SecureStore | `~57.0.4` | the phone's seat record (Session Token and TV address) |
 
-Both Expo layouts call `useFonts` for DM Sans, Bricolage Grotesque, Baloo 2 and Shrikhand. The
+Both Expo layouts call `useFonts` for DM Sans, Bricolage Grotesque, and Shrikhand. The
 native splash stays visible until the launch artwork loads. The phone matches
 the system launch image to the wordmark and characters in the join header.
 On iPhone, `UILaunchScreen` shows the static artwork. The phone’s Expo plugin
@@ -89,24 +88,25 @@ positive focus, and D-pad handlers so the TV remains a passive stage.
 |---|---:|---|
 | Zod | `^4.6.7` | Room Protocol, wire and module decoding |
 
-The game registry lists Trivia, Soffpanelen, Nära!, Ordjakten, Studsgolf and Tornkampen. Each module owns its settings,
+The game registry lists Trivia, Nära!, Ordjakten, Studsgolf and Tornkampen. Each module owns its settings,
 server rules, state/deadlines, redaction, Phone controller, TV presentation,
 and Back-to-lobby boundary. The TV's room host is the authority.
 
 Run `pnpm e2e:tornkampen` with a booted iPhone and the local Metro servers.
-It joins five bots, suggests the game, drops a floor and waits for the
+It joins five bots, suggests the game, tries a practice drop, marks the
+guest ready, drops a scored floor and waits for the
 height measurement and guest results. If Bonjour discovery fails in the
 simulator, set `HEADLESS_TV_JOIN_HOST` to the Mac's private LAN address
 to include the test TV endpoint in this flow's join link.
 
 Run `pnpm e2e:studsgolf` with a booted iPhone and the local Metro servers.
-It seats three bots, joins as a guest, toggles the course overview and locks
-a stroke by swiping the dial.
+It seats three bots, joins as a guest, confirms readiness and cheers while the
+bots shoot. The guest toggles the overview and swipes to take a stroke.
 
 Ordjakten ships precomputed Swedish boards under `games/ordjakten/src/boards.json`.
 See [the word data notes](../games/ordjakten/README.md) for attribution and
 the offline generator. `pnpm e2e:ordjakten` joins nine bots as a guest and
-checks the 6×6 round and final screen.
+skips practice, then checks the 6×6 round and final screen.
 
 ## Local-first stack
 
@@ -146,9 +146,8 @@ directly for its exact file set, dimensions, alpha, and SHA-256 digests
 without requiring a design manifest or source-master tree.
 
 TV uses a 1920×1080 design stage and a 5% overscan-safe frame, scaling down to
-1280×720. Phone uses portrait-first Safe Area layouts. Motion stays under
-300 ms: presses, entrances, card selection, badges and one pop
-per countdown number. Reduced-motion devices get immediate state changes or
+1280×720. Phone uses portrait-first Safe Area layouts. Presses, entrances and badges stay under 300 ms. Trivia uses a 580 ms
+room wipe with an 85 ms offset and a 425 ms question transition. Reduced-motion devices get immediate state changes or
 brief fades without losing status copy or accessibility semantics.
 
 ## Browser play on a Mac
@@ -267,11 +266,12 @@ pnpm verify:bundle-seam -- <fresh-export-directory>
 
 The project keeps end-to-end tests only; there are no unit, render or
 integration suites. The Maestro flows live in `e2e/`; `pnpm e2e:trivia`
-seeds a headless TV through `tools/headless-tv/seed-trivia-room.ts` and plays the phone from
-join to the first answer on the iPhone simulator. `pnpm e2e:soffpanelen` joins
-three bots, suggests the game, waits for the countdown, changes a private
-choice and checks the guest’s result after a two-way tie. `pnpm e2e:nara`
-joins three bots, suggests Nära!, adjusts and locks the guess, and checks
+seeds a headless TV through `tools/headless-tv/seed-trivia-room.ts`. On the
+iPhone simulator it joins, taps Saturn, gets ready and answers the first
+scored question. For a release simulator set `HEADLESS_TV_JOIN_HOST` to the
+Mac's private IPv4 address to include the LAN endpoint in the link.
+`pnpm e2e:nara`
+joins three bots, suggests Nära!, practices with 57, locks 51, and checks
 the guest result. The headless fixture advertises loopback for local
 development builds. Use a private LAN address in a full join link for
 release simulator testing. Use

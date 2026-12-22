@@ -7,6 +7,7 @@ import type { TriviaEvent, TriviaState } from './types';
 
 export const triviaGameModule: GameModule<TriviaState, TriviaEvent> = {
   metadata: triviaMetadata,
+  roomTransition: 'iris',
   settingsSchema: TRIVIA_SETTINGS_SCHEMA,
   settingsPresentation: TRIVIA_SETTINGS_PRESENTATION,
   screens: { tv: TriviaTvScreen, phone: TriviaPhoneScreen },

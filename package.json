@@ -33,7 +33,6 @@
     "e2e:studsgolf": "tools/e2e-seeded.sh tools/headless-tv/seed-studsgolf-room.ts e2e/studsgolf.yaml",
     "e2e:ordjakten": "tools/e2e-seeded.sh tools/headless-tv/seed-ordjakten-room.ts e2e/ordjakten.yaml",
     "e2e:nara": "tools/e2e-seeded.sh tools/headless-tv/seed-nara-room.ts e2e/nara.yaml",
-    "e2e:soffpanelen": "tools/e2e-seeded.sh tools/headless-tv/seed-soffpanelen-room.ts e2e/soffpanelen.yaml",
     "e2e:trivia": "tools/e2e-seeded.sh tools/headless-tv/seed-trivia-room.ts e2e/trivia-answer.yaml",
     "e2e:seat-restore": "tools/e2e-seeded.sh tools/headless-tv/seed-two-rooms.ts e2e/seat-restore.yaml",
     "e2e:room-handoff": "tools/e2e-seeded.sh tools/headless-tv/seed-two-rooms.ts e2e/room-handoff.yaml"

@@ -149,8 +149,11 @@ export type PhoneGameScreenProps<State, Event extends GameEvent> = {
   readonly safeAreaInsets?: PhoneSafeAreaInsets;
   readonly hostChromeInsetTop?: number;
   readonly hostChromeInsetBottom?: number;
+  readonly onEndGame?: () => void;
+  readonly onCancelStart?: () => void;
   readonly onReplay?: () => void;
   readonly onOpenMenu?: () => void;
+  readonly onChangeGame?: () => void;
   readonly onReturnToRoom?: () => void;
   readonly onLeaveRoom?: () => void;
   readonly clockRemainingMs?: number;
@@ -168,6 +171,7 @@ export interface GameLogic<
   Settings = unknown,
 > {
   readonly stateVersion: number;
+  readonly startSequence?: { canCancel(state: State): boolean };
   decodeState(value: unknown): State;
   decodeEvent(value: unknown): Event;
   readonly metadata: GameMetadata;
@@ -189,6 +193,7 @@ export interface GameModule<State = unknown, Event extends GameEvent = GameEvent
   readonly settingsPresentation?: GameSettingsPresentation;
   finishedSummary?(state: State): FinishedSummary;
   isFinished?(state: State): boolean;
+  readonly roomTransition?: 'iris' | { shutter: () => ReactNode; horizontal?: boolean; duration?: number };
   readonly screens: {
     tv(props: TvGameScreenProps<State>): ReactNode;
     phone(props: PhoneGameScreenProps<State, Event>): ReactNode;
